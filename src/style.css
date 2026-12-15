@@ -571,3 +571,34 @@ footer{background:transparent}
 .pmail{margin:0;text-align:center;font-size:14px;color:var(--mut)}
 .pmail a{color:var(--ink);font-weight:700}
 .flink{background:none;border:0;padding:0;min-height:44px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+
+/* prices: new ouguiya (MRU) and old ouguiya (UM) side by side */
+.pr .pm,.pr .po{display:block;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr .po{font-size:12.5px;font-weight:400;color:var(--mut);margin-top:1px}
+.pr bdi{font-variant-numeric:tabular-nums}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+.prow .pr{margin:0;min-width:0}
+.big .prow .pr .po{font-size:15px;margin-top:2px}
+.pus{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.pus button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:32px;transition:background .18s,color .18s}
+.pus button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pus button:focus-visible{outline:2px solid var(--g2);outline-offset:1px}
+.pbox{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.puq{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.seg2{display:inline-flex;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.f .seg2 label{position:relative;display:block;gap:0}
+.f .seg2 input{position:absolute;inset:0;opacity:0;margin:0;min-height:0;width:100%;height:100%;cursor:pointer}
+.seg2 span{display:block;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;transition:background .18s,color .18s}
+.seg2 input:checked+span{background:var(--ink);color:var(--bg)}
+.seg2 input:focus-visible+span{outline:2px solid var(--g2);outline-offset:1px}
+.pprev{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:14px;color:var(--mut);unicode-bidi:isolate}
+.pprev span{unicode-bidi:isolate}
+.pprev.on{color:var(--ink)}
+.pprev .me{font-weight:700}
+.pprev i{font-style:normal;color:var(--mut)}
+.phint{font-weight:400;font-size:12px;color:var(--mut)}
+.ad .pr{min-width:0;max-width:100%}
+.ad .pr .pm,.ad .pr .po{white-space:normal;overflow:visible}
+.pr bdi{white-space:nowrap}
+.pr .pm .u{font-size:.74em;font-weight:500;unicode-bidi:isolate}

@@ -67,9 +67,18 @@
   </div>
   <label><span data-t="f_sector"></span><select name="sec" id="fsect"></select></label>
   <div class="two" id="xf"></div>
-  <div class="two">
-    <label><span data-t="f_price"></span><input name="p" type="number" inputmode="numeric" min="0"></label>
-    <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+  <div class="pbox">
+    <div class="puq"><span id="puQ" data-t="puQ"></span>
+      <div class="seg2" role="radiogroup" aria-labelledby="puQ">
+        <label><input type="radio" name="pu" value="new" checked><span data-t="puNew"></span></label>
+        <label><input type="radio" name="pu" value="old"><span data-t="puOld"></span></label>
+      </div>
+    </div>
+    <div class="two">
+      <label><span id="pLab" data-t="f_pNew"></span><input name="p" id="fprice" type="number" inputmode="numeric" min="0" step="any"></label>
+      <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+    </div>
+    <p class="pprev" id="pprev" aria-live="polite"></p>
   </div>
   <label><span data-t="f_desc"></span><textarea name="d" maxlength="1500"></textarea></label>
   <label><span data-t="f_photos"></span><input type="file" accept="image/*" id="fphoto" multiple></label>

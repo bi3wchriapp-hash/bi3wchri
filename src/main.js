@@ -32,7 +32,22 @@ const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
 const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
 const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
 const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
-const price=a=>a.p==null||a.p===''?t('talk'):Number(a.p).toLocaleString('fr-FR')+' '+t('cur');
+const fmtN=n=>Number(n).toLocaleString('fr-FR');
+let PU=ls.get('bwc_pu','new');if(PU!=='old')PU='new';
+const hasP=a=>!(a.p==null||a.p==='');
+const price=a=>!hasP(a)?t('talk'):fmtN(a.p)+' '+t('newU')+' · '+fmtN(a.p*10)+' '+t('oldU');
+const priceShort=a=>!hasP(a)?t('talk'):(PU==='old'?fmtN(a.p*10)+' '+t('oldU'):fmtN(a.p)+' '+t('newU'));
+const priceHTML=(a,c)=>{if(!hasP(a))return esc(t('talk'));const N=[fmtN(a.p),t(c?'newC':'newU')],O=[fmtN(a.p*10),t(c?'oldC':'oldU')],[m,s2]=PU==='old'?[O,N]:[N,O];
+  return '<span class="pm"><bdi>'+m[0]+'</bdi> <span class="u">'+esc(m[1])+'</span></span><span class="po">≈ <bdi>'+s2[0]+'</bdi> '+esc(s2[1])+'</span>'};
+const puSwitch=()=>'<span class="pus" role="group" aria-label="'+esc(t('puAria'))+'"><button type="button" data-pu="new" aria-pressed="'+(PU==='new')+'">'+esc(t('puNewS'))+'</button><button type="button" data-pu="old" aria-pressed="'+(PU==='old')+'">'+esc(t('puOldS'))+'</button></span>';
+function setPU(u){PU=u==='old'?'old':'new';ls.set('bwc_pu',PU);document.querySelectorAll('[data-pid]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pid);if(a)e.innerHTML=priceHTML(a,e.dataset.pc)});document.querySelectorAll('.pus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pu===PU)));document.querySelectorAll('.pp[data-pp]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pp);if(a)e.textContent=priceShort(a)})}
+const puHint=()=>t('pfIn')+' 1\u00a0'+t('newU').replace(/ /g,'\u00a0')+' = 10\u00a0'+t('oldU').replace(/ /g,'\u00a0');
+// Post form: the seller says which ouguiya they typed; we always store new ouguiya (MRU).
+function syncPU(){const f=$('#pform');if(!f)return;const old=f.pu.value==='old',lab=$('#pLab');lab.dataset.t=old?'f_pOld':'f_pNew';lab.textContent=t(lab.dataset.t);
+  const raw=f.p.value,v=+raw,pv=$('#pprev');if(raw===''||!isFinite(v)||v<0){pv.classList.remove('on');pv.textContent='1 '+t('newU')+' = 10 '+t('oldU');return}
+  const m=Math.round(old?v/10:v),N='<span'+(old?'':' class="me"')+'><bdi>'+fmtN(m)+'</bdi> '+esc(t('newU'))+'</span>',O='<span'+(old?' class="me"':'')+'><bdi>'+fmtN(m*10)+'</bdi> '+esc(t('oldU'))+'</span>';
+  pv.classList.add('on');pv.innerHTML=old?O+'<i>=</i>'+N:N+'<i>=</i>'+O}
+document.addEventListener('click',e=>{const b=e.target.closest('.pus button');if(b){e.preventDefault();e.stopPropagation();setPU(b.dataset.pu)}},true);
 const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return t('now');if(m<60)return t('ago')(m,'m');const h=Math.round(m/60);if(h<24)return t('ago')(h,'h');return t('ago')(Math.round(h/24),'d')};
 const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},
 '221':{re:/^[37]\d{8}$/,ex:'77 123 45 67',f:p=>p.replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4')},
@@ -50,7 +65,7 @@ const fmtPh=(cc,p)=>'+'+cc+' '+PH[cc].f(String(p));
 document.querySelectorAll('select.cc').forEach(s=>s.addEventListener('change',()=>{s.nextElementSibling.placeholder=PH[s.value].ex}));
 const okImg=v=>typeof v==='string'&&(v.startsWith('data:image/')||v.startsWith('https://')||v.startsWith('http://localhost')||v.startsWith('http://127.0.0.1'));
 const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
-const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':art(c.k);return '<div class="ph'+(I.length?'':' noimg')+'" style="--cc:'+c.c+';'+stage(c.k)+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
+const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':art(c.k);return '<div class="ph'+(I.length?'':' noimg')+'" style="--cc:'+c.c+';'+stage(c.k)+'">'+img+(pp?'<span class="pp" data-pp="'+esc(a.id)+'">'+esc(priceShort(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
 const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
 const xLabel=(k,v)=>{const d=XF[k];if(!d||v==null||v==='')return '';if(d.txt)return String(v);if(d.o){const o=d.o.find(z=>z[0]===v);return o?(L3(o)):''}return d.f(v,lang)};
 const xFacts=a=>(TILE[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k]).replace(/\s*\(.*\)$/,'')).filter(Boolean);
@@ -167,9 +182,9 @@ $('#amode').addEventListener('change',e=>setMode(e.target.value));
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  if($('#dlgAcc').open)accLabels();
+  if($('#dlgAcc').open)accLabels();syncPU();
   $('#langBtn').value=$('#welLang').value=lang;
-  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
+  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#pmin').placeholder=t('minP');$('#pmax').placeholder=t('maxP');$('#pmin').title=$('#pmax').title=puHint();
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
@@ -201,7 +216,7 @@ function renderHead(base){
 // The full filter panel for the open category.
 function renderPanel(){const p=$('#xpanel');if(!F.cat){p.innerHTML='';return}
   const v=k=>esc(F.xf[k]??'');
-  const pr='<label><span>'+esc(t('f_price'))+'</span><span class="rng"><input type="number" inputmode="numeric" min="0" data-price="min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(t('min'))+'" value="'+esc(F.min)+'"><input type="number" inputmode="numeric" min="0" data-price="max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(t('max'))+'" value="'+esc(F.max)+'"></span></label>';
+  const pr='<label><span>'+esc(t('f_price'))+'</span><span class="rng"><input type="number" inputmode="numeric" min="0" data-price="min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(t('min'))+'" value="'+esc(F.min)+'"><input type="number" inputmode="numeric" min="0" data-price="max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(t('max'))+'" value="'+esc(F.max)+'"></span><small class="phint">'+esc(puHint().slice(t('pfIn').length+1))+'</small></label>';
   p.innerHTML='<div class="xgrid">'+(CATX[F.cat]||[]).filter(k=>shown(k,F.xf)).map(k=>{const d=XF[k],lab='<span>'+esc(nm(d))+'</span>';
     if(d.o)return '<label>'+lab+'<select data-xf="'+k+'"><option value="">'+esc(t('anyx'))+'</option>'+optsFor(k,F.xf).map(o=>'<option value="'+o[0]+'"'+(F.xf[k]===o[0]?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
     if(d.n)return '<label>'+lab+'<span class="rng"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(nm(d)+' '+t('from'))+'" value="'+v(k+'|min')+'"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(nm(d)+' '+t('to'))+'" value="'+v(k+'|max')+'"></span></label>';
@@ -234,7 +249,11 @@ function render(){
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
+<<<<<<< HEAD
   $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad'+(isPromo(a)?' promo':'')+'" tabindex="0" data-id="'+esc(a.id)+'">'+(isPromo(a)?'<span class="tag ptag" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+=======
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr" data-pid="'+esc(a.id)+'" data-pc="1">'+priceHTML(a,1)+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+>>>>>>> origin/main
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
@@ -250,7 +269,11 @@ function openAd(id){
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
+<<<<<<< HEAD
   +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+=======
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+>>>>>>> origin/main
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
   +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
@@ -528,11 +551,13 @@ function openPost(ad,preCat){if(!prof){pending=true;toast(t('needAcc'));openAcc(
   $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;
   const show=editing?!!editing.ph:ls.get('bwc_showph',true);$('#fsp').checked=show;$('#fsh').checked=!show;syncPh();
   if(!editing&&preCat)f.c.value=preCat;
+  f.pu.value=editing?'new':ls.get('bwc_pin','new')==='old'?'old':'new';
   if(editing){f.t.value=editing.t;f.c.value=editing.c;f.p.value=editing.p??'';f.neg.checked=!!editing.neg;f.d.value=editing.d||''}
-  renderXF(f.c.value,editing&&editing.x);
+  syncPU();renderXF(f.c.value,editing&&editing.x);
   photos=editing?imgsOf(editing):[];drawThumbs();
   $('#dlgPost').showModal()}
 function syncPh(){const on=$('#fsp').checked,tel=$('#pform').ph.closest('label');tel.hidden=!on}
+$('#fprice').addEventListener('input',syncPU);$('#pform').addEventListener('change',e=>{if(e.target.name==='pu')syncPU()});
 $('#fsp').addEventListener('change',syncPh);$('#fsh').addEventListener('change',syncPh);
 $('#postBtn').addEventListener('click',()=>openPost(null,F.cat));$('#tabPost').addEventListener('click',()=>openPost(null,F.cat));
 
@@ -542,11 +567,12 @@ function drawThumbs(){$('#thumbs').innerHTML=photos.map((s,i)=>'<div class="th">
 $('#thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;photos.splice(+b.dataset.rm,1);drawThumbs()});
 $('#fphoto').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(photos.length+fs.length>5)toast(t('maxPh'));for(const f of fs.slice(0,5-photos.length)){const d=await shrink(f);if(d)photos.push(d)}drawThumbs()});
 $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);const er=$('#perr');
-  const a={t:String(fd.get('t')).trim(),c:fd.get('c'),city:fd.get('city'),sec:fd.get('sec'),p:fd.get('p')===''?null:Math.max(0,Math.round(+fd.get('p'))),neg:fd.get('neg')?1:0,d:String(fd.get('d')).trim(),n:String(fd.get('n')).trim(),cc:String(fd.get('cc')||'222'),ph:normPh(String(fd.get('cc')||'222'),fd.get('ph')),by:me,ts:Date.now()};
+  const a={t:String(fd.get('t')).trim(),c:fd.get('c'),city:fd.get('city'),sec:fd.get('sec'),p:fd.get('p')===''||!isFinite(+fd.get('p'))?null:Math.max(0,Math.round(fd.get('pu')==='old'?+fd.get('p')/10:+fd.get('p'))),neg:fd.get('neg')?1:0,d:String(fd.get('d')).trim(),n:String(fd.get('n')).trim(),cc:String(fd.get('cc')||'222'),ph:normPh(String(fd.get('cc')||'222'),fd.get('ph')),by:me,ts:Date.now()};
   const cx=cleanX(a.c,k=>fd.get('x_'+k));if(cx.err){er.textContent=cx.err==='year'?t('e_year'):t('e_num')(nm(XF[cx.err]));return}
   if(Object.keys(cx.x).length)a.x=cx.x;
   if(a.t.length<4){er.textContent=t('e_title');return}if(!a.n){er.textContent=t('e_name');return}if(!fd.get('sp'))a.ph='';else if(!okPh(a.cc,a.ph)){er.textContent=t('e_phone');return}
   const wasEd=editing;if(wasEd){a.ts=wasEd.ts;a.ed=Date.now()}
+  if(!wasEd&&a.p!=null)ls.set('bwc_pin',fd.get('pu')==='old'?'old':'new');
   const btn=e.target.querySelector('.pri');btn.disabled=true;
   try{await backend.saveAd(a,[...photos],wasEd?wasEd.id:null);
     e.target.reset();photos=[];drawThumbs();editing=null;$('#dlgPost').close();applyLang();if(wasEd)extraAds.delete(wasEd.id);else setCat(a.c);toast(t(wasEd?'updated':'ok'))}
