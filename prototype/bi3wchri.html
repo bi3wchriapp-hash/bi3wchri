@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d0c">
+<title>بيع و شري · Bi3 w Chri</title>
+<meta name="claude:search" content="Bi3 w Chri is a classifieds marketplace for Mauritania where people post and browse ads for cars, real estate, phones, livestock, jobs and services, with prices in ouguiya. It works in Arabic and French, with search, category and city filters, favorites, and a form to post an ad with a photo. It has a photo-first, Instagram-style dark look with story-style category circles, square photo tiles and gradient buttons, similar to a local small-ads site. Buyers can message sellers in an in-app chat.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively, trustworthy local souk — busy but tidy.
+   IDEA: a market stall board in Nouakchott: each ad is a tag pinned on sand-coloured cloth.
+   PICTURE: the listing board itself, right under the search bar.
+   COLOUR and TYPE: charcoal ground, bright brand green for actions, white prices; Tajawal throughout.
+   LAYOUT: green header with search, category strip, filters, then the grid of ads; modals for detail and posting. */
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--card:#151917;--ink:#f4f6f5;--mut:#8b9590;--line:#252b28;--g:#0b0d0c;--g2:#22c55e;--gold:#22c55e;--red:#ff4d5e;--field:#1b201d;--on:#04140a;--grad:linear-gradient(45deg,#facc15,#22c55e 45%,#14b8a6 75%,#3b82f6);--grad2:linear-gradient(90deg,#22c55e,#14b8a6)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Tajawal,"Segoe UI",Tahoma,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,14px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:40;border-bottom:1px solid var(--line)}
+
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
+.logo b{font:800 28px/1.15 Tajawal,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo small{display:block;font-size:13px;opacity:.85;letter-spacing:.02em}
+.hb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:6px}
+.hb.on{background:var(--field);border-color:var(--g2)}
+.post{background:var(--grad2);color:var(--on);border:0;font-weight:800}
+.search{display:grid;grid-template-columns:minmax(0,1fr) 190px auto;gap:8px;padding-bottom:22px}
+.search input,.search select{min-height:52px;border-radius:999px;border:1.5px solid rgba(255,255,255,.12);padding:0 16px;font-size:16px;background:var(--field);color:var(--ink)}
+.search input::placeholder{color:var(--mut)}
+.search button{min-height:52px;border-radius:999px;border:0;padding:0 26px;background:var(--grad2);color:var(--on);font-weight:800}
+@media(max-width:600px){.search{grid-template-columns:1fr 1fr}.search input{grid-column:1/-1}.logo b{font-size:25px}}
+</style>
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#" id="home" aria-label="Bi3 w Chri">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>بيع و شري</b><small>Bi3 w Chri · Mauritanie</small></span>
+    </a>
+    <button class="hb" id="mineBtn" data-t="mine"></button>
+    <button class="hb" id="msgBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg><span data-t="msgs"></span><b class="badge" hidden></b></button>
+    <button class="hb" id="favBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
+    <button class="hb" id="langBtn">Français</button>
+    <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span></button>
+    <button class="hb post" id="postBtn">+ <span data-t="post"></span></button>
+  </div>
+  <form class="wrap search" id="sform">
+    <input id="q" type="search" autocomplete="off">
+    <select id="city"></select>
+    <button data-t="find"></button>
+  </form>
+</header>
+
+<style>
+.cats{display:flex;gap:10px;overflow-x:auto;padding-block:18px 6px;scroll-snap-type:x proximity}
+.cat{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:10px 4px;border-radius:16px;border:1.5px solid transparent;background:none;font-size:13px;font-weight:600;color:var(--ink)}
+.cat i{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2.5px solid transparent;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--cc) 60%,#fff),var(--cc) 55%,color-mix(in srgb,var(--cc) 55%,#000)) padding-box,var(--grad) border-box;box-shadow:inset 0 0 0 3px var(--bg)}
+.cat i svg{width:28px;height:28px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.3))}
+.cat{width:84px}.cat.on i{box-shadow:inset 0 0 0 3px var(--bg),0 0 0 3px color-mix(in srgb,#22c55e 35%,transparent)}.cat.on{color:var(--g2)}
+</style>
+<nav class="wrap cats" id="cats" aria-label="Catégories"></nav>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 0 16px;border-bottom:1px solid var(--line)}
+.bar h1{font-size:clamp(22px,3vw,30px);line-height:1.1;margin:0;margin-inline-end:auto;text-wrap:balance}
+.bar h1 span{display:block;font-size:14px;font-weight:600;color:var(--mut);margin-top:4px}
+.bar input,.bar select{min-height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);padding:0 12px;font-size:16px}
+.bar input{width:120px}
+.live{font-size:13px;color:var(--mut);padding:10px 0 0;display:flex;align-items:center;gap:6px}
+.live::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut)}
+.live.ok::before{background:#1fb35b}
+</style>
+<section class="wrap">
+  <div class="bar">
+    <h1 id="title"></h1>
+    <select id="sect" hidden></select>
+    <select id="xflt" hidden></select>
+    <input id="pmin" type="number" inputmode="numeric" min="0">
+    <input id="pmax" type="number" inputmode="numeric" min="0">
+    <select id="sort"></select>
+  </div>
+  <p class="live" id="live"></p>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;padding-block:8px 56px}
+.ad{background:transparent;border-radius:16px;overflow:hidden;border:0;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;text-align:start;padding:0}
+.ad .ph{border-radius:16px}.ad .tt{font-weight:700}
+.ph{aspect-ratio:1/1;display:grid;place-items:center;position:relative;overflow:hidden}
+.ph img{width:100%;height:100%;object-fit:cover}
+.ph:not(:has(img)){background:radial-gradient(circle at 22% 18%,color-mix(in srgb,var(--cc) 55%,#fff) 0,transparent 50%),radial-gradient(circle at 85% 90%,color-mix(in srgb,var(--cc) 40%,#14b8a6) 0,transparent 45%),linear-gradient(140deg,var(--cc),color-mix(in srgb,var(--cc) 40%,#0b0d0c))}.ph:not(:has(img)) svg{color:#fff;width:32%;height:32%;filter:drop-shadow(0 8px 14px rgba(0,0,0,.35))}
+.ph img{transition:transform .35s}.ad:hover .ph img{transform:scale(1.04)}
+.pp{position:absolute;bottom:10px;inset-inline-start:10px;z-index:2;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-weight:800;font-size:15px;padding:5px 12px;border-radius:999px;white-space:nowrap;max-width:calc(100% - 20px);overflow:hidden;text-overflow:ellipsis}
+
+.ph svg{width:38%;height:38%;color:rgba(255,255,255,.92)}
+
+.ad .b{padding:8px 2px 4px;display:flex;flex-direction:column;gap:2px;flex:1}
+.ad .pr{font-weight:800;font-size:19px;color:var(--ink);white-space:nowrap}
+.ad .tt{font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ad .mt{margin-top:auto;padding-top:8px;font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.fav{position:absolute;top:10px;inset-inline-end:10px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(11,13,12,.75);color:#c9d0cc;display:grid;place-items:center}
+.fav.on{color:var(--red)}
+.tag{position:absolute;top:12px;inset-inline-start:12px;z-index:2;background:rgba(0,0,0,.55);color:#fff;font-size:13px;padding:2px 10px;border-radius:99px}
+.pc{position:absolute;bottom:10px;inset-inline-end:10px;z-index:2;background:rgba(0,0,0,.45);color:#fff;font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;display:inline-flex;align-items:center;gap:4px}
+.ad .xs{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.empty{grid-column:1/-1;text-align:center;padding:60px 16px;color:var(--mut)}
+.empty b{display:block;font-size:22px;color:var(--ink)}
+</style>
+<main class="wrap grid" id="grid" aria-live="polite"></main>
+
+<style>
+footer{background:var(--card);border-top:1px solid var(--line);color:var(--mut);padding:28px 0;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
+footer b{font-family:Tajawal,sans-serif;font-size:20px;color:var(--ink)}
+</style>
+<footer><div class="wrap"><div><b>بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div></div></footer>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(20,14,4,.55)}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:3}
+.dh h2{margin:0;font-size:20px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:var(--bg);font-size:22px}
+.db{padding:18px}
+.big .ph{border-radius:14px;aspect-ratio:1/1;max-height:62vh;width:100%}
+.big .pr{font-size:26px;font-weight:800;color:var(--g2);margin:6px 0 0}
+.big h3{font-size:22px;line-height:1.25;margin:4px 0 10px}
+.facts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.facts span{background:var(--bg);border-radius:99px;padding:4px 12px;font-size:14px}
+.desc{white-space:pre-wrap;line-height:1.7}
+.seller{margin-top:18px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;gap:10px}
+.phd{display:flex;align-items:center;gap:10px;margin-bottom:12px}.phd small{color:var(--mut)}
+.ring{background:var(--grad);padding:2.5px;border-radius:50%;flex:none}.ring .av{box-shadow:0 0 0 2.5px var(--card)}
+.acts{display:flex;gap:4px;margin:8px -8px 0}.ia{width:46px;height:46px;border:0;background:none;color:var(--ink);display:grid;place-items:center;border-radius:50%;text-decoration:none}.ia:hover{background:var(--field)}.ia.liked{color:var(--red)}.acts .sp{margin-inline-start:auto}
+.sl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.sl small{color:var(--mut)}
+.av{width:46px;height:46px;border-radius:50%;background:var(--g2);color:var(--on);display:grid;place-items:center;font-weight:800;font-size:20px;flex:none}
+.lk{margin-inline-start:auto;border:0;background:none;color:var(--g2);font-weight:700;min-height:44px;text-decoration:underline}
+.ad .loc{display:inline-flex;align-items:center;gap:3px}
+.seller .num{font-size:20px;font-weight:700;direction:ltr;text-align:start}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:48px;border-radius:14px;padding:0 18px;border:0;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
+.wa{background:#1fa855;color:#fff}.call{background:var(--field);color:var(--ink);border:1px solid var(--line)}.del{background:transparent;color:var(--red);border:1.5px solid var(--red)}
+.pri{background:var(--grad2);color:var(--on);width:100%;font-size:17px}
+form.f{display:grid;gap:14px}
+.f label{display:grid;gap:5px;font-weight:600;font-size:15px}
+.f input,.f select,.f textarea{min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--field);padding:10px 12px;font-size:16px;font-weight:400}
+.f textarea{min-height:110px;resize:vertical}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.two{grid-template-columns:1fr}}
+.chk{display:flex!important;align-items:center;gap:8px}.chk input{min-height:0;width:22px;height:22px}
+.tel{display:flex;direction:ltr}.tel select.cc{flex:none;width:auto;border-radius:12px 0 0 12px;border-inline-end:0;padding:0 8px}.tel span{display:grid;place-items:center;padding:0 12px;border:1.5px solid var(--line);border-inline-end:0;border-radius:12px 0 0 12px;background:var(--card)}.tel input{border-radius:0 12px 12px 0;flex:1}
+.err{color:var(--red);font-size:14px;min-height:1em;margin:0}
+.thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.thumbs:empty{display:none}
+.th{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;background:var(--field)}
+.th img{width:100%;height:100%;object-fit:cover}
+.th button{position:absolute;top:4px;inset-inline-end:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:1}
+.th span{position:absolute;bottom:0;inset-inline:0;background:rgba(0,0,0,.55);color:#fff;font-size:11px;text-align:center;padding:2px}
+#xf:empty{display:none}
+.gal{position:relative}.gt{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;border-radius:14px;scrollbar-width:none}.gt::-webkit-scrollbar{display:none}
+.gt .ph{flex:0 0 100%;scroll-snap-align:center;border-radius:0!important}
+.gn{position:absolute;bottom:10px;inset-inline-end:10px;background:rgba(0,0,0,.55);color:#fff;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;direction:ltr}
+.gb{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:26px;line-height:1;display:grid;place-items:center}
+.gb.pv{inset-inline-start:10px}.gb.nx{inset-inline-end:10px}[dir=rtl] .gb{transform:scaleX(-1)}
+@media(hover:none){.gb{display:none}}
+.rep{display:block;margin:14px auto 0}
+.rr{display:flex!important;align-items:center;gap:10px;font-weight:500!important;min-height:44px}.rr input{min-height:0!important;width:20px;height:20px}
+.edit{background:var(--field);color:var(--ink);border:1.5px solid var(--g2)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:99}
+.toast.on{opacity:1}
+</style>
+<dialog id="dlgAd"><div class="dh"><h2 data-t="detail"></h2><button class="x" data-close aria-label="close">×</button></div><div class="db big" id="adBody"></div></dialog>
+<dialog id="dlgPost"><div class="dh"><h2 id="postH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="pform" novalidate>
+  <label><span data-t="f_title"></span><input name="t" maxlength="80" required></label>
+  <div class="two">
+    <label><span data-t="f_cat"></span><select name="c" id="fcat"></select></label>
+    <label><span data-t="f_city"></span><select name="city" id="fcity"></select></label>
+  </div>
+  <label><span data-t="f_sector"></span><select name="sec" id="fsect"></select></label>
+  <div class="two" id="xf"></div>
+  <div class="two">
+    <label><span data-t="f_price"></span><input name="p" type="number" inputmode="numeric" min="0"></label>
+    <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+  </div>
+  <label><span data-t="f_desc"></span><textarea name="d" maxlength="1500"></textarea></label>
+  <label><span data-t="f_photos"></span><input type="file" accept="image/*" id="fphoto" multiple></label>
+  <div class="thumbs" id="thumbs"></div>
+  <label class="chk"><input type="checkbox" name="sp" id="fsp" checked><span data-t="showPh"></span></label>
+  <div class="two">
+    <label><span data-t="f_name"></span><input name="n" maxlength="40" required></label>
+    <label><span data-t="f_phone"></span><div class="tel"><select name="cc" class="cc" aria-label="Indicatif"><option value="222">🇲🇷 +222</option><option value="33">🇫🇷 +33</option><option value="1">🇺🇸 +1</option></select><input name="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="2X XX XX XX" required></div></label>
+  </div>
+  <p class="err" id="perr"></p>
+  <button class="btn pri" id="postSave"></button>
+</form></div></dialog>
+<style>
+.tabs{display:none}
+@media(max-width:760px){
+  header{position:relative}
+  .top .hb{display:none}
+  .top{padding-block:10px}
+  .search{padding-bottom:16px}
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  footer{padding-bottom:20px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 8px}
+  .ad .b{padding:6px 2px 2px}.pp{font-size:13px;padding:4px 10px;bottom:8px;inset-inline-start:8px}.ad .pr{font-size:16px}.ad .tt{font-size:14px}.ad .mt{font-size:12px;flex-wrap:wrap}
+  .fav{width:36px;height:36px;top:6px;inset-inline-end:6px}.tag{top:8px;inset-inline-start:8px;font-size:12px}
+  .bar input{width:calc(50% - 5px)}.bar select{flex:1}
+  .tabs{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset:auto 0 0 0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.08)}
+  .tabs button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);min-height:52px;padding:4px 0}
+  .tabs button svg{width:24px;height:24px}
+  .tabs button.on{color:var(--g2)}
+  .tabs .plus{color:var(--ink)}
+  .tabs .plus svg{width:46px;height:46px;margin-top:-22px;background:var(--grad);border-radius:50%;padding:11px;box-shadow:0 0 0 5px var(--card);color:var(--on)}
+  dialog{width:100vw;max-width:100vw;max-height:94dvh;margin:auto 0 0;border-radius:16px 16px 0 0}
+}
+</style>
+<nav class="tabs" aria-label="Menu">
+  <button data-v="" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg><span data-t="home"></span></button>
+  <button data-v="fav"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
+  <button class="plus" id="tabPost"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-t="sell"></span></button>
+  <button id="tabMsg"><span class="bw"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b class="badge" hidden></b></span><span data-t="msgs"></span></button>
+  <button id="tabAcc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="tabAccT"></span></button>
+</nav>
+<style>
+.wel{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 30%,#103d24,var(--bg) 65%);color:var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px calc(32px + env(safe-area-inset-bottom));overflow:auto}
+.wel.on{display:flex}
+.wel svg.lg{width:110px;height:110px;margin-bottom:10px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.25))}
+.wel h2{font:800 clamp(40px,10vw,60px)/1.15 Tajawal,sans-serif;margin:0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wel h3{font-size:clamp(20px,4vw,26px);margin:6px 0 4px}
+.wel p{max-width:34ch;opacity:.9;margin:0 0 28px;font-size:17px}
+.wel .btn{width:min(340px,100%);min-height:54px;font-size:17px}
+.wel .go{background:var(--grad2);color:var(--on);border-radius:999px}
+.wel .later{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;margin-top:10px}
+.wel .wl{position:absolute;top:16px;inset-inline-end:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);background:none;color:#fff;font-weight:600}
+
+.danger{background:none;border:0;color:var(--red);font-weight:700;min-height:44px;text-decoration:underline}
+</style>
+<div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT">
+  <button class="wl" id="welLang">Français</button>
+  <svg class="lg" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2>بيع و شري</h2>
+  <h3 id="welT" data-t="w_t"></h3>
+  <p data-t="w_s"></p>
+  <button class="btn go" id="welGo" data-t="w_create"></button>
+  <button class="btn later" id="welLater" data-t="w_browse"></button>
+</div>
+<dialog id="dlgAcc"><div class="dh"><h2 id="accH" data-t="acc_t"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="aform" novalidate>
+  <div class="sl"><span class="av" id="aav">?</span><span><b id="aname"></b><br><small id="acount"></small></span></div>
+  <p style="margin:0;color:var(--mut)" data-t="acc_note"></p>
+  <label><span data-t="f_name"></span><input name="n" maxlength="40" required></label>
+  <label><span data-t="f_phone"></span><div class="tel"><select name="cc" class="cc" aria-label="Indicatif"><option value="222">🇲🇷 +222</option><option value="33">🇫🇷 +33</option><option value="1">🇺🇸 +1</option></select><input name="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="2X XX XX XX" required></div></label>
+  <div class="two">
+    <label><span data-t="f_city"></span><select name="city" id="acity"></select></label>
+    <label><span data-t="f_sector"></span><select name="sec" id="asect"></select></label>
+  </div>
+  <label><span data-t="lang"></span><select id="alang"><option value="ar">العربية</option><option value="fr">Français</option></select></label>
+  <p class="err" id="aerr"></p>
+  <button class="btn pri" id="accSave"></button>
+  <button type="button" class="btn call" id="accMine" data-t="mine"></button>
+  <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
+</form></div></dialog>
+<style>
+.badge{min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ff3b5c;color:#fff;font-size:11px;font-weight:800;display:inline-grid;place-items:center;line-height:1}
+.badge[hidden]{display:none}
+.bw{position:relative;display:inline-grid}.bw .badge{position:absolute;top:-4px;inset-inline-end:-8px}
+#dlgChat{height:min(720px,calc(100dvh - 20px));display:none;flex-direction:column}#dlgChat[open]{display:flex}
+.cb{flex:1;overflow-y:auto;padding:10px 12px}
+.cl{display:flex;gap:12px;align-items:center;width:100%;padding:10px 8px;border:0;background:none;border-radius:12px;text-align:start}
+.cl:hover{background:var(--field)}.cl .tx{flex:1;display:grid;line-height:1.35}.cl small{color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cl .tm{font-size:12px;color:var(--mut);align-self:start;padding-top:4px}.cl.un b,.cl.un small{color:var(--ink);font-weight:800}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--g2);flex:none}
+.adref{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px;border-radius:12px;border:1px solid var(--line);font-size:14px;background:none;width:100%;text-align:start}
+.adref .ph{width:44px;height:44px;border-radius:10px;flex:none}.adref .ph svg{width:55%;height:55%}
+.bub{max-width:78%;padding:8px 12px 6px;border-radius:18px;margin:3px 0;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.bub small{display:block;font-size:11px;opacity:.7;text-align:end}
+.bub.me{margin-inline-start:auto;background:var(--grad2);color:var(--on);border-end-end-radius:6px}
+.bub.th{background:var(--field);border-end-start-radius:6px}
+.cf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.cf input{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0 16px;font-size:16px}
+.cf button{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--grad2);color:var(--on);font-weight:800}
+.cf[hidden]{display:none}
+.cnote{color:var(--mut);text-align:center;font-size:14px;padding:30px 10px}
+.chatb{background:var(--grad2);color:var(--on)}
+#accMine{width:100%}
+@media(max-width:760px){#dlgChat{height:94dvh}}
+</style>
+<dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="cb" id="chatBody"></div>
+<form class="cf" id="chatForm" hidden><input id="chatIn" maxlength="1000" autocomplete="off" dir="auto"><button data-t="send"></button></form></dialog>
+<dialog id="dlgRep"><div class="dh"><h2 data-t="repT"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="rform" novalidate>
+  <p id="repAd" style="margin:0;font-weight:700"></p>
+  <div id="repR" style="display:grid;gap:2px"></div>
+  <label><span data-t="r_note"></span><textarea name="note" maxlength="500" style="min-height:80px"></textarea></label>
+  <p class="err" id="rerr"></p>
+  <button class="btn pri" data-t="r_send"></button>
+</form></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const ic={
+cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
+home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2"/>',
+phone:'<rect x="7" y="2.5" width="10" height="19" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="18" r="1.2" fill="currentColor"/>',
+elec:'<rect x="3" y="5" width="18" height="11" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M1.5 19h21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+sofa:'<path d="M4 11V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v3M2 12a2 2 0 0 1 4 0v2h12v-2a2 2 0 0 1 4 0v6H2zM5 18v2M19 18v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+wear:'<path d="M8 3l4 2 4-2 5 4-3 3-2-1v12H8V9l-2 1-3-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+camel:'<path d="M3 20v-6c0-2 1-3 3-3 1-3 3-4 4-2 1-2 3-2 4 1h2l1-4h3l1 2-2 1-1 6v5M8 20v-5M14 20v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>',
+job:'<rect x="3" y="7" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M3 12h18" fill="none" stroke="currentColor" stroke-width="2"/>',
+tool:'<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0-2-2zM5 21l-2-2" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+gear:'<circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
+const CATS=[
+{k:'cars',ar:'سيارات',fr:'Voitures',c:'#00653a',i:'cars'},
+{k:'realestate',ar:'عقارات',fr:'Immobilier',c:'#a8661b',i:'home'},
+{k:'phones',ar:'هواتف',fr:'Téléphones',c:'#1d5fa8',i:'phone'},
+{k:'electronics',ar:'إلكترونيات',fr:'Électronique',c:'#4a4f9c',i:'elec'},
+{k:'house',ar:'أثاث ومنزل',fr:'Maison & meubles',c:'#8c5a3c',i:'sofa'},
+{k:'fashion',ar:'ملابس وأزياء',fr:'Mode',c:'#b0306b',i:'wear'},
+{k:'animals',ar:'مواشي وحيوانات',fr:'Bétail & animaux',c:'#c2861a',i:'camel'},
+{k:'jobs',ar:'وظائف',fr:'Emploi',c:'#2f6f73',i:'job'},
+{k:'services',ar:'خدمات',fr:'Services',c:'#6b4fa0',i:'tool'},
+{k:'parts',ar:'قطع غيار',fr:'Pièces auto',c:'#56606b',i:'gear'},
+{k:'other',ar:'أخرى',fr:'Divers',c:'#7a6a4f',i:'box'}];
+const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit']];
+const SECT={
+nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett']],
+ndb:[['centre','وسط المدينة','Centre-ville'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
+zouerate:[['centre','وسط المدينة','Centre-ville'],['tazadit','تازاديت','Tazadit'],['snim','حي اسنيم','Cité SNIM']]};
+const sects=c=>SECT[c]||[['centre','وسط المدينة','Centre-ville']];
+const XF={
+year:{n:1,min:1960,max:2027,ar:'سنة الصنع',fr:'Année',f:v=>String(v)},
+km:{n:1,ar:'الكيلومترات',fr:'Kilométrage',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' كم':' km')},
+fuel:{o:[['diesel','ديزل','Diesel'],['petrol','بنزين','Essence'],['hybrid','هجين','Hybride'],['elec','كهربائي','Électrique']],ar:'الوقود',fr:'Carburant'},
+gear:{o:[['man','عادي','Manuelle'],['auto','أوتوماتيك','Automatique']],ar:'ناقل الحركة',fr:'Boîte'},
+deal:{o:[['sale','للبيع','À vendre'],['rent','للإيجار','À louer']],ar:'نوع العرض',fr:'Type d’offre'},
+rooms:{n:1,min:0,max:99,ar:'عدد الغرف',fr:'Pièces',f:v=>v+(lang==='ar'?' غرف':' pièces')},
+area:{n:1,ar:'المساحة (م²)',fr:'Surface (m²)',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' م²':' m²')},
+cond:{o:[['new','جديد','Neuf'],['used','مستعمل','Occasion']],ar:'الحالة',fr:'État'}};
+const CATX={cars:['year','km','fuel','gear'],realestate:['deal','rooms','area'],phones:['cond'],electronics:['cond'],house:['cond'],fashion:['cond'],parts:['cond']};
+const xKey=c=>(CATX[c]||[]).find(k=>XF[k].o);
+const T={
+ar:{edit:'تعديل',editT:'تعديل الإعلان',saveEd:'حفظ التعديلات',updated:'تم تحديث إعلانك',report:'الإبلاغ عن هذا الإعلان',repT:'الإبلاغ عن إعلان',r_scam:'احتيال أو نصب',r_sold:'تم بيعه أو غير متوفر',r_cat:'فئة أو سعر خاطئ',r_bad:'محتوى مسيء أو ممنوع',r_other:'سبب آخر',r_note:'تفاصيل (اختياري)',r_send:'إرسال البلاغ',r_pick:'اختر سببًا.',reported:'شكرًا، تم إرسال البلاغ وإخفاء الإعلان عنك',f_photos:'صور (حتى 5، الأولى هي الغلاف)',maxPh:'5 صور كحد أقصى',cover:'الغلاف',anyx:'الكل',e_year:'سنة غير صحيحة.',privNote:'لا تشارك كلمات السر أو معلومات بنكية في الرسائل.',you:'أنت',msgs:'الرسائل',msg:'راسل البائع',noChats:'لا توجد محادثات بعد. افتح إعلانًا واضغط «راسل البائع».',typeMsg:'اكتب رسالة…',send:'إرسال',showPh:'إظهار رقمي في الإعلان',onlyChat:'يفضّل البائع التواصل عبر الرسائل.',chatOff:'المراسلة تعمل في التطبيق المنشور فقط.',demoChat:'هذا إعلان مثال، لن يرد أحد على الرسائل.',e_send:'تعذّر الإرسال، حاول مرة أخرى.',about:'بخصوص: ',copied:'تم نسخ الرقم',w_t:'مرحبًا بك في بيع و شري',w_s:'بيع وشراء في حيّك: نواكشوط، نواذيبو، ازويرات وكل موريتانيا.',w_create:'إنشاء حساب',w_browse:'تصفح أولًا',signup:'إنشاء حساب',signupBtn:'إنشاء حسابي',created:'تم إنشاء حسابك، مرحبًا!',delAcc:'حذف حسابي',accDel:'تم حذف الحساب',home:'الرئيسية',sell:'بيع',acc:'حسابي',sector:'الحي',alls:'كل الأحياء',f_sector:'الحي',acc_t:'حسابي',acc_note:'احفظ معلوماتك مرة واحدة، وستُملأ تلقائيًا في كل إعلان.',saveProf:'حفظ',profSaved:'تم حفظ الحساب',lang:'اللغة',myCount:n=>n+' إعلان منشور',sellerAds:'كل إعلانات البائع',sellerT:n=>'إعلانات '+n,needAcc:'أنشئ حسابك أولًا',mine:'إعلاناتي',favs:'المفضلة',post:'أضف إعلان',find:'بحث',q:'ماذا تبحث عنه؟ سيارة، هاتف، منزل…',allc:'كل المدن',all:'كل الإعلانات',min:'السعر من',max:'إلى',s_new:'الأحدث',s_low:'الأرخص',s_high:'الأغلى',count:n=>n+' إعلان',live:'إعلانات مباشرة، يراها كل من يفتح الموقع',local:'وضع المعاينة: إعلاناتك محفوظة على هذا الجهاز فقط',loading:'جاري التحميل…',none:'لا توجد إعلانات',none2:'جرّب كلمة أخرى أو مدينة أخرى، أو أضف أول إعلان.',sample:'مثال',cur:'أوقية',talk:'السعر قابل للنقاش',neg:'قابل للنقاش',detail:'تفاصيل الإعلان',newad:'إعلان جديد',f_title:'عنوان الإعلان',f_cat:'الفئة',f_city:'المدينة',f_price:'السعر (أوقية جديدة)',f_neg:'قابل للنقاش',f_desc:'الوصف',f_photo:'صورة (اختياري)',f_name:'اسمك',f_phone:'رقم الهاتف (اختياري)',publish:'نشر الإعلان',e_title:'اكتب عنوانًا من 4 أحرف على الأقل.',e_phone:'رقم غير صحيح لهذا البلد. موريتانيا: 8 أرقام (2/3/4)، فرنسا: 06 12 34 56 78، أمريكا: 10 أرقام.',e_name:'اكتب اسمك.',e_save:'تعذّر النشر، حاول مرة أخرى.',ok:'تم نشر إعلانك',deleted:'تم حذف الإعلان',wa:'واتساب',call:'اتصال',del:'حذف إعلاني',seller:'البائع',ago:(n,u)=>'منذ '+n+' '+({m:'دقيقة',h:'ساعة',d:'يوم'})[u],now:'الآن',foot:'سوق الإعلانات المبوبة في موريتانيا',safety:'نصيحة: قابل البائع في مكان عام وافحص السلعة قبل الدفع.',favsT:'إعلاناتي المفضلة',mineT:'إعلاناتي',waMsg:'السلام عليكم، رأيت إعلانك على بيع و شري: '},
+fr:{edit:'Modifier',editT:'Modifier l’annonce',saveEd:'Enregistrer les modifications',updated:'Votre annonce est mise à jour',report:'Signaler cette annonce',repT:'Signaler une annonce',r_scam:'Arnaque ou fraude',r_sold:'Déjà vendu ou indisponible',r_cat:'Mauvaise catégorie ou prix',r_bad:'Contenu choquant ou interdit',r_other:'Autre raison',r_note:'Détails (facultatif)',r_send:'Envoyer le signalement',r_pick:'Choisissez une raison.',reported:'Merci, signalement envoyé. L’annonce est masquée pour vous.',f_photos:'Photos (jusqu’à 5, la 1re est la couverture)',maxPh:'5 photos maximum',cover:'Couverture',anyx:'Tous',e_year:'Année invalide.',privNote:'Ne partagez jamais de mot de passe ou d’infos bancaires dans les messages.',you:'Vous',msgs:'Messages',msg:'Envoyer un message',noChats:'Pas encore de conversation. Ouvrez une annonce et touchez « Envoyer un message ».',typeMsg:'Écrire un message…',send:'Envoyer',showPh:'Afficher mon numéro dans l’annonce',onlyChat:'Ce vendeur préfère être contacté par message.',chatOff:'La messagerie fonctionne uniquement dans l’app publiée.',demoChat:'Annonce d’exemple : personne ne répondra.',e_send:'Envoi impossible, réessayez.',about:'Annonce : ',copied:'Numéro copié',w_t:'Bienvenue sur Bi3 w Chri',w_s:'Achetez et vendez dans votre quartier : Nouakchott, Nouadhibou, Zouérate et toute la Mauritanie.',w_create:'Créer un compte',w_browse:'Parcourir d’abord',signup:'Créer un compte',signupBtn:'Créer mon compte',created:'Compte créé, bienvenue !',delAcc:'Supprimer mon compte',accDel:'Compte supprimé',home:'Accueil',sell:'Vendre',acc:'Compte',sector:'Quartier',alls:'Tous les quartiers',f_sector:'Quartier',acc_t:'Mon compte',acc_note:'Enregistrez vos infos une fois, elles seront remplies dans chaque annonce.',saveProf:'Enregistrer',profSaved:'Compte enregistré',lang:'Langue',myCount:n=>n+' annonce'+(n>1?'s':'')+' en ligne',sellerAds:'Toutes ses annonces',sellerT:n=>'Annonces de '+n,needAcc:'Créez d’abord votre compte',mine:'Mes annonces',favs:'Favoris',post:'Déposer une annonce',find:'Rechercher',q:'Que cherchez-vous ? voiture, téléphone, maison…',allc:'Toutes les villes',all:'Toutes les annonces',min:'Prix min',max:'Prix max',s_new:'Plus récentes',s_low:'Moins chères',s_high:'Plus chères',count:n=>n+' annonce'+(n>1?'s':''),live:'Annonces en direct, visibles par tous les visiteurs',local:'Mode aperçu : vos annonces restent sur cet appareil',loading:'Chargement…',none:'Aucune annonce',none2:'Essayez un autre mot ou une autre ville, ou déposez la première annonce.',sample:'exemple',cur:'MRU',talk:'Prix à discuter',neg:'Négociable',detail:"Détail de l'annonce",newad:'Nouvelle annonce',f_title:"Titre de l'annonce",f_cat:'Catégorie',f_city:'Ville',f_price:'Prix (MRU)',f_neg:'Négociable',f_desc:'Description',f_photo:'Photo (facultatif)',f_name:'Votre nom',f_phone:'Téléphone (facultatif)',publish:"Publier l'annonce",e_title:'Écrivez un titre d’au moins 4 caractères.',e_phone:'Numéro invalide pour ce pays. Mauritanie : 8 chiffres (2/3/4), France : 06 12 34 56 78, USA : 10 chiffres.',e_name:'Écrivez votre nom.',e_save:'Publication impossible, réessayez.',ok:'Votre annonce est publiée',deleted:'Annonce supprimée',wa:'WhatsApp',call:'Appeler',del:'Supprimer mon annonce',seller:'Vendeur',ago:(n,u)=>'il y a '+n+' '+({m:'min',h:'h',d:'j'})[u],now:"à l'instant",foot:'Les petites annonces de Mauritanie',safety:'Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.',favsT:'Mes favoris',mineT:'Mes annonces',waMsg:'Bonjour, j’ai vu votre annonce sur Bi3 w Chri : '}};
+const SAMPLES=[
+{t:'تويوتا هيلكس 2016 ديزل، حالة ممتازة',c:'cars',x:{year:2016,km:185000,fuel:'diesel',gear:'man'},p:1450000,city:'nkc',n:'محمد',ph:'36000000',d:'سيارة نظيفة، 4x4، صيانة منتظمة. الأوراق كاملة.'},
+{t:'Mercedes C 220 CDI 2008, boîte auto',c:'cars',x:{year:2008,km:240000,fuel:'diesel',gear:'auto'},p:520000,neg:1,city:'ndb',n:'Sidi',ph:'46000000',d:'Climatisation OK, pneus neufs, dédouanée.'},
+{t:'منزل للبيع في تفرغ زينة 300 م²',c:'realestate',x:{deal:'sale',rooms:5,area:300},p:9500000,city:'nkc',n:'أحمد',ph:'22000000',d:'5 غرف، فناء، قريب من الطريق المعبد.'},
+{t:'Appartement 3 pièces à louer, Ksar (par mois)',c:'realestate',x:{deal:'rent',rooms:3},p:45000,city:'nkc',n:'Mariem',ph:'33000000',d:'2e étage, eau et électricité, libre tout de suite.'},
+{t:'iPhone 13 128 Go comme neuf',c:'phones',x:{cond:'used'},p:19500,neg:1,city:'nkc',n:'Brahim',ph:'44000000',d:'Batterie 89 %, avec boîte et chargeur.'},
+{t:'سامسونج A54 جديد في علبته',c:'phones',x:{cond:'new'},p:12000,city:'rosso',n:'الشيخ',ph:'27000000',d:'ضمان المحل، لون أسود.'},
+{t:'ناقة حلوب للبيع',c:'animals',p:180000,neg:1,city:'atar',n:'سيد أحمد',ph:'38000000',d:'عمرها 6 سنوات، بصحة جيدة.'},
+{t:'Moutons pour la Tabaski',c:'animals',p:9000,city:'kaedi',n:'Amadou',ph:'47000000',d:'Plusieurs béliers disponibles, prix selon la taille.'},
+{t:'Climatiseur Gree 18 000 BTU',c:'house',x:{cond:'used'},p:16000,city:'nkc',n:'Khadija',ph:'26000000',d:'Utilisé un été, fonctionne parfaitement.'},
+{t:'ملحفة نيلة أصلية',c:'fashion',p:2500,city:'nkc',n:'فاطمة',ph:'34000000',d:'ألوان متعددة، توصيل داخل نواكشوط.'},
+{t:'مطلوب سائق برخصة سياقة',c:'jobs',p:null,city:'ndb',n:'شركة نقل',ph:'45000000',d:'خبرة سنتين على الأقل، دوام كامل.'},
+{t:"Cours d'anglais et de français à domicile",c:'services',p:3000,city:'nkc',n:'Aminetou',ph:'37000000',d:'Tous niveaux, 3 séances par semaine (prix par mois).'},
+{t:'PC portable HP EliteBook i5, 8 Go',c:'electronics',x:{cond:'used'},p:14000,city:'kiffa',n:'Ely',ph:'43000000',d:'SSD 256 Go, Windows 11.'},
+{t:'Pneus 265/65 R17 occasion (x4)',c:'parts',x:{cond:'used'},p:4000,neg:1,city:'zouerate',n:'Mohamed Lemine',ph:'28000000',d:'Bon état, pour Hilux / Prado.'}
+].map((a,i)=>({...a,sec:sects(a.city)[i%sects(a.city).length][0],by:'demo-'+a.n,id:'s'+i,sample:1,ts:Date.now()-((i*7+3)*3600e3)}));
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let lang=ls.get('bwc_lang','ar'),ads=[],db=null,me=ls.get('bwc_me',null),loaded=false;
+if(!me){me='l'+Math.random().toString(36).slice(2,10);ls.set('bwc_me',me)}
+let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
+const F={q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
+let prof=ls.get('bwc_prof',null);
+const t=k=>T[lang][k];
+const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
+const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(lang==='ar'?c[1]:c[2]):''};
+const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(lang==='ar'?x[1]:x[2]):''};
+const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
+const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(lang==='ar'?s[1]:s[2])+'</option>').join('');
+const price=a=>a.p==null||a.p===''?t('talk'):Number(a.p).toLocaleString('fr-FR')+' '+t('cur');
+const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return t('now');if(m<60)return t('ago')(m,'m');const h=Math.round(m/60);if(h<24)return t('ago')(h,'h');return t('ago')(Math.round(h/24),'d')};
+const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},'33':{re:/^[1-9]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},'1':{re:/^[2-9]\d{9}$/,ex:'(555) 123-4567',f:p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')}};
+const ccOf=a=>PH[a&&a.cc]?String(a.cc):'222';
+const normPh=(cc,v)=>{let d=String(v||'').replace(/\D/g,'');if(cc==='33'&&d.length===10&&d[0]==='0')d=d.slice(1);if(cc==='33'&&d.startsWith('33')&&d.length===11)d=d.slice(2);if(cc==='1'&&d.length===11&&d[0]==='1')d=d.slice(1);if(cc==='222'&&d.length===11&&d.startsWith('222'))d=d.slice(3);return d};
+const okPh=(cc,d)=>PH[cc].re.test(d);
+const fmtPh=(cc,p)=>'+'+cc+' '+PH[cc].f(String(p));
+document.querySelectorAll('select.cc').forEach(s=>s.addEventListener('change',()=>{s.nextElementSibling.placeholder=PH[s.value].ex}));
+const okImg=v=>typeof v==='string'&&v.startsWith('data:image/');
+const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
+const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':'<svg viewBox="0 0 24 24">'+ic[c.i]+'</svg>';return '<div class="ph" style="--cc:'+c.c+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
+const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
+const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=d.o.find(z=>z[0]===v);return o?(lang==='ar'?o[1]:o[2]):''}return d.f(v)};
+const xFacts=a=>(CATX[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k])).filter(Boolean);
+let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+
+function applyLang(){
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  $('#langBtn').textContent=$('#welLang').textContent=lang==='ar'?'Français':'العربية';
+  $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
+  const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(lang==='ar'?c[1]:c[2])+'</option>').join('');
+  $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
+  $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
+  fillSect();fillX();
+  $('#tabAccT').textContent=t('acc');$('#accBtnT').textContent=prof?.n||t('acc');
+  $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(c[lang])+'</option>').join('');
+  $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
+  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(c[lang])+'</button>').join('');
+  render();
+}
+function fillX(){const s=$('#xflt'),k=xKey(F.cat);s.hidden=!k;if(!k){F.x='';return}
+  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('');s.value=F.x}
+function fillSect(){
+  const s=$('#sect');s.hidden=!F.city;if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
+}
+function render(){
+  const q=F.q.trim().toLowerCase();
+  let L=ads.filter(a=>!hid.has(a.id)&&(!F.cat||a.c===F.cat)&&(!F.x||(a.x&&a.x[xKey(F.cat)]===F.x))&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
+  const pv=a=>a.p==null?Infinity:+a.p;
+  const hv=a=>a.p==null?-1:+a.p;
+  L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
+  const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?cat(F.cat)[lang]:t('all');
+  $('#title').innerHTML=esc(head)+(F.city?' · '+esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>';
+  $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
+  document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
+  if(!loaded){$('#grid').innerHTML='';return}
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+'" data-f="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'+pic(a,1)+'<div class="b"><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):'<div class="empty"><b>'+t('none')+'</b>'+t('none2')+'</div>';
+}
+function openAd(id){
+  const a=ads.find(x=>x.id===id);if(!a)return;
+  const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
+  const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
+  const IC_CHAT='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const IC_WA='<svg width="25" height="25" viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-2z" fill="currentColor"/></svg>';
+  const IC_TEL='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+  const chatAttr=' data-chat="'+esc(a.id)+'"';
+  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b><br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
+  +'<div class="acts"><button class="ia'+(lk?' liked':'')+'" data-ff="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
+  +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
+  +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
+  +'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(cat(a.c)[lang])+'</span>'+xFacts(a).map(x=>'<span dir="auto">'+esc(x)+'</span>').join('')+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div><div class="desc">'+esc(a.d||'')+'</div>'
+  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b><br><small>'+esc(place(a))+'</small></span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
+  +(hasPh?'<div class="num">'+esc(fmtPh(cc,ph))+'</div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
+  +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
+  +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
+  +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
+  +(own||a.sample?'':'<button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>');
+  $('#dlgAd').showModal();
+}
+function setAds(list){ads=list;loaded=true;render()}
+const localAds=()=>ls.get('bwc_local',[]);
+
+async function boot(){
+  applyLang();
+  const fb=setTimeout(()=>{if(!loaded){$('#live').textContent=t('local');setAds([...localAds(),...SAMPLES])}},10000);
+  let d=null;try{d=await window.claude?.use('db')}catch(e){}
+  if(!d){clearTimeout(fb);$('#live').textContent=t('local');setAds([...localAds(),...SAMPLES]);welcome();return}
+  db=d;
+  try{const u=await window.claude.use('user');const id=u&&await u.id();if(id){me=String(id)}}catch(e){}
+  try{const s=await db.collection('data/users/'+me).doc('profile').get();if(s.exists){prof={...s.data()};ls.set('bwc_prof',prof);applyLang()}}catch(e){}
+  welcome();
+  subInbox();
+  db.collection('ads').orderBy('ts','desc').limit(400).onSnapshot(s=>{clearTimeout(fb);const L=s.docs.map(x=>({...x.data(),id:x.id}));$('#live').textContent=t('live');$('#live').classList.add('ok');setAds(L)},e=>{clearTimeout(fb);db=null;$('#live').textContent=t('local');setAds([...localAds(),...SAMPLES])});
+}
+
+$('#sform').addEventListener('submit',e=>{e.preventDefault();F.q=$('#q').value;if(F.city!==$('#city').value){F.city=$('#city').value;F.sect='';fillSect()}F.view='';render();$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#city').addEventListener('change',()=>{F.city=$('#city').value;F.sect='';fillSect();render()});
+$('#sect').addEventListener('change',e=>{F.sect=e.target.value;render()});
+$('#xflt').addEventListener('change',e=>{F.x=e.target.value;render()});
+const setView=v=>{F.view=v;if(v!=='seller'){F.seller='';F.sellerN=''}render();window.scrollTo({top:0,behavior:'smooth'})};
+document.querySelectorAll('.tabs [data-v]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v===''){Object.assign(F,{cat:'',q:'',x:''});fillX();$('#q').value='';document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'))}setView(b.dataset.v)}));
+let pending=false;
+function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
+const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
+$('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
+$('#welLater').addEventListener('click',closeWel);
+$('#welLang').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
+function openAcc(){
+  const f=$('#aform');$('#aerr').textContent='';
+  $('#accH').textContent=t(prof?'acc_t':'signup');$('#accSave').textContent=t(prof?'saveProf':'signupBtn');$('#accDel').hidden=!prof;
+  f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;
+  $('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
+  $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#dlgAcc').showModal();
+}
+$('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
+$('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value)});
+$('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value)});
+$('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#live').textContent=t(db?'live':'local')});
+$('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
+  if(!p.n){$('#aerr').textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){$('#aerr').textContent=t('e_phone');return}
+  const isNew=!prof;prof=p;ls.set('bwc_prof',p);
+  if(db){try{await db.collection('data/users/'+me).doc('profile').set({...p,since:prof.since||Date.now()})}catch(x){}}
+  applyLang();$('#dlgAcc').close();toast(t(isNew?'created':'profSaved'));
+  if(pending){pending=false;openPost()}
+  if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}});
+$('#accDel').addEventListener('click',async()=>{prof=null;try{localStorage.removeItem('bwc_prof')}catch(e){}
+  if(db){try{await db.collection('data/users/'+me).doc('profile').delete()}catch(x){}}
+  applyLang();$('#dlgAcc').close();toast(t('accDel'))});
+$('#dlgAcc').addEventListener('close',()=>{if(!prof){pending=false;pendingChat=null}});
+$('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
+$('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;F.cat=F.cat===b.dataset.c?'':b.dataset.c;F.x='';fillX();F.view='';document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('on',x.dataset.c===F.cat));render()});
+$('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';applyLang()});
+$('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
+$('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
+$('#langBtn').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
+$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);render();return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
+$('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
+$('#adBody').addEventListener('scroll',e=>{const g=e.target;if(!g.classList||!g.classList.contains('gt'))return;const i=Math.round(Math.abs(g.scrollLeft)/g.clientWidth)+1;g.parentNode.querySelector('.gn').textContent=i+'/'+g.children.length},true);
+$('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
+  const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
+  const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
+  const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
+  const ff=e.target.closest('[data-ff]');if(ff){const id=ff.dataset.ff;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);ff.classList.toggle('liked',favs.has(id));render();return}
+  const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
+  const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
+  const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
+  try{if(db)await db.collection('ads').doc(id).delete();else{ls.set('bwc_local',localAds().filter(a=>a.id!==id));setAds(ads.filter(a=>a.id!==id))}$('#dlgAd').close();toast(t('deleted'))}catch(err){toast(t('e_save'))}});
+let editing=null;
+function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
+$('#fcat').addEventListener('change',e=>{const old={};$('#xf').querySelectorAll('[name^=x_]').forEach(i=>old[i.name.slice(2)]=i.value);renderXF(e.target.value,old)});
+function openPost(ad){if(!prof){pending=true;toast(t('needAcc'));openAcc();return}
+  const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
+  $('#postH').textContent=t(editing?'editT':'newad');$('#postSave').textContent=t(editing?'saveEd':'publish');
+  const src=editing||prof;
+  f.n.value=src.n||prof.n;f.cc.value=ccOf(src);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=src.ph||'';f.city.value=src.city||prof.city||'nkc';
+  $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;
+  $('#fsp').checked=!!src.ph;
+  if(editing){f.t.value=editing.t;f.c.value=editing.c;f.p.value=editing.p??'';f.neg.checked=!!editing.neg;f.d.value=editing.d||''}
+  renderXF(f.c.value,editing&&editing.x);
+  photos=editing?imgsOf(editing):[];drawThumbs();
+  $('#dlgPost').showModal()}
+$('#postBtn').addEventListener('click',()=>openPost());$('#tabPost').addEventListener('click',()=>openPost());
+
+let photos=[];
+const shrink=f=>new Promise(res=>{const im=new Image();im.onload=()=>{const k=Math.min(1,640/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(im.src);res(cv.toDataURL('image/jpeg',.62))};im.onerror=()=>{URL.revokeObjectURL(im.src);res(null)};im.src=URL.createObjectURL(f)});
+function drawThumbs(){$('#thumbs').innerHTML=photos.map((s,i)=>'<div class="th"><img src="'+esc(s)+'" alt=""><button type="button" data-rm="'+i+'" aria-label="remove">×</button>'+(i===0?'<span>'+t('cover')+'</span>':'')+'</div>').join('')}
+$('#thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;photos.splice(+b.dataset.rm,1);drawThumbs()});
+$('#fphoto').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(photos.length+fs.length>5)toast(t('maxPh'));for(const f of fs.slice(0,5-photos.length)){const d=await shrink(f);if(d)photos.push(d)}drawThumbs()});
+$('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new FormData(e.target);const er=$('#perr');
+  const a={t:String(fd.get('t')).trim(),c:fd.get('c'),city:fd.get('city'),sec:fd.get('sec'),p:fd.get('p')===''?null:Math.max(0,Math.round(+fd.get('p'))),neg:fd.get('neg')?1:0,d:String(fd.get('d')).trim(),n:String(fd.get('n')).trim(),cc:String(fd.get('cc')||'222'),ph:normPh(String(fd.get('cc')||'222'),fd.get('ph')),by:me,ts:Date.now()};
+  const x={};for(const k of CATX[a.c]||[]){const v=fd.get('x_'+k);if(v==null||v==='')continue;if(XF[k].n){const nv=Math.round(+v);if(!isFinite(nv)||nv<(XF[k].min??0)||(XF[k].max&&nv>XF[k].max)){er.textContent=t(k==='year'?'e_year':'e_save');return}x[k]=nv}else x[k]=String(v)}
+  if(Object.keys(x).length)a.x=x;
+  if(a.t.length<4){er.textContent=t('e_title');return}if(!a.n){er.textContent=t('e_name');return}if(!fd.get('sp'))a.ph='';else if(!okPh(a.cc,a.ph)){er.textContent=t('e_phone');return}
+  if(!prof){prof={n:a.n,cc:a.cc,ph:a.ph,city:a.city,sec:a.sec};ls.set('bwc_prof',prof)}
+  if(photos[0])a.img=photos[0];if(photos.length>1)a.more=photos.slice(1,5);
+  const wasEd=editing;let id;if(wasEd){id=wasEd.id;a.ts=wasEd.ts;a.ed=Date.now()}else id='a'+a.ts.toString(36)+Math.random().toString(36).slice(2,6);
+  const btn=e.target.querySelector('.pri');btn.disabled=true;
+  try{if(db){try{await db.collection('ads').doc(id).set(a)}catch(x){delete a.more;try{await db.collection('ads').doc(id).set(a)}catch(y){delete a.img;await db.collection('ads').doc(id).set(a)}}}
+    else{const L=localAds().filter(z=>z.id!==id);L.unshift({...a,id});ls.set('bwc_local',L);setAds([{...a,id},...ads.filter(z=>z.id!==id)])}
+    e.target.reset();photos=[];drawThumbs();editing=null;$('#dlgPost').close();if(!wasEd)Object.assign(F,{view:'',cat:'',x:''});applyLang();toast(t(wasEd?'updated':'ok'))}
+  catch(x){er.textContent=t('e_save')}finally{btn.disabled=false}});
+
+let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{});
+function chatList(){const m=new Map();
+  for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
+  return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&x.ts>(seen[c.key]||0));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
+function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
+const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':'fr-FR',{day:'numeric',month:'short'})};
+function renderChat(){const b=$('#chatBody');
+  if(chatView==='list'){$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
+    if(!db){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
+    const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?t('you')+': ':'')+esc(c.last.x)+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
+  const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
+  const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
+  b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
+    +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
+    +M.map(x=>'<div dir="auto" class="bub '+(x.f===me?'me':'th')+'">'+esc(x.x)+'<small>'+esc(tm(x.ts))+'</small></div>').join('');
+  if(M.length){seen[v.key]=M[M.length-1].ts;ls.set('bwc_seen',seen);badge()}
+  b.scrollTop=b.scrollHeight}
+function openInbox(){chatView='list';renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}
+function startChat(id){const a=ads.find(x=>x.id===id);if(!a)return;
+  if(!prof){pendingChat=id;toast(t('needAcc'));openAcc();return}
+  if(!db){toast(t('chatOff'));return}
+  chatView={key:a.id+'_'+me,w:a.by,wn:a.n,ad:a.id,adT:a.t};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal();setTimeout(()=>$('#chatIn').focus(),50)}
+function subInbox(){if(!db)return;
+  db.collection('inbox/'+me+'/m').orderBy('ts','asc').limit(1000).onSnapshot(s=>{inbox=s.docs.map(d=>({...d.data(),id:d.id}));badge();if($('#dlgChat').open)renderChat()},e=>{})}
+$('#msgBtn').addEventListener('click',openInbox);$('#tabMsg').addEventListener('click',openInbox);
+$('#chatBack').addEventListener('click',()=>{chatView='list';renderChat()});
+$('#chatBody').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(c){const x=chatList().find(y=>y.key===c.dataset.k);if(x){chatView={key:x.key,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat()}return}
+  const r=e.target.closest('[data-ad]');if(r&&ads.some(a=>a.id===r.dataset.ad)){$('#dlgChat').close();openAd(r.dataset.ad)}});
+$('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=$('#chatIn');const x=inp.value.trim();const v=chatView;if(!x||!v||v==='list'||!db||!prof)return;
+  const ts=Date.now(),mid=ts.toString(36)+Math.random().toString(36).slice(2,6);
+  const base={chat:v.key,ad:v.ad,adT:String(v.adT||'').slice(0,80),x,ts,f:me,fn:prof.n};
+  inp.value='';
+  try{await db.collection('inbox/'+me+'/m').doc(mid).set({...base,w:v.w,wn:v.wn});
+    if(v.w!==me)await db.collection('inbox/'+v.w+'/m').doc(mid).set({...base,w:me,wn:prof.n})}
+  catch(err){inp.value=x;toast(t('e_send'))}});
+$('#accMine').addEventListener('click',()=>{$('#dlgAcc').close();setView('mine')});
+let repId=null;
+function openRep(id){const a=ads.find(x=>x.id===id);if(!a)return;repId=id;const f=$('#rform');f.reset();$('#rerr').textContent='';$('#repAd').textContent=a.t;
+  $('#repR').innerHTML=['scam','sold','cat','bad','other'].map(r=>'<label class="rr"><input type="radio" name="r" value="'+r+'">'+esc(t('r_'+r))+'</label>').join('');$('#dlgRep').showModal()}
+$('#rform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const r=f.r&&[...f.querySelectorAll('[name=r]')].find(i=>i.checked);if(!r){$('#rerr').textContent=t('r_pick');return}
+  const a=ads.find(x=>x.id===repId)||{};const rep={ad:repId,adT:String(a.t||'').slice(0,80),seller:a.by||'',r:r.value,note:String(f.note.value).trim().slice(0,500),from:me,ts:Date.now()};
+  const btn=f.querySelector('.pri');btn.disabled=true;
+  try{if(db)await db.collection('reports').doc(rep.ts.toString(36)+Math.random().toString(36).slice(2,6)).set(rep);else{const L=ls.get('bwc_reports',[]);L.push(rep);ls.set('bwc_reports',L)}
+    hid.add(repId);ls.set('bwc_hid',[...hid]);$('#dlgRep').close();render();toast(t('reported'))}catch(x){$('#rerr').textContent=t('e_send')}finally{btn.disabled=false}});
+
+boot();
+}
+</script>
+</body>
+</html>
