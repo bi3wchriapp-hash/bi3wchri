@@ -97,6 +97,14 @@ export const XF = {
     ['gucci', 'غوتشي', 'Gucci', 'Gucci'], ['lv', 'لويس فويتون', 'Louis Vuitton', 'Louis Vuitton'], ['dior', 'ديور', 'Dior', 'Dior'], ['local', 'صناعة محلية', 'Fait main / local', 'Handmade / local'], OTHER]},
   size: {ar: 'المقاس', fr: 'Taille', en: 'Size', txt: 1, max: 12, when: v => !['bag', 'watch', 'perfume'].includes(v.ftype),
     sug: (c, v) => v.ftype === 'shoes' ? ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'] : v.gender === 'kids' ? ['2-3', '4-5', '6-7', '8-9', '10-11', '12-13', '14-15'] : ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL']},
+  // perfume & beauty
+  btype: {ar: 'النوع', fr: 'Type', en: 'Type', o: [['perfume', 'عطور', 'Parfums', 'Perfume'], ['oud', 'عود وزيوت عطرية', 'Oud & huiles parfumées', 'Oud & perfume oils'],
+    ['incense', 'بخور', 'Encens (bakhour)', 'Incense (bakhour)'], ['makeup', 'مكياج', 'Maquillage', 'Make-up'], ['skin', 'العناية بالبشرة', 'Soins de la peau', 'Skin care'],
+    ['hair', 'العناية بالشعر', 'Soins des cheveux', 'Hair care'], ['henna', 'حناء', 'Henné', 'Henna'], ['body', 'صابون واستحمام', 'Savon, douche & hygiène', 'Soap, bath & hygiene'],
+    ['shave', 'حلاقة للرجال', 'Rasage & barbe', 'Shaving & beard'], ['tools', 'أجهزة تجميل', 'Appareils (sèche-cheveux…)', 'Beauty devices'], OTHER]},
+  bbrand: {ar: 'الماركة', fr: 'Marque', en: 'Brand', o: [['dior', 'ديور', 'Dior', 'Dior'], ['chanel', 'شانيل', 'Chanel', 'Chanel'], ['ysl', 'إيف سان لوران', 'Yves Saint Laurent', 'Yves Saint Laurent'],
+    ['lattafa', 'لطافة', 'Lattafa', 'Lattafa'], ['ajmal', 'أجمل', 'Ajmal', 'Ajmal'], ['rasasi', 'الرصاصي', 'Rasasi', 'Rasasi'], ['loreal', 'لوريال', 'L’Oréal', 'L’Oréal'],
+    ['nivea', 'نيفيا', 'Nivea', 'Nivea'], ['dove', 'دوف', 'Dove', 'Dove'], ['maybelline', 'ميبيلين', 'Maybelline', 'Maybelline'], ['local', 'صناعة محلية', 'Fait main / local', 'Handmade / local'], OTHER]},
   // animals
   atype: {ar: 'النوع', fr: 'Espèce', en: 'Animal', o: [['camel', 'إبل', 'Chameaux', 'Camels'], ['goat', 'ماعز', 'Chèvres', 'Goats'], ['sheep', 'غنم', 'Moutons', 'Sheep'], ['cow', 'أبقار', 'Vaches', 'Cattle'],
     ['horse', 'خيول', 'Chevaux', 'Horses'], ['donkey', 'حمير', 'Ânes', 'Donkeys'], ['poultry', 'دواجن', 'Volailles', 'Poultry'], ['birds', 'طيور', 'Oiseaux', 'Birds'], ['dog', 'كلاب', 'Chiens', 'Dogs'],
@@ -130,6 +138,7 @@ export const CATX = {
   electronics: ['etype', 'ebrand', 'cond'],
   house: ['htype', 'cond'],
   fashion: ['gender', 'ftype', 'fbrand', 'size', 'cond'],
+  beauty: ['btype', 'gender', 'bbrand', 'cond'],
   animals: ['atype', 'sex', 'count'],
   jobs: ['jkind', 'sector', 'contract'],
   services: ['stype'],
@@ -139,16 +148,16 @@ export const CATX = {
 // The short line under each ad tile.
 export const TILE = {
   cars: ['year', 'km', 'gear'], realestate: ['deal', 'ptype', 'rooms'], phones: ['brand', 'model', 'storage'],
-  electronics: ['etype', 'ebrand', 'cond'], house: ['htype', 'cond'], fashion: ['fbrand', 'size', 'cond'],
+  electronics: ['etype', 'ebrand', 'cond'], house: ['htype', 'cond'], fashion: ['fbrand', 'size', 'cond'], beauty: ['btype', 'bbrand', 'cond'],
   animals: ['atype', 'count', 'sex'], jobs: ['jkind', 'sector', 'contract'], services: ['stype'], parts: ['part', 'make', 'cond'], other: ['cond']
 };
 // The quick sub-category chips shown on a category page.
 export const MAIN = {
-  cars: 'make', realestate: 'ptype', phones: 'brand', electronics: 'etype', house: 'htype', fashion: 'ftype',
+  cars: 'make', realestate: 'ptype', phones: 'brand', electronics: 'etype', house: 'htype', fashion: 'ftype', beauty: 'btype',
   animals: 'atype', jobs: 'sector', services: 'stype', parts: 'part', other: 'cond'
 };
 // A second row of chips for the most asked choice (e.g. rent or buy, automatic or manual).
-export const SECOND = { cars: 'gear', realestate: 'deal', fashion: 'gender', jobs: 'jkind' };
+export const SECOND = { cars: 'gear', realestate: 'deal', fashion: 'gender', beauty: 'gender', jobs: 'jkind' };
 
 // Options of field k that fit the other chosen values (e.g. no melhfa for men, no Nintendo TVs).
 export function optsFor(k, v) {
