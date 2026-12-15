@@ -2,7 +2,7 @@
 // otherwise from this browser only (preview mode with demo ads).
 import './style.css';
 import { ic, CATS, CITIES, sects, T, SAMPLES } from './data.js';
-import { XF, CATX, TILE, MAIN, SECOND, cleanX } from './fields.js';
+import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
@@ -98,16 +98,16 @@ function renderHead(base){
   h.innerHTML='<div class="cban" style="--cc:'+c.c+'"><svg class="cbig" viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg>'
     +'<button type="button" class="cback" data-allcats>'+BACK+esc(t('allCats'))+'</button>'
     +'<div class="ctl"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg></i><div><h2>'+esc(nm(c))+'</h2><p>'+esc(t('cs_'+c.k))+'</p></div></div>'
-    +(seg?'<div class="seg" role="group" aria-label="'+esc(nm(XF[seg]))+'" data-xk="'+seg+'">'+chip(!F.xf[seg],'',t('anyx'))+XF[seg].o.map(o=>chip(F.xf[seg]===o[0],o[0],L3(o))).join('')+'</div>':'')
+    +(seg?'<div class="seg" role="group" aria-label="'+esc(nm(XF[seg]))+'" data-xk="'+seg+'">'+chip(!F.xf[seg],'',t('anyx'))+optsFor(seg,F.xf).map(o=>chip(F.xf[seg]===o[0],o[0],L3(o))).join('')+'</div>':'')
     +'</div>'
-    +(mk&&mk!==seg?'<div class="chips" role="group" aria-label="'+esc(nm(XF[mk]))+'" data-xk="'+mk+'">'+chip(!F.xf[mk],'',t('anyx'))+XF[mk].o.map(o=>chip(F.xf[mk]===o[0],o[0],L3(o),cnt(mk,o[0]))).join('')+'</div>':'');
+    +(mk&&mk!==seg?'<div class="chips" role="group" aria-label="'+esc(nm(XF[mk]))+'" data-xk="'+mk+'">'+chip(!F.xf[mk],'',t('anyx'))+optsFor(mk,F.xf).map(o=>chip(F.xf[mk]===o[0],o[0],L3(o),cnt(mk,o[0]))).join('')+'</div>':'');
 }
 // The full filter panel for the open category.
 function renderPanel(){const p=$('#xpanel');if(!F.cat){p.innerHTML='';return}
   const v=k=>esc(F.xf[k]??'');
   const pr='<label><span>'+esc(t('f_price'))+'</span><span class="rng"><input type="number" inputmode="numeric" min="0" data-price="min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(t('min'))+'" value="'+esc(F.min)+'"><input type="number" inputmode="numeric" min="0" data-price="max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(t('max'))+'" value="'+esc(F.max)+'"></span></label>';
-  p.innerHTML='<div class="xgrid">'+(CATX[F.cat]||[]).map(k=>{const d=XF[k],lab='<span>'+esc(nm(d))+'</span>';
-    if(d.o)return '<label>'+lab+'<select data-xf="'+k+'"><option value="">'+esc(t('anyx'))+'</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(F.xf[k]===o[0]?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
+  p.innerHTML='<div class="xgrid">'+(CATX[F.cat]||[]).filter(k=>shown(k,F.xf)).map(k=>{const d=XF[k],lab='<span>'+esc(nm(d))+'</span>';
+    if(d.o)return '<label>'+lab+'<select data-xf="'+k+'"><option value="">'+esc(t('anyx'))+'</option>'+optsFor(k,F.xf).map(o=>'<option value="'+o[0]+'"'+(F.xf[k]===o[0]?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
     if(d.n)return '<label>'+lab+'<span class="rng"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(nm(d)+' '+t('from'))+'" value="'+v(k+'|min')+'"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(nm(d)+' '+t('to'))+'" value="'+v(k+'|max')+'"></span></label>';
     return '<label>'+lab+'<input type="search" autocomplete="off" data-xf="'+k+'" value="'+v(k)+'"></label>'}).join('')+pr
     +'</div><div class="xact"><button type="button" class="xreset" data-xreset>'+esc(t('reset'))+'</button><button type="button" class="xshow" data-xshow></button></div>'}
@@ -202,22 +202,25 @@ const routeCat=()=>{const h=location.hash.replace(/^#\/?/,'');const i=h.indexOf(
 function writeRoute(push){const qs=new URLSearchParams();for(const k in F.xf)if(F.xf[k]!==''&&F.xf[k]!=null)qs.set(k,F.xf[k]);
   const h=F.cat?'#/'+F.cat+(String(qs)?'?'+qs:''):'';if(h===location.hash||(!h&&!location.hash))return;
   history[push?'pushState':'replaceState'](null,'',location.pathname+location.search+h)}
-function readRoute(){const r=routeCat();F.cat=r.c;F.xf={};if(r.c)for(const [k,v] of r.p){if((CATX[r.c]||[]).includes(k.split('|')[0]))F.xf[k]=String(v).slice(0,40)}}
+function readRoute(){const r=routeCat();F.cat=r.c;F.xf={};if(r.c){for(const [k,v] of r.p){if((CATX[r.c]||[]).includes(k.split('|')[0]))F.xf[k]=String(v).slice(0,40)}pruneXF()}}
 let extraAds=new Map(),baseAds=[];
 function mergeAds(){const ids=new Set(baseAds.map(a=>a.id));ads=baseAds.concat([...extraAds.values()].filter(a=>!ids.has(a.id)))}
 // The home feed holds the newest ads; a category page also loads that category's own newest ads from the server.
 function fetchCat(){if(!live||!F.cat||!backend.fetchCat)return;const c=F.cat;
   backend.fetchCat(c).then(L=>{for(const a of L)extraAds.set(a.id,a);mergeAds();if(F.cat===c)render()}).catch(()=>{})}
 function showCat(scroll){
-  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on&&x.scrollIntoView)x.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
+  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,want=x.offsetLeft-(st.clientWidth-x.offsetWidth)/2;st.scrollTo({left:document.documentElement.dir==='rtl'?want-(st.scrollWidth-st.clientWidth):want,behavior:'smooth'})}});
   $('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');renderPanel();render();
   for(const el of [$('#catPage'),$('#grid')]){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
   if(scroll){const hd=document.querySelector('header'),off=getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0;
-    const el=off?$('#cats'):(F.cat?$('#catPage'):$('#cats'));const top=el.getBoundingClientRect().top+window.scrollY-off-(off?0:8);if(off?window.scrollY>top+4:Math.abs(window.scrollY-top)>4)window.scrollTo({top,behavior:'smooth'})}
+    const el=off?$('#cats'):(F.cat?$('#catPage'):$('#cats'));const top=el.getBoundingClientRect().top+window.scrollY-off-(off?0:8);if(off?window.scrollY>top+4:Math.abs(window.scrollY-top)>4)window.scrollTo({top,behavior:'instant'})}
   fetchCat()}
 function setCat(c,push=true){F.cat=c;F.xf={};F.view='';F.seller='';F.sellerN='';writeRoute(push);showCat(true)}
 window.addEventListener('popstate',()=>{readRoute();F.view='';showCat(true)});
-const setXF=(k,v)=>{if(v===''||v==null)delete F.xf[k];else F.xf[k]=v;writeRoute(false);render()};
+// Drop choices that no longer fit (e.g. melhfa after choosing Men, rooms after choosing land).
+function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
+  if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
+const setXF=(k,v)=>{if(v===''||v==null)delete F.xf[k];else F.xf[k]=v;pruneXF();writeRoute(false);render();if(DEPS.has(k)&&!$('#xpanel').hidden){const a=document.activeElement?.dataset?.xf;renderPanel();if(a){const el=$('#xpanel [data-xf="'+a+'"]');el&&el.focus({preventScroll:true})}}};
 function resetFilters(){F.xf={};Object.assign(F,{q:'',city:'',sect:'',min:'',max:''});$('#q').value='';$('#city').value='';$('#pmin').value='';$('#pmax').value='';fillSect();writeRoute(false);renderPanel();render()}
 $('#fbtn').addEventListener('click',()=>{const p=$('#xpanel'),open=p.hidden;p.hidden=!open;$('#fbtn').setAttribute('aria-expanded',open?'true':'false');if(open){renderPanel();render();const f=p.querySelector('select,input');f&&f.focus({preventScroll:true})}});
 $('#xpanel').addEventListener('input',e=>{const k=e.target.dataset.xf;if(k){setXF(k,String(e.target.value).trim());return}
@@ -341,11 +344,11 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
 let editing=null;
 const sugOpts=(c,k,v)=>(XF[k].sug?XF[k].sug(c,v||{}):[]).map(x=>'<option value="'+esc(x)+'">').join('');
 const xVals=()=>{const v={};$('#xf').querySelectorAll('[name^=x_]').forEach(i=>v[i.name.slice(2)]=i.value);return v};
-function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'',lab='<span>'+esc(nm(d))+'</span>';
-  if(d.o)return '<label>'+lab+'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===String(val)?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
+function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).filter(k=>shown(k,v)).map(k=>{const d=XF[k],val=v[k]??'',lab='<span>'+esc(nm(d))+'</span>';
+  if(d.o)return '<label>'+lab+'<select name="x_'+k+'"><option value="">—</option>'+optsFor(k,v).map(o=>'<option value="'+o[0]+'"'+(o[0]===String(val)?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
   if(d.n)return '<label>'+lab+'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'"></label>';
   return '<label>'+lab+'<input name="x_'+k+'" maxlength="'+(d.max||40)+'" autocomplete="off" list="sug_'+k+'" value="'+esc(val)+'"><datalist id="sug_'+k+'">'+sugOpts(c,k,v)+'</datalist></label>'}).join('')}
-$('#xf').addEventListener('change',e=>{const n=e.target.name;if(n!=='x_make'&&n!=='x_brand')return;const dl=$('#sug_model');if(dl)dl.innerHTML=sugOpts($('#fcat').value,'model',xVals())});
+$('#xf').addEventListener('change',e=>{const n=String(e.target.name||'').slice(2);if(!DEPS.has(n))return;renderXF($('#fcat').value,xVals());const el=$('#xf [name="x_'+n+'"]');el&&el.focus({preventScroll:true})});
 $('#fcat').addEventListener('change',e=>renderXF(e.target.value,xVals()));
 function openPost(ad,preCat){if(!prof){pending=true;toast(t('needAcc'));openAcc();return}
   const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
