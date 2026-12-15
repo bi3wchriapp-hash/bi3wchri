@@ -1,4 +1,4 @@
--- 007: new category "beauty" (perfume, oud, incense, make-up, hygiene).
+-- 008: new category "beauty" (perfume, oud, incense, make-up, hygiene).
 -- Widens the allowed values of ads.cat. Safe to run more than once.
 do $$
 declare r record;
