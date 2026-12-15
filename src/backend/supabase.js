@@ -16,11 +16,25 @@ export function createSupabaseBackend(url, key) {
     const I = (r.photos || []).map(publicUrl);
     return {
       id: r.id, t: r.title, c: r.cat, city: r.city, sec: r.sec, p: r.price, neg: r.neg ? 1 : 0, d: r.descr,
-      x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone, by: r.user_id,
+      x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone || '', hp: r.has_phone ?? !!r.phone, by: r.user_id,
       ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
       img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active', lk: r.like_count || 0,
       pu: r.promo_until ? Date.parse(r.promo_until) : 0,
     };
+  };
+
+  // Ads are read WITHOUT the phone column: since migration 014 nobody can read it directly, and a signed-in
+  // member gets one seller's number through adPhone(). Until 014 is run, has_phone doesn't exist yet,
+  // so fall back to the old "everything" read (which then still includes the phone).
+  const AD_COLS = 'id,user_id,title,cat,city,sec,price,neg,descr,extra,photos,seller_name,cc,status,report_count,created_at,updated_at,expires_at,like_count,promo_until,has_phone';
+  let adCols = AD_COLS;
+  const readAds = async build => {
+    let r = await build(sb.from('ads').select(adCols));
+    if (r.error && adCols !== '*' && (r.error.code === '42703' || /has_phone/.test(r.error.message || ''))) {
+      adCols = '*';
+      r = await build(sb.from('ads').select(adCols));
+    }
+    return r;
   };
 
   const dataUrlToBlob = async d => (await fetch(d)).blob();
@@ -110,18 +124,21 @@ export function createSupabaseBackend(url, key) {
 
     watchAds(cb, onError) {
       const load = async () => {
-        const { data, error } = await sb.from('ads').select('*').order('created_at', { ascending: false }).limit(500);
+        const { data, error } = await readAds(q => q.order('created_at', { ascending: false }).limit(500));
         if (error) { onError && onError(error); return }
         cb(data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid));
       };
       load();
-      sb.channel('ads-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'ads' }, debounce(load, 400)).subscribe();
+      // Refresh every minute while the page is visible, and when the visitor comes back to it.
+      // (Live push of ads was turned off in migration 014 because it sent whole rows, phone included.)
+      setInterval(() => { if (document.visibilityState === 'visible') load() }, 60000);
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load() });
       api.reloadAds = load;
     },
 
     // The newest ads of one category (a category page shows more than the home feed's 500).
     async fetchCat(cat) {
-      const { data, error } = await sb.from('ads').select('*').eq('cat', cat).order('created_at', { ascending: false }).limit(500);
+      const { data, error } = await readAds(q => q.eq('cat', cat).order('created_at', { ascending: false }).limit(500));
       if (error) throw error;
       return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
     },
@@ -199,9 +216,18 @@ export function createSupabaseBackend(url, key) {
     },
     // Featured ads that are older than the newest 500 still need to be shown first.
     async fetchPromoted() {
-      const { data, error } = await sb.from('ads').select('*').gt('promo_until', new Date().toISOString()).limit(60);
+      const { data, error } = await readAds(q => q.gt('promo_until', new Date().toISOString()).limit(60));
       if (error) throw error;
       return data.map(toAd).filter(a => !a.hiddenByMod);
+    },
+    // One seller's phone number, for a signed-in member (limited per day by the database).
+    // null when the ad has no number to show. err.code 'phone_limit' when the daily limit is reached.
+    async adPhone(id) {
+      if (!uid) return null;
+      const { data, error } = await sb.rpc('ad_phone', { ad: id });
+      if (error) { const m = /phone_[a-z_]+/.exec(error.message || ''); if (m) error.phone = m[0]; throw error }
+      const r = Array.isArray(data) ? data[0] : data;
+      return r && r.phone ? { cc: r.cc, ph: r.phone } : null;
     },
     promoHit(id, kind) { sb.rpc('promo_hit', { banner: id, kind }).then(() => {}, () => {}) },
     // r: {kind:'ad'|'banner', ad, offer, business, note}
