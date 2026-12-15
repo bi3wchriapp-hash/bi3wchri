@@ -1,5 +1,5 @@
 // Categories, cities, extra fields, translations and demo ads.
-import { T_EXTRA, T_CATS, T_CHAT } from './i18n-extra.js';
+import { T_EXTRA, T_CATS, T_CHAT, T_TASTE } from './i18n-extra.js';
 import { T_PROMO } from './i18n-promo.js';
 import { T_OFFERS } from './i18n-offers.js';
 export const ic={
@@ -63,6 +63,7 @@ Object.assign(T.fr,{code:'Code de vérification (SMS)',sendCode:'Recevoir le cod
 Object.assign(T, T_EXTRA);
 for (const l in T_CATS) T[l] = Object.assign(T[l] || {}, T_CATS[l]);
 for (const l in T_CHAT) T[l] = Object.assign(T[l] || {}, T_CHAT[l]);
+for (const l in T_TASTE) T[l] = Object.assign(T[l] || {}, T_TASTE[l]);
 
 // Likes and star ratings (French is also the fallback for Pulaar and Wolof).
 const arN=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?n+' '+few:n+' '+many;
