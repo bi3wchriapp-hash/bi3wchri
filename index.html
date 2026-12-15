@@ -7,7 +7,8 @@
 <title>SoukMR · بيع و شري</title>
 <meta name="description" content="SoukMR · بيع و شري · Petites annonces en Mauritanie : voitures, immobilier, téléphones, bétail, emploi.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="icon" href="/icon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 </head>
@@ -16,8 +17,8 @@
 <header>
   <div class="wrap top">
     <a class="logo" href="#" id="home" aria-label="SoukMR">
-      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span><b dir="ltr">SoukMR</b><small lang="ar" dir="rtl">بيع و شري</small></span>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="lg-ic" aria-hidden="true"><defs><linearGradient id="sgH" gradientUnits="userSpaceOnUse" x1="100" y1="100" x2="420" y2="420"><stop offset="0" stop-color="#3ee27a"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#111614"/><g transform="translate(256 258) scale(0.88) translate(-258 -252)" fill="none" stroke-width="44" stroke-linejoin="round"><path d="M396 238 V292 H338 V250 M338 292 H282 V250 M282 292 H240 C240 366 210 410 166 410 C124 410 102 380 102 338" stroke="url(#sgH)" stroke-linecap="round"/><path d="M396 236 C396 200 360 184 300 184 C230 184 188 168 188 138 C188 110 220 94 262 94 C296 94 324 106 340 128" stroke="#facc15" stroke-linecap="round"/><path d="M396 262V236" stroke="url(#sgH)"/></g></svg>
+      <span><svg class="wm" dir="ltr" viewBox="20 0 3880 770" aria-hidden="true"><path class="wm-s" d="M337 769Q267 769 206 744Q144 718 100 671Q55 624 33 560L160 503Q188 564 238 599Q287 634 347 634Q379 634 402 624Q425 614 438 596Q451 579 451 555Q451 529 435 510Q419 492 385 481L239 433Q150 404 105 350Q60 297 60 222Q60 156 92 106Q125 56 184 28Q242 0 318 0Q385 0 442 23Q499 46 540 88Q582 130 603 189L477 246Q456 194 414 164Q372 135 318 135Q287 135 263 145Q239 155 226 174Q213 192 213 216Q213 242 230 262Q247 281 281 292L424 338Q514 367 558 419Q603 471 603 546Q603 611 569 662Q535 712 476 740Q416 769 337 769Z"/><path class="wm-o" d="M943 769Q862 769 796 732Q729 695 690 630Q650 566 650 484Q650 401 690 337Q729 273 796 236Q862 199 943 199Q1024 199 1090 236Q1156 273 1196 337Q1235 401 1235 484Q1235 566 1196 630Q1156 695 1090 732Q1024 769 943 769ZM943 634Q984 634 1014 615Q1045 596 1062 562Q1080 528 1080 484Q1080 440 1062 406Q1045 373 1014 354Q984 334 943 334Q902 334 871 354Q840 373 822 406Q805 440 805 484Q805 528 822 562Q840 596 871 615Q902 634 943 634ZM1489 769Q1423 769 1376 740Q1330 712 1306 661Q1282 610 1282 542V211H1432V530Q1432 561 1444 584Q1457 608 1480 621Q1503 634 1532 634Q1562 634 1584 621Q1607 608 1620 584Q1632 561 1632 530V211H1782V757H1642V649L1650 673Q1631 722 1588 746Q1546 769 1489 769ZM1862 757V0H2012V485L1956 467L2197 211H2382L2184 431L2381 757H2211L2046 480L2133 458L1966 640L2012 553V757Z"/><path class="wm-m" d="M2429 757V12H2579L2858 382H2788L3059 12H3209V757H3054V183L3116 197L2829 567H2809L2532 197L2584 183V757ZM3311 757V12H3596Q3673 12 3732 39Q3792 66 3826 119Q3860 172 3860 250Q3860 326 3825 380Q3790 433 3731 460L3901 757H3727L3543 428L3643 487H3466V757ZM3466 352H3597Q3630 352 3654 339Q3678 326 3692 303Q3705 280 3705 250Q3705 219 3692 196Q3678 173 3654 160Q3630 147 3597 147H3466Z"/></svg><small lang="ar" dir="rtl">بيع و شري</small></span>
     </a>
     <button class="hb" id="mineBtn" data-t="mine"></button>
     <button class="hb" id="msgBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg><span data-t="msgs"></span><b class="badge" hidden></b></button>
@@ -36,15 +37,17 @@
 
 <nav class="wrap cats" id="cats" aria-label="Catégories"></nav>
 
-<section class="wrap">
+<section class="wrap" id="catPage">
+  <div class="chead" id="chead" hidden></div>
   <div class="bar">
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
-    <select id="xflt" hidden></select>
+    <button type="button" class="fbtn" id="fbtn" hidden aria-expanded="false" aria-controls="xpanel"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="filters"></span><b id="fcount" hidden></b></button>
     <input id="pmin" type="number" inputmode="numeric" min="0">
     <input id="pmax" type="number" inputmode="numeric" min="0">
     <select id="sort"></select>
   </div>
+  <div class="xpanel" id="xpanel" hidden></div>
   <p class="live" id="live"></p>
 </section>
 
@@ -89,8 +92,8 @@
 </nav>
 <div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT">
   <select class="wl lsel" id="welLang" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="ff">Pulaar</option><option value="wo">Wolof</option></select>
-  <svg class="lg" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
-  <h2 dir="ltr">SoukMR</h2><div class="wsub" lang="ar" dir="rtl">بيع و شري</div>
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="lg" aria-hidden="true"><defs><linearGradient id="sgW" gradientUnits="userSpaceOnUse" x1="100" y1="100" x2="420" y2="420"><stop offset="0" stop-color="#3ee27a"/><stop offset="1" stop-color="#14b8a6"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="#111614"/><g transform="translate(256 258) scale(0.88) translate(-258 -252)" fill="none" stroke-width="44" stroke-linejoin="round"><path d="M396 238 V292 H338 V250 M338 292 H282 V250 M282 292 H240 C240 366 210 410 166 410 C124 410 102 380 102 338" stroke="url(#sgW)" stroke-linecap="round"/><path d="M396 236 C396 200 360 184 300 184 C230 184 188 168 188 138 C188 110 220 94 262 94 C296 94 324 106 340 128" stroke="#facc15" stroke-linecap="round"/><path d="M396 262V236" stroke="url(#sgW)"/></g></svg>
+  <h2 dir="ltr"><svg class="wm" viewBox="20 0 3880 770" aria-hidden="true"><path class="wm-s" d="M337 769Q267 769 206 744Q144 718 100 671Q55 624 33 560L160 503Q188 564 238 599Q287 634 347 634Q379 634 402 624Q425 614 438 596Q451 579 451 555Q451 529 435 510Q419 492 385 481L239 433Q150 404 105 350Q60 297 60 222Q60 156 92 106Q125 56 184 28Q242 0 318 0Q385 0 442 23Q499 46 540 88Q582 130 603 189L477 246Q456 194 414 164Q372 135 318 135Q287 135 263 145Q239 155 226 174Q213 192 213 216Q213 242 230 262Q247 281 281 292L424 338Q514 367 558 419Q603 471 603 546Q603 611 569 662Q535 712 476 740Q416 769 337 769Z"/><path class="wm-o" d="M943 769Q862 769 796 732Q729 695 690 630Q650 566 650 484Q650 401 690 337Q729 273 796 236Q862 199 943 199Q1024 199 1090 236Q1156 273 1196 337Q1235 401 1235 484Q1235 566 1196 630Q1156 695 1090 732Q1024 769 943 769ZM943 634Q984 634 1014 615Q1045 596 1062 562Q1080 528 1080 484Q1080 440 1062 406Q1045 373 1014 354Q984 334 943 334Q902 334 871 354Q840 373 822 406Q805 440 805 484Q805 528 822 562Q840 596 871 615Q902 634 943 634ZM1489 769Q1423 769 1376 740Q1330 712 1306 661Q1282 610 1282 542V211H1432V530Q1432 561 1444 584Q1457 608 1480 621Q1503 634 1532 634Q1562 634 1584 621Q1607 608 1620 584Q1632 561 1632 530V211H1782V757H1642V649L1650 673Q1631 722 1588 746Q1546 769 1489 769ZM1862 757V0H2012V485L1956 467L2197 211H2382L2184 431L2381 757H2211L2046 480L2133 458L1966 640L2012 553V757Z"/><path class="wm-m" d="M2429 757V12H2579L2858 382H2788L3059 12H3209V757H3054V183L3116 197L2829 567H2809L2532 197L2584 183V757ZM3311 757V12H3596Q3673 12 3732 39Q3792 66 3826 119Q3860 172 3860 250Q3860 326 3825 380Q3790 433 3731 460L3901 757H3727L3543 428L3643 487H3466V757ZM3466 352H3597Q3630 352 3654 339Q3678 326 3692 303Q3705 280 3705 250Q3705 219 3692 196Q3678 173 3654 160Q3630 147 3597 147H3466Z"/></svg><span class="sr">SoukMR</span></h2><div class="wsub" lang="ar" dir="rtl">بيع و شري</div>
   <h3 id="welT" data-t="w_t"></h3>
   <p data-t="w_s"></p>
   <button class="btn go" id="welGo" data-t="w_create"></button>

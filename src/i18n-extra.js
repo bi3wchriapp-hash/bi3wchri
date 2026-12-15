@@ -114,3 +114,70 @@ e_name:'Bindal sa tur.',ok:'Sa yéenekaay génn na',deleted:'Yéenekaay bi far n
 now:'Léegi',foot:'Yéenekaay yu Gànnaar',favsT:'Li ma bëgg',mineT:'Samay yéenekaay',waMsg:'Salaam aleekum, gis naa sa yéenekaay ci SoukMR: ',
 code:'Kod (SMS)',sendCode:'Jot kod bi',verify:'Dëggal kod bi',codeSent:'Yónne nañu kod bi ci sa telefon',e_code:'Kod bi baaxul.',signOut:'Génn',signedOut:'Génn nga. Ngir dellu, bësal « Duggu ».'}
 };
+
+// Units with a singular and a plural form.
+export const UNITS = {
+  head: { ar: ['رأس', 'رأس'], fr: ['tête', 'têtes'], en: ['animal', 'animals'], de: ['Tier', 'Tiere'], es: ['animal', 'animales'] }
+};
+
+// Category pages, detailed fields and filters (ff and wo fall back to French).
+export const T_CATS = {
+ar: {filters:'الفلاتر',reset:'مسح الفلاتر',from:'من',to:'إلى',details:'التفاصيل',showN:n=>'عرض '+n+' إعلان',allCats:'كل الفئات',
+  emptyCat:c=>'لا توجد إعلانات في «'+c+'» بعد',emptyCat2:'كن أول من ينشر هنا، النشر مجاني.',postHere:'أضف إعلانًا هنا',noMatch:'لا يوجد إعلان يطابق هذه الفلاتر',noMatch2:'جرّب فلاتر أقل أو ابحث في كل موريتانيا.',e_num:f=>'تحقق من الرقم في «'+f+'».',
+  cs_cars:'تويوتا، مرسيدس، هيونداي… جديدة ومستعملة',cs_realestate:'منازل، شقق، أراضٍ ومحلات للبيع أو للإيجار',cs_phones:'آيفون، سامسونج، هواوي وغيرها',cs_electronics:'حواسيب، تلفزيونات، أجهزة ألعاب وصوتيات',cs_house:'صالونات، أسرّة، مكيفات وأجهزة منزلية',cs_fashion:'ملاحف، دراعات، أحذية وماركات عالمية',cs_animals:'إبل، غنم، ماعز، أبقار وغيرها',cs_jobs:'عروض عمل وباحثون عن عمل',cs_services:'تصليح، بناء، دروس، نقل وغيرها',cs_parts:'قطع غيار وإكسسوارات لكل السيارات',cs_other:'كل ما لا تجده في الفئات الأخرى'},
+fr: {filters:'Filtres',reset:'Effacer les filtres',from:'de',to:'à',details:'Détails',showN:n=>'Voir '+n+' annonce'+(n>1?'s':''),allCats:'Toutes les catégories',
+  emptyCat:c=>'Pas encore d’annonce dans « '+c+' »',emptyCat2:'Soyez le premier à publier ici, c’est gratuit.',postHere:'Publier une annonce ici',noMatch:'Aucune annonce ne correspond à ces filtres',noMatch2:'Essayez avec moins de filtres ou dans toute la Mauritanie.',e_num:f=>'Vérifiez le nombre dans « '+f+' ».',
+  cs_cars:'Toyota, Mercedes, Hyundai… neuves et d’occasion',cs_realestate:'Maisons, appartements, terrains et boutiques, à vendre ou à louer',cs_phones:'iPhone, Samsung, Huawei et plus',cs_electronics:'Ordinateurs, télés, consoles et audio',cs_house:'Salons, lits, climatiseurs et électroménager',cs_fashion:'Melhfas, daraas, chaussures et grandes marques',cs_animals:'Chameaux, moutons, chèvres, vaches et plus',cs_jobs:'Offres d’emploi et candidats',cs_services:'Réparation, construction, cours, transport et plus',cs_parts:'Pièces et accessoires pour toutes les voitures',cs_other:'Tout ce qui n’est pas ailleurs'},
+en: {filters:'Filters',reset:'Clear filters',from:'from',to:'to',details:'Details',showN:n=>'Show '+n+' ad'+(n===1?'':'s'),allCats:'All categories',
+  emptyCat:c=>'No ads in “'+c+'” yet',emptyCat2:'Be the first to post here, it’s free.',postHere:'Post an ad here',noMatch:'No ads match these filters',noMatch2:'Try fewer filters or search all of Mauritania.',e_num:f=>'Check the number in “'+f+'”.',
+  cs_cars:'Toyota, Mercedes, Hyundai… new and used',cs_realestate:'Houses, apartments, land and shops to buy or rent',cs_phones:'iPhone, Samsung, Huawei and more',cs_electronics:'Computers, TVs, consoles and audio',cs_house:'Sofas, beds, air conditioners and appliances',cs_fashion:'Melhfas, daraas, shoes and top brands',cs_animals:'Camels, sheep, goats, cattle and more',cs_jobs:'Job offers and people looking for work',cs_services:'Repairs, building, lessons, transport and more',cs_parts:'Parts and accessories for every car',cs_other:'Everything that fits nowhere else'},
+de: {filters:'Filter',reset:'Filter löschen',from:'von',to:'bis',details:'Details',showN:n=>n+' Anzeige'+(n===1?'':'n')+' zeigen',allCats:'Alle Kategorien',
+  emptyCat:c=>'Noch keine Anzeigen in „'+c+'“',emptyCat2:'Sei der Erste, der hier etwas anbietet. Es ist kostenlos.',postHere:'Hier eine Anzeige aufgeben',noMatch:'Keine Anzeige passt zu diesen Filtern',noMatch2:'Versuche es mit weniger Filtern oder in ganz Mauretanien.',e_num:f=>'Prüfe die Zahl bei „'+f+'“.',
+  cs_cars:'Toyota, Mercedes, Hyundai… neu und gebraucht',cs_realestate:'Häuser, Wohnungen, Grundstücke und Läden zum Kaufen oder Mieten',cs_phones:'iPhone, Samsung, Huawei und mehr',cs_electronics:'Computer, Fernseher, Konsolen und Audio',cs_house:'Sofas, Betten, Klimaanlagen und Haushaltsgeräte',cs_fashion:'Melhfas, Daraas, Schuhe und Marken',cs_animals:'Kamele, Schafe, Ziegen, Rinder und mehr',cs_jobs:'Stellenangebote und Jobsuchende',cs_services:'Reparatur, Bau, Nachhilfe, Transport und mehr',cs_parts:'Teile und Zubehör für alle Autos',cs_other:'Alles, was sonst nirgends passt'},
+es: {filters:'Filtros',reset:'Borrar filtros',from:'desde',to:'hasta',details:'Detalles',showN:n=>'Ver '+n+' anuncio'+(n===1?'':'s'),allCats:'Todas las categorías',
+  emptyCat:c=>'Aún no hay anuncios en «'+c+'»',emptyCat2:'Sé el primero en publicar aquí, es gratis.',postHere:'Publicar un anuncio aquí',noMatch:'Ningún anuncio coincide con estos filtros',noMatch2:'Prueba con menos filtros o en toda Mauritania.',e_num:f=>'Revisa el número en «'+f+'».',
+  cs_cars:'Toyota, Mercedes, Hyundai… nuevos y usados',cs_realestate:'Casas, pisos, terrenos y locales en venta o alquiler',cs_phones:'iPhone, Samsung, Huawei y más',cs_electronics:'Ordenadores, televisores, consolas y audio',cs_house:'Sofás, camas, aires acondicionados y electrodomésticos',cs_fashion:'Melhfas, daraas, zapatos y grandes marcas',cs_animals:'Camellos, ovejas, cabras, vacas y más',cs_jobs:'Ofertas de empleo y personas que buscan trabajo',cs_services:'Reparaciones, obras, clases, transporte y más',cs_parts:'Piezas y accesorios para todos los coches',cs_other:'Todo lo que no encaja en otra categoría'}
+};
+
+// German and Spanish names for the detailed fields (Pulaar and Wolof show the French name for now).
+Object.assign(NAMES, {
+  'Marque': { de: 'Marke', es: 'Marca' }, 'Modèle': { de: 'Modell', es: 'Modelo' }, 'Carrosserie': { de: 'Karosserie', es: 'Carrocería' },
+  'Berline': { de: 'Limousine', es: 'Berlina' }, 'Citadine': { de: 'Kleinwagen', es: 'Utilitario' }, 'Minibus / van': { de: 'Kleinbus / Transporter', es: 'Minibús / furgoneta' },
+  'Camion': { de: 'LKW', es: 'Camión' }, 'Autre': { de: 'Sonstiges', es: 'Otros' },
+  'Dédouanement': { de: 'Verzollung', es: 'Aduana' }, 'Dédouanée': { de: 'Verzollt', es: 'Aduana pagada' }, 'Non dédouanée': { de: 'Nicht verzollt', es: 'Sin aduana pagada' },
+  'Type de bien': { de: 'Objektart', es: 'Tipo de inmueble' }, 'Maison': { de: 'Haus', es: 'Casa' }, 'Appartement': { de: 'Wohnung', es: 'Piso' },
+  'Chambre': { de: 'Zimmer', es: 'Habitación' }, 'Terrain': { de: 'Grundstück', es: 'Terreno' }, 'Boutique / local': { de: 'Laden / Gewerbe', es: 'Local comercial' },
+  'Bureau': { de: 'Büro', es: 'Oficina' }, 'Ameublement': { de: 'Möblierung', es: 'Mobiliario' }, 'Meublé': { de: 'Möbliert', es: 'Amueblado' }, 'Non meublé': { de: 'Unmöbliert', es: 'Sin amueblar' },
+  'Stockage': { de: 'Speicher', es: 'Almacenamiento' }, 'Comme neuf': { de: 'Wie neu', es: 'Como nuevo' }, 'En panne / pour pièces': { de: 'Defekt / für Teile', es: 'Averiado / para piezas' },
+  'Type': { de: 'Art', es: 'Tipo' }, 'Ordinateur portable': { de: 'Laptop', es: 'Portátil' }, 'Ordinateur de bureau': { de: 'PC', es: 'Ordenador de sobremesa' },
+  'Tablette': { de: 'Tablet', es: 'Tableta' }, 'Télévision': { de: 'Fernseher', es: 'Televisor' }, 'Console de jeux': { de: 'Spielkonsole', es: 'Videoconsola' },
+  'Audio & casques': { de: 'Audio & Kopfhörer', es: 'Audio y auriculares' }, 'Appareil photo': { de: 'Kamera', es: 'Cámara' }, 'Montre connectée': { de: 'Smartwatch', es: 'Reloj inteligente' },
+  'Imprimante': { de: 'Drucker', es: 'Impresora' }, 'Démodulateur & parabole': { de: 'Sat-Receiver & Schüssel', es: 'Receptor y antena' }, 'Accessoires': { de: 'Zubehör', es: 'Accesorios' },
+  'Salons & canapés': { de: 'Sofas & Sitzmöbel', es: 'Sofás y asientos' }, 'Chambres & lits': { de: 'Betten & Schlafzimmer', es: 'Camas y dormitorio' },
+  'Tables & chaises': { de: 'Tische & Stühle', es: 'Mesas y sillas' }, 'Armoires & rangements': { de: 'Schränke & Regale', es: 'Armarios' },
+  'Électroménager': { de: 'Haushaltsgeräte', es: 'Electrodomésticos' }, 'Climatiseurs & ventilateurs': { de: 'Klimaanlagen & Ventilatoren', es: 'Aires acondicionados y ventiladores' },
+  'Tapis & nattes': { de: 'Teppiche & Matten', es: 'Alfombras y esteras' }, 'Ustensiles de cuisine': { de: 'Küchenzubehör', es: 'Menaje de cocina' }, 'Décoration': { de: 'Deko', es: 'Decoración' },
+  'Pour': { de: 'Für', es: 'Para' }, 'Femme': { de: 'Damen', es: 'Mujer' }, 'Homme': { de: 'Herren', es: 'Hombre' }, 'Enfant': { de: 'Kinder', es: 'Niños' }, 'Unisexe': { de: 'Unisex', es: 'Unisex' },
+  'Costumes': { de: 'Anzüge', es: 'Trajes' }, 'Chemises & t-shirts': { de: 'Hemden & T-Shirts', es: 'Camisas y camisetas' }, 'Pantalons & jeans': { de: 'Hosen & Jeans', es: 'Pantalones y vaqueros' },
+  'Robes': { de: 'Kleider', es: 'Vestidos' }, 'Vestes & manteaux': { de: 'Jacken & Mäntel', es: 'Chaquetas y abrigos' }, 'Sport': { de: 'Sportbekleidung', es: 'Ropa deportiva' },
+  'Chaussures': { de: 'Schuhe', es: 'Zapatos' }, 'Sacs': { de: 'Taschen', es: 'Bolsos' }, 'Montres & bijoux': { de: 'Uhren & Schmuck', es: 'Relojes y joyas' }, 'Parfums': { de: 'Parfums', es: 'Perfumes' },
+  'Fait main / local': { de: 'Handgemacht / lokal', es: 'Artesanal / local' }, 'Taille': { de: 'Größe', es: 'Talla' },
+  'Espèce': { de: 'Tierart', es: 'Especie' }, 'Chameaux': { de: 'Kamele', es: 'Camellos' }, 'Chèvres': { de: 'Ziegen', es: 'Cabras' }, 'Moutons': { de: 'Schafe', es: 'Ovejas' },
+  'Vaches': { de: 'Rinder', es: 'Vacas' }, 'Chevaux': { de: 'Pferde', es: 'Caballos' }, 'Ânes': { de: 'Esel', es: 'Burros' }, 'Volailles': { de: 'Geflügel', es: 'Aves de corral' },
+  'Oiseaux': { de: 'Vögel', es: 'Pájaros' }, 'Chiens': { de: 'Hunde', es: 'Perros' }, 'Chats': { de: 'Katzen', es: 'Gatos' }, 'Aliments & matériel': { de: 'Futter & Zubehör', es: 'Pienso y accesorios' },
+  'Sexe': { de: 'Geschlecht', es: 'Sexo' }, 'Mâle': { de: 'Männlich', es: 'Macho' }, 'Femelle': { de: 'Weiblich', es: 'Hembra' }, 'Mâles et femelles': { de: 'Männlich und weiblich', es: 'Machos y hembras' },
+  'Nombre': { de: 'Anzahl', es: 'Número' }, 'Type d’annonce': { de: 'Anzeigenart', es: 'Tipo de anuncio' }, 'Offre d’emploi': { de: 'Stellenangebot', es: 'Oferta de empleo' },
+  'Je cherche un emploi': { de: 'Ich suche Arbeit', es: 'Busco empleo' }, 'Contrat': { de: 'Vertrag', es: 'Contrato' }, 'Temps plein': { de: 'Vollzeit', es: 'Jornada completa' },
+  'Temps partiel': { de: 'Teilzeit', es: 'Media jornada' }, 'Temporaire': { de: 'Befristet', es: 'Temporal' }, 'Freelance': { de: 'Freiberuflich', es: 'Autónomo' }, 'Stage': { de: 'Praktikum', es: 'Prácticas' },
+  'Secteur': { de: 'Branche', es: 'Sector' }, 'Commerce & vente': { de: 'Handel & Verkauf', es: 'Comercio y ventas' }, 'BTP & construction': { de: 'Bau', es: 'Construcción' },
+  'Chauffeur & transport': { de: 'Fahrer & Transport', es: 'Conductor y transporte' }, 'Employé(e) de maison': { de: 'Haushaltshilfe', es: 'Empleo doméstico' }, 'Enseignement': { de: 'Unterricht', es: 'Enseñanza' },
+  'Santé': { de: 'Gesundheit', es: 'Salud' }, 'Informatique': { de: 'IT', es: 'Informática' }, 'Restauration & hôtellerie': { de: 'Gastronomie & Hotel', es: 'Hostelería' },
+  'Administration & comptabilité': { de: 'Büro & Buchhaltung', es: 'Administración y contabilidad' }, 'Gardiennage & sécurité': { de: 'Sicherheitsdienst', es: 'Seguridad' }, 'Pêche': { de: 'Fischerei', es: 'Pesca' },
+  'Type de service': { de: 'Art der Dienstleistung', es: 'Tipo de servicio' }, 'Réparation & dépannage': { de: 'Reparaturen', es: 'Reparaciones' }, 'Construction & rénovation': { de: 'Bau & Renovierung', es: 'Obras y reformas' },
+  'Électricité & plomberie': { de: 'Elektrik & Sanitär', es: 'Electricidad y fontanería' }, 'Nettoyage': { de: 'Reinigung', es: 'Limpieza' }, 'Transport & déménagement': { de: 'Transport & Umzug', es: 'Transporte y mudanzas' },
+  'Cours particuliers': { de: 'Nachhilfe', es: 'Clases particulares' }, 'Beauté & coiffure': { de: 'Beauty & Friseur', es: 'Belleza y peluquería' }, 'Fêtes & événements': { de: 'Feiern & Events', es: 'Fiestas y eventos' },
+  'Couture': { de: 'Schneiderei', es: 'Costura' }, 'Informatique & design': { de: 'IT & Design', es: 'Informática y diseño' }, 'Voyages & pèlerinage': { de: 'Reisen & Pilgerfahrt', es: 'Viajes y peregrinación' },
+  'Type de pièce': { de: 'Teileart', es: 'Tipo de pieza' }, 'Moteur & boîte': { de: 'Motor & Getriebe', es: 'Motor y caja de cambios' }, 'Carrosserie & vitres': { de: 'Karosserie & Scheiben', es: 'Carrocería y cristales' },
+  'Pneus & jantes': { de: 'Reifen & Felgen', es: 'Neumáticos y llantas' }, 'Électricité & batteries': { de: 'Elektrik & Batterien', es: 'Electricidad y baterías' },
+  'Freins & suspension': { de: 'Bremsen & Fahrwerk', es: 'Frenos y suspensión' }, 'Intérieur': { de: 'Innenraum', es: 'Interior' }, 'Phares & feux': { de: 'Scheinwerfer & Leuchten', es: 'Faros y pilotos' }
+});

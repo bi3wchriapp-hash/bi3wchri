@@ -95,6 +95,13 @@ export function createSupabaseBackend(url, key) {
       api.reloadAds = load;
     },
 
+    // The newest ads of one category (a category page shows more than the home feed's 500).
+    async fetchCat(cat) {
+      const { data, error } = await sb.from('ads').select('*').eq('cat', cat).order('created_at', { ascending: false }).limit(500);
+      if (error) throw error;
+      return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
+    },
+
     // photos: list of image URLs already stored, or data: URLs of new photos (max 5)
     async saveAd(a, photos, id) {
       if (!uid) throw new Error('not signed in');
