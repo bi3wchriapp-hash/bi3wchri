@@ -1,0 +1,186 @@
+// Live backend on Supabase: phone sign-in by SMS code, ads, photos, chat and reports.
+// Tables and security rules are in supabase/schema.sql.
+import { createClient } from '@supabase/supabase-js';
+
+const BUCKET = 'ad-photos';
+
+export function createSupabaseBackend(url, key) {
+  const sb = createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } });
+  let uid = null;
+  let myName = '';
+
+  const publicUrl = path => sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+  const pathOf = u => { const i = u.indexOf('/' + BUCKET + '/'); return i < 0 ? null : decodeURIComponent(u.slice(i + BUCKET.length + 2)) };
+
+  const toAd = r => {
+    const I = (r.photos || []).map(publicUrl);
+    return {
+      id: r.id, t: r.title, c: r.cat, city: r.city, sec: r.sec, p: r.price, neg: r.neg ? 1 : 0, d: r.descr,
+      x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone, by: r.user_id,
+      ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
+      img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active',
+    };
+  };
+
+  const dataUrlToBlob = async d => (await fetch(d)).blob();
+  const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+
+  // Debounced reloads driven by realtime events
+  const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms) } };
+
+  const api = {
+    mode: 'supabase',
+    hasChat: true,
+    needsCode: true,
+    client: sb,
+    uid: () => uid,
+
+    async init() {
+      const { data } = await sb.auth.getSession();
+      uid = data.session?.user?.id || null;
+      return uid;
+    },
+
+    onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => { const n = s?.user?.id || null; if (n !== uid) { uid = n; cb(uid) } }) },
+
+    async sendCode(cc, phone) {
+      const { error } = await sb.auth.signInWithOtp({ phone: '+' + cc + phone });
+      if (error) throw error;
+    },
+
+    async verifyCode(cc, phone, token) {
+      const { data, error } = await sb.auth.verifyOtp({ phone: '+' + cc + phone, token, type: 'sms' });
+      if (error) throw error;
+      uid = data.user.id;
+      return uid;
+    },
+
+    async signOut() { await sb.auth.signOut(); uid = null },
+
+    async getProfile() {
+      if (!uid) return null;
+      const { data } = await sb.from('profiles').select('*').eq('id', uid).maybeSingle();
+      if (!data) return null;
+      myName = data.name;
+      return { n: data.name, cc: data.cc, ph: data.phone, city: data.city, sec: data.sec, lang: data.lang };
+    },
+
+    async saveProfile(p) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = await sb.from('profiles').upsert({ id: uid, name: p.n, cc: p.cc, phone: p.ph || '', city: p.city, sec: p.sec || '', lang: p.lang || 'ar' });
+      if (error) throw error;
+      myName = p.n;
+    },
+
+    async deleteAccount() {
+      if (!uid) return;
+      const { data: files } = await sb.storage.from(BUCKET).list(uid, { limit: 1000 });
+      if (files?.length) await sb.storage.from(BUCKET).remove(files.map(f => uid + '/' + f.name));
+      const { error } = await sb.rpc('delete_me');
+      if (error) throw error;
+      await sb.auth.signOut();
+      uid = null;
+    },
+
+    watchAds(cb, onError) {
+      const load = async () => {
+        const { data, error } = await sb.from('ads').select('*').order('created_at', { ascending: false }).limit(500);
+        if (error) { onError && onError(error); return }
+        cb(data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid));
+      };
+      load();
+      sb.channel('ads-feed').on('postgres_changes', { event: '*', schema: 'public', table: 'ads' }, debounce(load, 400)).subscribe();
+      api.reloadAds = load;
+    },
+
+    // photos: list of image URLs already stored, or data: URLs of new photos (max 5)
+    async saveAd(a, photos, id) {
+      if (!uid) throw new Error('not signed in');
+      const paths = [];
+      for (const p of photos.slice(0, 5)) {
+        if (p.startsWith('data:')) {
+          const path = uid + '/' + rid() + '.jpg';
+          const { error } = await sb.storage.from(BUCKET).upload(path, await dataUrlToBlob(p), { contentType: 'image/jpeg', cacheControl: '31536000' });
+          if (error) throw error;
+          paths.push(path);
+        } else {
+          const path = pathOf(p);
+          if (path) paths.push(path);
+        }
+      }
+      const row = {
+        title: a.t, cat: a.c, city: a.city, sec: a.sec || '', price: a.p, neg: !!a.neg, descr: a.d || '',
+        extra: a.x || {}, photos: paths, seller_name: a.n, cc: a.cc || '222', phone: a.ph || '',
+      };
+      if (id) {
+        const { data: old } = await sb.from('ads').select('photos').eq('id', id).maybeSingle();
+        const { error } = await sb.from('ads').update(row).eq('id', id);
+        if (error) throw error;
+        const gone = (old?.photos || []).filter(p => !paths.includes(p));
+        if (gone.length) sb.storage.from(BUCKET).remove(gone);
+      } else {
+        const { data, error } = await sb.from('ads').insert(row).select('id').single();
+        if (error) throw error;
+        id = data.id;
+      }
+      api.reloadAds && api.reloadAds();
+      return id;
+    },
+
+    async deleteAd(id) {
+      const { data: old } = await sb.from('ads').select('photos').eq('id', id).maybeSingle();
+      const { error } = await sb.from('ads').delete().eq('id', id);
+      if (error) throw error;
+      if (old?.photos?.length) sb.storage.from(BUCKET).remove(old.photos);
+      api.reloadAds && api.reloadAds();
+    },
+
+    async report(rep) {
+      const { error } = await sb.from('reports').insert({ ad_id: rep.ad, reason: rep.r, note: rep.note || '' });
+      if (error && error.code === '23505') { const e = new Error('duplicate'); e.dup = true; throw e }
+      if (error) throw error;
+    },
+
+    // Messages in the app's flat shape: {chat, ad, adT, w, wn, x, ts, f, fn}
+    watchInbox(cb) {
+      const load = async () => {
+        if (!uid) { cb([]); return }
+        const { data: convs } = await sb.from('conversations').select('*').order('created_at', { ascending: false }).limit(200);
+        if (!convs?.length) { cb([]); return }
+        const byId = new Map(convs.map(c => [c.id, c]));
+        const { data: msgs } = await sb.from('messages').select('*').in('conversation_id', [...byId.keys()]).order('created_at', { ascending: true }).limit(1000);
+        cb((msgs || []).map(m => {
+          const c = byId.get(m.conversation_id); const iAmBuyer = c.buyer_id === uid;
+          return { chat: c.id, ad: c.ad_id, adT: c.ad_title, w: iAmBuyer ? c.seller_id : c.buyer_id, wn: iAmBuyer ? c.seller_name : c.buyer_name,
+            x: m.body, ts: Date.parse(m.created_at), f: m.sender_id, fn: m.sender_name, id: String(m.id) };
+        }));
+      };
+      api.reloadInbox = load;
+      load();
+      sb.channel('inbox').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, debounce(load, 200))
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, debounce(load, 200)).subscribe();
+    },
+
+    // view: {key, ad, adT, w, wn}; key is a conversation id, or null for a new chat. Returns the conversation id.
+    async sendMessage(view, text, fromName) {
+      let key = view.key;
+      if (!key) {
+        const { data: found } = await sb.from('conversations').select('id').eq('ad_id', view.ad).eq('buyer_id', uid).maybeSingle();
+        if (found) key = found.id;
+        else {
+          const { data, error } = await sb.from('conversations').insert({
+            ad_id: view.ad, ad_title: String(view.adT || '').slice(0, 80), buyer_id: uid, seller_id: view.w,
+            buyer_name: fromName || myName, seller_name: view.wn || '',
+          }).select('id').single();
+          if (error) throw error;
+          key = data.id;
+        }
+      }
+      const { error } = await sb.from('messages').insert({ conversation_id: key, body: text, sender_name: fromName || myName });
+      if (error) throw error;
+      api.reloadInbox && api.reloadInbox();
+      return key;
+    },
+  };
+  return api;
+}

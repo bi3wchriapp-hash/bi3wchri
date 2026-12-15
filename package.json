@@ -1,0 +1,19 @@
+{
+  "name": "bi3wchri",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Bi3 w Chri (بيع و شري) · classifieds marketplace for Mauritania",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.0"
+  },
+  "devDependencies": {
+    "vite": "^8.4.3",
+    "vite-plugin-pwa": "^2.0.0"
+  }
+}

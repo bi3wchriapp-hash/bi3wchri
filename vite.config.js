@@ -1,0 +1,37 @@
+import { defineConfig } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
+
+export default defineConfig({
+  plugins: [
+    VitePWA({
+      registerType: 'autoUpdate',
+      includeAssets: ['icon.svg', 'icon-192.png'],
+      manifest: {
+        name: 'بيع و شري · Bi3 w Chri',
+        short_name: 'Bi3 w Chri',
+        description: 'Petites annonces en Mauritanie · سوق الإعلانات المبوبة في موريتانيا',
+        lang: 'ar',
+        dir: 'rtl',
+        start_url: '/',
+        display: 'standalone',
+        background_color: '#0b0d0c',
+        theme_color: '#0b0d0c',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Cache the app shell and fonts; ads and photos always come fresh from Supabase.
+        globPatterns: ['**/*.{js,css,html,svg,png}'],
+        runtimeCaching: [
+          { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/, handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 20, maxAgeSeconds: 31536000 } } },
+          { urlPattern: /\/storage\/v1\/object\/public\/ad-photos\/.*/, handler: 'CacheFirst',
+            options: { cacheName: 'ad-photos', expiration: { maxEntries: 300, maxAgeSeconds: 2592000 } } },
+        ],
+      },
+    }),
+  ],
+});

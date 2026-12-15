@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0d0c">
+<title>بيع و شري · Bi3 w Chri</title>
+<meta name="description" content="بيع و شري · Petites annonces en Mauritanie : voitures, immobilier, téléphones, bétail, emploi.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<header>
+  <div class="wrap top">
+    <a class="logo" href="#" id="home" aria-label="Bi3 w Chri">
+      <svg width="46" height="46" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span><b>بيع و شري</b><small>Bi3 w Chri · Mauritanie</small></span>
+    </a>
+    <button class="hb" id="mineBtn" data-t="mine"></button>
+    <button class="hb" id="msgBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg><span data-t="msgs"></span><b class="badge" hidden></b></button>
+    <button class="hb" id="favBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
+    <button class="hb" id="langBtn">Français</button>
+    <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span></button>
+    <button class="hb post" id="postBtn">+ <span data-t="post"></span></button>
+  </div>
+  <form class="wrap search" id="sform">
+    <input id="q" type="search" autocomplete="off">
+    <select id="city"></select>
+    <button data-t="find"></button>
+  </form>
+</header>
+
+<nav class="wrap cats" id="cats" aria-label="Catégories"></nav>
+
+<section class="wrap">
+  <div class="bar">
+    <h1 id="title"></h1>
+    <select id="sect" hidden></select>
+    <select id="xflt" hidden></select>
+    <input id="pmin" type="number" inputmode="numeric" min="0">
+    <input id="pmax" type="number" inputmode="numeric" min="0">
+    <select id="sort"></select>
+  </div>
+  <p class="live" id="live"></p>
+</section>
+
+<main class="wrap grid" id="grid" aria-live="polite"></main>
+
+<footer><div class="wrap"><div><b>بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div></div></footer>
+
+<dialog id="dlgAd"><div class="dh"><h2 data-t="detail"></h2><button class="x" data-close aria-label="close">×</button></div><div class="db big" id="adBody"></div></dialog>
+<dialog id="dlgPost"><div class="dh"><h2 id="postH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="pform" novalidate>
+  <label><span data-t="f_title"></span><input name="t" maxlength="80" required></label>
+  <div class="two">
+    <label><span data-t="f_cat"></span><select name="c" id="fcat"></select></label>
+    <label><span data-t="f_city"></span><select name="city" id="fcity"></select></label>
+  </div>
+  <label><span data-t="f_sector"></span><select name="sec" id="fsect"></select></label>
+  <div class="two" id="xf"></div>
+  <div class="two">
+    <label><span data-t="f_price"></span><input name="p" type="number" inputmode="numeric" min="0"></label>
+    <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+  </div>
+  <label><span data-t="f_desc"></span><textarea name="d" maxlength="1500"></textarea></label>
+  <label><span data-t="f_photos"></span><input type="file" accept="image/*" id="fphoto" multiple></label>
+  <div class="thumbs" id="thumbs"></div>
+  <label class="chk"><input type="checkbox" name="sp" id="fsp" checked><span data-t="showPh"></span></label>
+  <div class="two">
+    <label><span data-t="f_name"></span><input name="n" maxlength="40" required></label>
+    <label><span data-t="f_phone"></span><div class="tel"><select name="cc" class="cc" aria-label="Indicatif"><option value="222">🇲🇷 +222</option><option value="33">🇫🇷 +33</option><option value="1">🇺🇸 +1</option></select><input name="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="2X XX XX XX" required></div></label>
+  </div>
+  <p class="err" id="perr"></p>
+  <button class="btn pri" id="postSave"></button>
+</form></div></dialog>
+<nav class="tabs" aria-label="Menu">
+  <button data-v="" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9h-6v-6H9v6H3z" fill="currentColor"/></svg><span data-t="home"></span></button>
+  <button data-v="fav"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
+  <button class="plus" id="tabPost"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-t="sell"></span></button>
+  <button id="tabMsg"><span class="bw"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b class="badge" hidden></b></span><span data-t="msgs"></span></button>
+  <button id="tabAcc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="tabAccT"></span></button>
+</nav>
+<div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT">
+  <button class="wl" id="welLang">Français</button>
+  <svg class="lg" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h2>بيع و شري</h2>
+  <h3 id="welT" data-t="w_t"></h3>
+  <p data-t="w_s"></p>
+  <button class="btn go" id="welGo" data-t="w_create"></button>
+  <button class="btn later" id="welLater" data-t="w_browse"></button>
+</div>
+<dialog id="dlgAcc"><div class="dh"><h2 id="accH" data-t="acc_t"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="aform" novalidate>
+  <div class="sl"><span class="av" id="aav">?</span><span><b id="aname"></b><br><small id="acount"></small></span></div>
+  <p style="margin:0;color:var(--mut)" data-t="acc_note"></p>
+  <label><span data-t="f_name"></span><input name="n" maxlength="40" required></label>
+  <label><span data-t="f_phone"></span><div class="tel"><select name="cc" class="cc" aria-label="Indicatif"><option value="222">🇲🇷 +222</option><option value="33">🇫🇷 +33</option><option value="1">🇺🇸 +1</option></select><input name="ph" type="tel" inputmode="numeric" maxlength="14" placeholder="2X XX XX XX" required></div></label>
+  <label id="codeRow" hidden><span data-t="code"></span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="letter-spacing:.3em;font-size:20px"></label>
+  <div class="two">
+    <label><span data-t="f_city"></span><select name="city" id="acity"></select></label>
+    <label><span data-t="f_sector"></span><select name="sec" id="asect"></select></label>
+  </div>
+  <label><span data-t="lang"></span><select id="alang"><option value="ar">العربية</option><option value="fr">Français</option></select></label>
+  <p class="err" id="aerr"></p>
+  <button class="btn pri" id="accSave"></button>
+  <button type="button" class="btn call" id="accMine" data-t="mine"></button>
+  <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
+  <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
+</form></div></dialog>
+<dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="cb" id="chatBody"></div>
+<form class="cf" id="chatForm" hidden><input id="chatIn" maxlength="1000" autocomplete="off" dir="auto"><button data-t="send"></button></form></dialog>
+<dialog id="dlgRep"><div class="dh"><h2 data-t="repT"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="rform" novalidate>
+  <p id="repAd" style="margin:0;font-weight:700"></p>
+  <div id="repR" style="display:grid;gap:2px"></div>
+  <label><span data-t="r_note"></span><textarea name="note" maxlength="500" style="min-height:80px"></textarea></label>
+  <p class="err" id="rerr"></p>
+  <button class="btn pri" data-t="r_send"></button>
+</form></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
