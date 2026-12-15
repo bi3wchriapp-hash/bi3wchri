@@ -37,8 +37,8 @@ export function createLocalBackend() {
     async promo() {
       return {
         banners: [{ id: 1, slot: 'cars', adv: 'Garage Al Amal', t: 'Vidange + diagnostic offerts', b: 'Tevragh Zeina · ouvert 7j/7 · pièces d’origine', img: '', link: 'tel:+22220000000', btn: 'Appeler', end: Date.now() + 864e5 * 20 }],
-        offers: [{ k: 'ad3', kind: 'ad', days: 3, price: 100, slot: '' }, { k: 'ad7', kind: 'ad', days: 7, price: 200, slot: '' }, { k: 'ad30', kind: 'ad', days: 30, price: 600, slot: '' },
-          { k: 'cat30', kind: 'banner', days: 30, price: 3000, slot: 'category' }, { k: 'home30', kind: 'banner', days: 30, price: 6000, slot: 'home' }],
+        offers: [{ k: 'ad3', kind: 'ad', days: 3, price: 100, slot: '', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'ad7', kind: 'ad', days: 7, price: 200, slot: '', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'ad30', kind: 'ad', days: 30, price: 600, slot: '', free: Date.parse('2027-01-15T00:00:00Z') },
+          { k: 'cat30', kind: 'banner', days: 30, price: 3000, slot: 'category', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'home30', kind: 'banner', days: 30, price: 6000, slot: 'home', free: Date.parse('2027-01-15T00:00:00Z') }],
         demoFeatured: ['s2', 's6'],
       };
     },

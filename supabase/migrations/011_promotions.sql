@@ -88,21 +88,25 @@ create table if not exists public.promo_offers (
   price   integer not null check (price >= 0),                 -- in MRU (new ouguiya)
   slot    text not null default '' check (slot in ('','home','category')),
   sort    integer not null default 0,
-  active  boolean not null default true
+  active  boolean not null default true,
+  free_until timestamptz                                     -- free until this date (launch offer); the price applies after
 );
+alter table public.promo_offers add column if not exists free_until timestamptz;
 alter table public.promo_offers enable row level security;
 drop policy if exists "offers: public" on public.promo_offers;
 create policy "offers: public" on public.promo_offers for select using (active);
 revoke all on public.promo_offers from anon, authenticated;
 grant select on public.promo_offers to anon, authenticated;
 
--- Launch prices (MRU). Change them any time in Table Editor > promo_offers.
-insert into public.promo_offers (key, kind, days, price, slot, sort) values
-  ('ad3',   'ad',     3,  100, '',         1),
-  ('ad7',   'ad',     7,  200, '',         2),
-  ('ad30',  'ad',     30, 600, '',         3),
-  ('cat30', 'banner', 30, 3000, 'category', 4),
-  ('home30','banner', 30, 6000, 'home',     5)
+-- Prices (MRU). Free for the launch month: until 15 January 2027 the app shows the price crossed out
+-- and "Free until 15 January"; after that the price applies by itself.
+-- Change them any time in Table Editor > promo_offers (empty free_until = paid now).
+insert into public.promo_offers (key, kind, days, price, slot, sort, free_until) values
+  ('ad3',   'ad',     3,  100, '',         1, '2027-01-15 00:00+00'),
+  ('ad7',   'ad',     7,  200, '',         2, '2027-01-15 00:00+00'),
+  ('ad30',  'ad',     30, 600, '',         3, '2027-01-15 00:00+00'),
+  ('cat30', 'banner', 30, 3000, 'category', 4, '2027-01-15 00:00+00'),
+  ('home30','banner', 30, 6000, 'home',     5, '2027-01-15 00:00+00')
 on conflict (key) do nothing;
 
 -- ───────────────────────── 4. Requests ─────────────────────────

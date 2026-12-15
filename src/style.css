@@ -602,3 +602,7 @@ footer{background:transparent}
 .ad .pr .pm,.ad .pr .po{white-space:normal;overflow:visible}
 .pr bdi{white-space:nowrap}
 .pr .pm .u{font-size:.74em;font-weight:500;unicode-bidi:isolate}
+.poff .pprice:has(s){display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.poff .pprice s{font-weight:500;font-size:13px;color:var(--mut)}
+.poff .pprice b{color:var(--g2);font-weight:800;font-size:14px}
+.poff .pon1{flex:1 1 45%}.poff .pprice{flex:0 1 auto;text-align:end}

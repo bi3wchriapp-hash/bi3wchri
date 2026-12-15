@@ -185,14 +185,14 @@ export function createSupabaseBackend(url, key) {
     async promo() {
       const [b, o] = await Promise.all([
         sb.from('promo_banners').select('id,slot,advertiser,title,body,image,link,button,ends_at').limit(100),
-        sb.from('promo_offers').select('key,kind,days,price,slot,sort').order('sort'),
+        sb.from('promo_offers').select('key,kind,days,price,slot,sort,free_until').order('sort'),
       ]);
       if (b.error) throw b.error;
       if (o.error) throw o.error;
       const pic = f => f ? sb.storage.from('promo').getPublicUrl(f).data.publicUrl : '';
       return {
         banners: b.data.map(r => ({ id: r.id, slot: r.slot, adv: r.advertiser, t: r.title, b: r.body, img: pic(r.image), link: r.link || '', btn: r.button, end: Date.parse(r.ends_at) })),
-        offers: o.data.map(r => ({ k: r.key, kind: r.kind, days: r.days, price: r.price, slot: r.slot })),
+        offers: o.data.map(r => ({ k: r.key, kind: r.kind, days: r.days, price: r.price, slot: r.slot, free: r.free_until ? Date.parse(r.free_until) : 0 })),
       };
     },
     // Featured ads that are older than the newest 500 still need to be shown first.

@@ -3,6 +3,8 @@
 const arDays = n => n === 1 ? 'يوم واحد' : n === 2 ? 'يومان' : n <= 10 ? n + ' أيام' : n + ' يومًا';
 export const T_PROMO = {
   ar: {
+    freeUntil: d => 'مجانًا حتى ' + d,
+    freeNote: ph => 'مجاني خلال شهر الإطلاق. ' + (ph ? 'سنتصل بك على ' + ph : 'سنتصل بك') + ' لتأكيد الطلب، ثم نُفعّله.',
     featured: 'مميّز', featuredT: 'إعلان مميّز (ظهور مدفوع)', adLabel: 'إعلان', learnMore: 'اكتشف',
     houseT: 'مكان إعلانك هنا', houseS: 'اعرض تجارتك لكل من يبيع ويشتري في موريتانيا', advBiz: 'أعلن عن تجارتك',
     promoteBtn: 'اجعل إعلانك مميّزًا', promoUntil: d => 'مميّز حتى ' + d, extend: 'تمديد',
@@ -16,6 +18,8 @@ export const T_PROMO = {
     reqSent: 'تم إرسال طلبك! سنتصل بك قريبًا', e_biz: 'اكتب اسم تجارتك',
   },
   fr: {
+    freeUntil: d => 'Gratuit jusqu’au ' + d,
+    freeNote: ph => 'Gratuit pendant le mois de lancement. ' + (ph ? 'Nous vous appelons au ' + ph : 'Nous vous appelons') + ' pour confirmer, puis nous l’activons.',
     featured: 'À la une', featuredT: 'À la une (mise en avant payante)', adLabel: 'Publicité', learnMore: 'Découvrir',
     houseT: 'Votre entreprise ici', houseS: 'Faites connaître votre commerce à toute la Mauritanie', advBiz: 'Faire de la publicité',
     promoteBtn: 'Mettre à la une', promoUntil: d => 'À la une jusqu’au ' + d, extend: 'Prolonger',
@@ -29,6 +33,8 @@ export const T_PROMO = {
     reqSent: 'Demande envoyée ! Nous vous appelons bientôt', e_biz: 'Indiquez le nom de votre entreprise',
   },
   en: {
+    freeUntil: d => 'Free until ' + d,
+    freeNote: ph => 'Free during the launch month. ' + (ph ? 'We call you on ' + ph : 'We call you') + ' to confirm, then we switch it on.',
     featured: 'Featured', featuredT: 'Featured (paid promotion)', adLabel: 'Ad', learnMore: 'Learn more',
     houseT: 'Your business here', houseS: 'Show your business to buyers all over Mauritania', advBiz: 'Advertise your business',
     promoteBtn: 'Feature this ad', promoUntil: d => 'Featured until ' + d, extend: 'Extend',
@@ -42,6 +48,8 @@ export const T_PROMO = {
     reqSent: 'Request sent! We will call you soon', e_biz: 'Enter your business name',
   },
   de: {
+    freeUntil: d => 'Kostenlos bis ' + d,
+    freeNote: ph => 'Kostenlos im Startmonat. ' + (ph ? 'Wir rufen Sie unter ' + ph + ' an' : 'Wir rufen Sie an') + ', um alles zu bestätigen, und schalten es dann frei.',
     featured: 'Top-Anzeige', featuredT: 'Top-Anzeige (bezahlte Hervorhebung)', adLabel: 'Anzeige', learnMore: 'Mehr erfahren',
     houseT: 'Ihr Unternehmen hier', houseS: 'Zeigen Sie Ihr Geschäft Käufern in ganz Mauretanien', advBiz: 'Werben Sie bei uns',
     promoteBtn: 'Als Top-Anzeige', promoUntil: d => 'Top-Anzeige bis ' + d, extend: 'Verlängern',
@@ -55,6 +63,8 @@ export const T_PROMO = {
     reqSent: 'Anfrage gesendet! Wir rufen Sie bald an', e_biz: 'Bitte Namen des Unternehmens eingeben',
   },
   es: {
+    freeUntil: d => 'Gratis hasta el ' + d,
+    freeNote: ph => 'Gratis durante el mes de lanzamiento. ' + (ph ? 'Te llamamos al ' + ph : 'Te llamamos') + ' para confirmar y luego lo activamos.',
     featured: 'Destacado', featuredT: 'Destacado (promoción de pago)', adLabel: 'Publicidad', learnMore: 'Descubrir',
     houseT: 'Tu negocio aquí', houseS: 'Muestra tu negocio a compradores de toda Mauritania', advBiz: 'Anuncia tu negocio',
     promoteBtn: 'Destacar anuncio', promoUntil: d => 'Destacado hasta el ' + d, extend: 'Ampliar',
