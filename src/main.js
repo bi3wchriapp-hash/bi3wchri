@@ -2,6 +2,7 @@
 // otherwise from this browser only (preview mode with demo ads).
 import './style.css';
 import { ic, CATS, CITIES, sects, XF, CATX, xKey, T, SAMPLES } from './data.js';
+import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
 import { registerSW } from 'virtual:pwa-register';
@@ -14,13 +15,14 @@ if (import.meta.env.PROD) registerSW({ immediate: true });
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lang=ls.get('bwc_lang','ar'),ads=[],me='anon',loaded=false;
+let lang=ls.get('bwc_lang','ar');if(!T[lang])lang='ar';let ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
-const t=k=>T[lang][k]??T.fr[k];
+const t=k=>T[lang]?.[k]??T[FALLBACK[lang]]?.[k]??T.fr[k];
+const nm=o=>o[lang]??NAMES[o.fr]?.[lang]??o.fr;
 const errT=(x,k)=>t(x&&x.code==='P0001'?'e_limit':k);
-const L3=x=>(lang==='ar'?x[1]:lang==='en'&&x[3]?x[3]:x[2]);
+const L3=x=>(lang==='ar'?x[1]:lang==='fr'?x[2]:lang==='en'?(x[3]||x[2]):(NAMES[x[2]]?.[lang]||x[2]));
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
 const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
@@ -68,13 +70,13 @@ function applyLang(){
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
   fillSect();fillX();
   const accL=t(!prof&&live&&me==='anon'?'login':'acc');$('#tabAccT').textContent=accL;$('#accBtnT').textContent=prof?.n||accL;
-  $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(c[lang])+'</option>').join('');
+  $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(nm(c))+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
-  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(c[lang])+'</button>').join('');
+  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(nm(c))+'</button>').join('');
   applyMode();render();
 }
 function fillX(){const s=$('#xflt'),k=xKey(F.cat);s.hidden=!k;if(!k){F.x='';return}
-  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(L3(o))+'</option>').join('');s.value=F.x}
+  s.innerHTML='<option value="">'+esc(nm(XF[k]))+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(L3(o))+'</option>').join('');s.value=F.x}
 function fillSect(){
   const s=$('#sect');s.hidden=!F.city;if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
 }
@@ -84,7 +86,7 @@ function render(){
   const pv=a=>a.p==null?Infinity:+a.p;
   const hv=a=>a.p==null?-1:+a.p;
   L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
-  const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?cat(F.cat)[lang]:t('all');
+  const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   $('#title').innerHTML=esc(head)+(F.city?' · '+esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>';
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
@@ -105,7 +107,7 @@ function openAd(id){
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+'" data-ff="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(cat(a.c)[lang])+'</span>'+xFacts(a).map(x=>'<span dir="auto">'+esc(x)+'</span>').join('')+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div><div class="desc">'+esc(a.d||'')+'</div>'
+  +'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+xFacts(a).map(x=>'<span dir="auto">'+esc(x)+'</span>').join('')+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div><div class="desc">'+esc(a.d||'')+'</div>'
   +(own?'':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small></span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
@@ -219,7 +221,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   if(live&&!confirm(t('del')+' ?'))return;
   try{await backend.deleteAd(id);$('#dlgAd').close();toast(t('deleted'))}catch(err){toast(t('e_save'))}});
 let editing=null;
-function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
+function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(nm(d))+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
 $('#fcat').addEventListener('change',e=>{const old={};$('#xf').querySelectorAll('[name^=x_]').forEach(i=>old[i.name.slice(2)]=i.value);renderXF(e.target.value,old)});
 function openPost(ad){if(!prof){pending=true;toast(t('needAcc'));openAcc();return}
   const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
@@ -257,7 +259,7 @@ function chatList(){const m=new Map();
   for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
   return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&x.ts>(seen[c.key]||0));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
 function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
-const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{day:'numeric',month:'short'})};
+const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(LOCALE[lang]||'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(LOCALE[lang]||'fr-FR',{day:'numeric',month:'short'})};
 function renderChat(){const b=$('#chatBody');
   if(chatView==='list'){$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}

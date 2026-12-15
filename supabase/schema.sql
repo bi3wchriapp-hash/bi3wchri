@@ -10,7 +10,7 @@ create table if not exists public.profiles (
   phone       text not null default '' check (phone ~ '^[0-9]{0,12}$'),
   city        text not null default 'nkc',
   sec         text not null default '',
-  lang        text not null default 'ar' check (lang in ('ar','fr','en')),
+  lang        text not null default 'ar' check (lang in ('ar','fr','en','de','es','ff','wo')),
   created_at  timestamptz not null default now()
 );
 alter table public.profiles enable row level security;
