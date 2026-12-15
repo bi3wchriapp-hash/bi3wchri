@@ -27,7 +27,7 @@ export const CATS=[
 {k:'other',ar:'أخرى',fr:'Divers',en:'Other',c:'#7a6a4f',i:'box'}];
 export const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit']];
 export const SECT={
-nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett']],
+nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett'],['ghewdert','غويدرت','Ghewdert']],
 ndb:[['centre','وسط المدينة','Centre-ville','City centre'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
 zouerate:[['centre','وسط المدينة','Centre-ville','City centre'],['tazadit','تازاديت','Tazadit'],['snim','حي اسنيم','Cité SNIM','SNIM estate']]};
 export const sects=c=>SECT[c]||[['centre','وسط المدينة','Centre-ville','City centre']];
