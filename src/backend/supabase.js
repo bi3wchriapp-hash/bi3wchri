@@ -55,6 +55,18 @@ export function createSupabaseBackend(url, key) {
       return uid;
     },
 
+    async signInPassword(cc, phone, password) {
+      const { data, error } = await sb.auth.signInWithPassword({ phone: '+' + cc + phone, password });
+      if (error) throw error;
+      uid = data.user.id;
+      return uid;
+    },
+
+    async setPassword(password) {
+      const { error } = await sb.auth.updateUser({ password });
+      if (error && error.code !== 'same_password') throw error;
+    },
+
     async signOut() { await sb.auth.signOut(); uid = null },
 
     async getProfile() {
