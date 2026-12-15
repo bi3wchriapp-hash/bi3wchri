@@ -91,3 +91,12 @@ es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+
   rateAfterChat:n=>'Podrás valorar a '+n+' después de chatear (cada uno escribió al menos un mensaje).',rateTap:'Toca las estrellas para valorar tu experiencia',
   rateYours:s=>'Tu valoración: '+s+'. Toca las estrellas para cambiarla.',rateRemove:'Quitar mi valoración',rated:'¡Gracias! Tu valoración se ha guardado',rateRemoved:'Tu valoración se ha quitado',myRating:'Mi valoración'}};
 for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);
+
+// Seller pages and finding people (French is also the fallback for Pulaar and Wolof).
+const SELLER={
+ar:{people:'أشخاص',since:d=>'عضو منذ '+d,share:'مشاركة',linkCopied:'تم نسخ الرابط',noUser:'هذا الحساب لم يعد موجودًا',myPage:'هذه صفحتك العامة، يراها الجميع',viewProfile:'عرض صفحته',myPublic:'صفحتي العامة'},
+fr:{people:'Personnes',since:d=>'Membre depuis '+d,share:'Partager',linkCopied:'Lien copié',noUser:'Ce compte n’existe plus',myPage:'C’est votre page publique, visible par tous',viewProfile:'Voir sa page',myPublic:'Ma page publique'},
+en:{people:'People',since:d=>'Member since '+d,share:'Share',linkCopied:'Link copied',noUser:'This account no longer exists',myPage:'This is your public page, everyone can see it',viewProfile:'See their page',myPublic:'My public page'},
+de:{people:'Personen',since:d=>'Mitglied seit '+d,share:'Teilen',linkCopied:'Link kopiert',noUser:'Dieses Konto gibt es nicht mehr',myPage:'Das ist deine öffentliche Seite, alle können sie sehen',viewProfile:'Seite ansehen',myPublic:'Meine öffentliche Seite'},
+es:{people:'Personas',since:d=>'Miembro desde '+d,share:'Compartir',linkCopied:'Enlace copiado',noUser:'Esta cuenta ya no existe',myPage:'Esta es tu página pública, todos pueden verla',viewProfile:'Ver su página',myPublic:'Mi página pública'}};
+for (const l in SELLER) T[l] = Object.assign(T[l] || {}, SELLER[l]);

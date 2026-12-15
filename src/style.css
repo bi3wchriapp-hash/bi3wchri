@@ -504,3 +504,31 @@ footer{background:transparent}
 .sin.off button{opacity:.55}
 .unrate{justify-self:start;border:0;background:none;color:var(--red);font-weight:700;min-height:40px;padding:0;text-decoration:underline}
 #arate .rt{margin-top:2px}
+
+/* ── Seller pages and people search ── */
+.sname{border:0;background:none;padding:0;margin:0;font:inherit;font-weight:800;color:inherit;cursor:pointer;text-align:start;text-decoration:underline;text-decoration-color:color-mix(in srgb,currentColor 35%,transparent);text-underline-offset:3px}
+.sname:hover{text-decoration-color:currentColor}
+.dh .sname{font-size:20px}
+.shead{padding-top:16px}
+.shd{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--card)}
+.shd .av{width:72px;height:72px;font-size:30px}
+.shd .sinfo{flex:1 1 220px;display:grid;gap:4px}
+.shd h2{margin:0;font-size:clamp(22px,3vw,28px);line-height:1.15;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.shd h2 .vb{margin-inline-start:4px}
+.shd p{margin:0;color:var(--mut);font-size:15px}
+.shd .mine{color:var(--g2);font-weight:700}
+.shd.gone{justify-content:center;color:var(--mut);padding:28px}
+.shr{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:var(--field);color:var(--ink);font-weight:700}
+.shr:hover{border-color:var(--mut)}
+@media(max-width:560px){.shd{gap:12px;padding:14px}.shd .av{width:56px;height:56px;font-size:24px}.shr{flex:1 1 100%;justify-content:center}}
+.people{padding:4px 0 10px}
+.people h2{font-size:17px;margin:0 0 8px}
+.pl{display:flex;gap:10px;overflow-x:auto;padding-bottom:6px;scrollbar-width:thin}
+.pcard{flex:none;display:flex;align-items:center;gap:10px;min-width:220px;max-width:300px;padding:10px 14px 10px 10px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);text-align:start}
+.pcard:hover{border-color:var(--mut)}
+.pcard .av{width:44px;height:44px;font-size:19px}
+.pcard .pt{display:grid;gap:1px;min-width:0}
+.pcard b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard small{color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcard .ps{display:inline-flex;align-items:center;gap:3px;color:var(--ink);font-weight:700}
+.pcard .ps svg{width:13px;height:13px;fill:var(--star)}
