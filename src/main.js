@@ -7,6 +7,7 @@ let inVT=false; // true while a category switch animation runs
 let popFav=''; // the heart that was just tapped (plays a small pop)
 import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
+import { PROMO_ON } from './config.js';
 import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
 import { registerSW } from 'virtual:pwa-register';
@@ -109,7 +110,7 @@ const CHECK='<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 const fmtDay=ts=>new Date(ts).toLocaleDateString(lang==='ar'?'ar-MR-u-nu-latn':LOCALE[lang]||'fr-FR',{day:'numeric',month:'long'});
 const adOffers=()=>PROMO?PROMO.offers.filter(o=>o.kind==='ad'):[];
 const canAdvertise=()=>!!PROMO&&PROMO.offers.some(o=>o.kind==='banner');
-function loadPromo(){if(!backend.promo)return;
+function loadPromo(){if(!PROMO_ON||!backend.promo)return;
   backend.promo().then(p=>{PROMO=p;if(p.demoFeatured)for(const a of SAMPLES)if(p.demoFeatured.includes(a.id))a.pu=Date.now()+5*864e5;
     bannerKey='';advShow();render();loadReqs()}).catch(()=>{});
   if(backend.fetchPromoted)backend.fetchPromoted().then(L=>{if(!L.length)return;for(const a of L)extraAds.set(a.id,a);mergeAds();render()}).catch(()=>{})}
@@ -344,7 +345,7 @@ async function boot(){
     me=backend.uid();prof=await backend.getProfile();
     backend.watchAds(L=>setAds([...L,...SAMPLES]));
   }
-  loadPromo();if(live)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
+  loadPromo();if(live&&PROMO_ON)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
   welcome();
   shortcut();
 }
