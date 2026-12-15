@@ -158,6 +158,18 @@ create policy "msg: participants send" on public.messages
                 where c.id = conversation_id and auth.uid() in (c.buyer_id, c.seller_id))
   );
 
+-- ───────────────────────── Table privileges ─────────────────────────
+-- Newer Supabase projects don't give the API roles access to new tables automatically.
+-- Row-level security above still decides which rows each person can see or change.
+grant usage on schema public to anon, authenticated;
+grant select on public.ads to anon, authenticated;
+grant insert, update, delete on public.ads to authenticated;
+grant select, insert, update on public.profiles to authenticated;
+grant insert on public.reports to authenticated;
+grant select, insert on public.conversations to authenticated;
+grant select, insert on public.messages to authenticated;
+grant usage, select on all sequences in schema public to authenticated;
+
 -- Live updates for new ads and new messages
 do $$ begin
   begin alter publication supabase_realtime add table public.ads; exception when others then null; end;
