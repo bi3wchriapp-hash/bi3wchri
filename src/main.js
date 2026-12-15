@@ -4,6 +4,7 @@ import './style.css';
 import { ic, CATS, CITIES, sects, T, SAMPLES } from './data.js';
 import { art, stage } from './art.js';
 let inVT=false; // true while a category switch animation runs
+let popFav=''; // the heart that was just tapped (plays a small pop)
 import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
@@ -76,7 +77,7 @@ function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   $('#langBtn').value=$('#welLang').value=lang;
-  $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
+  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
@@ -137,7 +138,7 @@ function render(){
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
-  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+'" data-f="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'+pic(a,1)+'<div class="b"><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+'" data-f="'+esc(a.id)+'" aria-label="'+t('favs')+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
@@ -343,7 +344,7 @@ $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:''
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
 $('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
-$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);render();return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
+$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);popFav=favs.has(id)?id:'';render();popFav='';return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('#adBody').addEventListener('scroll',e=>{const g=e.target;if(!g.classList||!g.classList.contains('gt'))return;const i=Math.round(Math.abs(g.scrollLeft)/g.clientWidth)+1;g.parentNode.querySelector('.gn').textContent=i+'/'+g.children.length},true);
