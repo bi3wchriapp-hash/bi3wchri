@@ -83,6 +83,78 @@ function rateHtml(u,sz=''){const r=rateInfo(u);const at=' data-rt="'+esc(u)+'" d
 const likesOn=()=>live&&!!backend.hasLikes;
 const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
 let toastT;const toast=m=>{const e=$('#toast');e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+// ── paid promotion: featured ads ("À la une"), business banners, requests (migration 010) ──
+// Prices and banners come from the database; payment happens outside the app (Bankily, Masrvi, Sedad).
+let PROMO=null,myReqs=[],promoCtx=null,pendingPromo=null,bannerKey='',bannerPick={};const seenB=new Set(),PSEED=Math.random();
+const PROMO_MAIL='bi3wchriapp@gmail.com';
+const isPromo=a=>!!a&&a.pu>Date.now();
+const pRank=id=>{let h=0;const s=String(id)+PSEED;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
+const STARI='<svg class="si" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+STAR+'</svg>';
+const CHECK='<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const fmtDay=ts=>new Date(ts).toLocaleDateString(lang==='ar'?'ar-MR-u-nu-latn':LOCALE[lang]||'fr-FR',{day:'numeric',month:'long'});
+const adOffers=()=>PROMO?PROMO.offers.filter(o=>o.kind==='ad'):[];
+const canAdvertise=()=>!!PROMO&&PROMO.offers.some(o=>o.kind==='banner');
+function loadPromo(){if(!backend.promo)return;
+  backend.promo().then(p=>{PROMO=p;if(p.demoFeatured)for(const a of SAMPLES)if(p.demoFeatured.includes(a.id))a.pu=Date.now()+5*864e5;
+    bannerKey='';advShow();render();loadReqs()}).catch(()=>{});
+  if(backend.fetchPromoted)backend.fetchPromoted().then(L=>{if(!L.length)return;for(const a of L)extraAds.set(a.id,a);mergeAds();render()}).catch(()=>{})}
+function loadReqs(){if(!PROMO||!backend.myPromoRequests||(live&&me==='anon')){myReqs=[];fillPromoBox();return}
+  const u=me;backend.myPromoRequests().then(L=>{if(me!==u)return;myReqs=L;fillPromoBox()}).catch(()=>{})}
+function advShow(){$('#footAdv').hidden=!canAdvertise();if($('#dlgAcc').open)accLabels()}
+// One banner place on the home page and on each category page. Empty home place = "Your business here".
+function renderPromo(){const el=$('#promo'),slot=PROMO&&!F.view?(F.cat||'home'):'';let b=null;
+  if(slot){const now=Date.now(),C=PROMO.banners.filter(x=>x.end>now&&(x.slot===slot||x.slot==='all'));
+    b=C.find(x=>x.id===bannerPick[slot])||C[Math.floor(Math.random()*C.length)]||null;if(b)bannerPick[slot]=b.id}
+  const house=!b&&slot==='home'&&canAdvertise();
+  const key=slot+'|'+(b?b.id:house?'h':'')+'|'+lang;if(key===bannerKey)return;bannerKey=key;
+  el.hidden=!b&&!house;if(el.hidden){el.innerHTML='';return}
+  el.setAttribute('aria-label',t(house?'advBiz':'adLabel'));
+  const lab='<span class="plab">'+esc(t('adLabel'))+'</span>';
+  if(house){el.innerHTML='<button type="button" class="pban house" data-adv><span class="ptxtw"><b>'+esc(t('houseT'))+'</b><span class="pbody">'+esc(t('houseS'))+'</span></span><span class="pbtn">'+esc(t('advBiz'))+'</span></button>';return}
+  const tag=b.link?'a':'div',tel=b.link.startsWith('tel:');
+  const at=b.link?' href="'+esc(b.link)+'"'+(tel?'':' target="_blank" rel="noopener sponsored nofollow"')+' data-pb="'+b.id+'"':'';
+  el.innerHTML=b.img?'<'+tag+' class="pban pimg"'+at+'><img src="'+esc(b.img)+'" alt="'+esc(b.t||b.adv)+'">'+lab+'</'+tag+'>'
+    :'<'+tag+' class="pban ptxt"'+at+'><span class="ptxtw"><span class="ptop">'+lab+'<small dir="auto">'+esc(b.adv)+'</small></span><b dir="auto">'+esc(b.t)+'</b>'+(b.b?'<span class="pbody" dir="auto">'+esc(b.b)+'</span>':'')+'</span>'+(b.link?'<span class="pbtn" dir="auto">'+esc(b.btn||t('learnMore'))+'</span>':'')+'</'+tag+'>';
+  // A view counts once per visit; a picture banner only once its picture has loaded.
+  const seen=()=>{if(!seenB.has(b.id)){seenB.add(b.id);backend.promoHit&&backend.promoHit(b.id,'view')}};
+  const im=el.querySelector('img');if(!im)seen();else if(im.complete&&im.naturalWidth)seen();else im.addEventListener('load',seen,{once:true})}
+// A banner picture that can't load hides the banner rather than showing a broken image.
+$('#promo').addEventListener('error',e=>{if(e.target.tagName==='IMG')$('#promo').hidden=true},true);
+$('#promo').addEventListener('click',e=>{if(e.target.closest('[data-adv]')){openPromo('banner');return}
+  const a=e.target.closest('[data-pb]');if(a&&backend.promoHit)backend.promoHit(+a.dataset.pb,'click')});
+// On my own ad: "Feature this ad", or how long it stays featured, or "request sent".
+function promoBoxHtml(a){if(!a||a.by!==me||a.sample||!adOffers().length)return '';
+  const wait=myReqs.some(r=>r.kind==='ad'&&r.ad===a.id&&r.st==='new'),on=isPromo(a);
+  return (on?'<p class="pon">'+STARI+esc(t('promoUntil')(fmtDay(a.pu)))+'</p>':'')
+    +(wait?'<p class="pwait">'+CHECK+esc(t('reqWait'))+'</p>':'<button type="button" class="btn promo" data-promote="'+esc(a.id)+'">'+STARI+esc(t(on?'extend':'promoteBtn'))+'</button>')}
+function fillPromoBox(){const box=$('#adBody [data-pbox]');if(!box||!adOpen)return;box.innerHTML=promoBoxHtml(ads.find(x=>x.id===adOpen))}
+function openPromo(kind,adId){if(!PROMO)return;const offs=PROMO.offers.filter(o=>o.kind===kind);if(!offs.length)return;
+  promoCtx={kind,ad:adId||null,offer:(offs[kind==='ad'?Math.min(1,offs.length-1):0]).k};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal()}
+function renderPromoDlg(){const c=promoCtx;if(!c)return;const f=$('#promoForm'),a=c.ad&&ads.find(x=>x.id===c.ad),offs=PROMO.offers.filter(o=>o.kind===c.kind);
+  const keep=f.biz?{biz:f.biz.value,note:f.note.value}:null;
+  $('#promoH').textContent=t(c.kind==='ad'?'promoAdT':'promoBizT');
+  const ph=prof&&prof.ph?fmtPh(ccOf(prof),prof.ph):'';
+  const note=esc(t('payNote')(ph?'\u0001':'')).replace('\u0001','<bdi dir="ltr">'+esc(ph)+'</bdi>');
+  $('#promoBody').innerHTML=(a?'<div class="pad">'+pic(a)+'<span><b dir="auto">'+esc(a.t)+'</b><small>'+esc(price(a))+'</small></span></div>':'')
+    +'<ul class="pperks">'+(c.kind==='ad'?['pkA1','pkA2','pkA3']:['pkB1','pkB2','pkB3']).map(k=>'<li>'+CHECK+esc(t(k))+'</li>').join('')+'</ul>'
+    +'<fieldset class="poffers"><legend>'+esc(t('chooseOffer'))+'</legend>'+offs.map(o=>'<label class="poff"><input type="radio" name="offer" value="'+esc(o.k)+'"'+(o.k===c.offer?' checked':'')+'><span class="pon1">'+esc((o.slot==='home'?t('slotHome')+' · ':o.slot==='category'?t('slotCat')+' · ':'')+t('nDays')(o.days))+'</span><bdi class="pprice">'+esc(price({p:o.price}))+'</bdi></label>').join('')+'</fieldset>'
+    +(c.kind==='banner'?'<label><span>'+esc(t('bizName'))+'</span><input name="biz" maxlength="60" autocomplete="organization" dir="auto"></label><label><span>'+esc(t('bizNote'))+'</span><textarea name="note" maxlength="500" dir="auto" style="min-height:80px"></textarea></label>':'')
+    +'<p class="pnote">'+note+'</p>';
+  if(f.biz){f.biz.value=keep?keep.biz:(prof?.n||'');f.note.value=keep?keep.note:''}
+  $('#promoErr').textContent='';
+  $('#promoSend').textContent=t(live&&me==='anon'||!prof?'signToSend':'sendReq');
+  $('#promoMail').innerHTML=esc(t('orMail'))+' <a href="mailto:'+PROMO_MAIL+'?subject='+encodeURIComponent('SoukMR · '+t(c.kind==='ad'?'promoteBtn':'advBiz'))+(a?'&body='+encodeURIComponent(a.t):'')+'" dir="ltr">'+PROMO_MAIL+'</a>'}
+$('#promoBody').addEventListener('change',e=>{if(e.target.name==='offer')promoCtx.offer=e.target.value});
+$('#promoForm').addEventListener('submit',async e=>{e.preventDefault();const c=promoCtx,f=e.target,er=$('#promoErr');if(!c)return;er.textContent='';
+  if(!prof||(live&&me==='anon')){pendingPromo={...c};$('#dlgPromo').close();toast(t('needAcc'));openAcc();return}
+  const r={kind:c.kind,ad:c.ad,offer:c.offer};
+  if(c.kind==='banner'){r.business=f.biz.value.trim();r.note=f.note.value.trim();if(!r.business){er.textContent=t('e_biz');f.biz.focus();return}}
+  const btn=$('#promoSend');btn.disabled=true;
+  try{await backend.requestPromo(r);myReqs.unshift({id:Date.now(),kind:c.kind,ad:c.ad,offer:c.offer,st:'new',ts:Date.now()});$('#dlgPromo').close();toast(t('reqSent'));fillPromoBox();loadReqs()}
+  catch(x){er.textContent=errT(x,'e_save')}finally{btn.disabled=false}});
+$('#dlgPromo').addEventListener('close',()=>{promoCtx=null});
+$('#accAdv').addEventListener('click',()=>{$('#dlgAcc').close();openPromo('banner')});
+$('#footAdv').addEventListener('click',()=>openPromo('banner'));
 
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
@@ -106,6 +178,7 @@ function applyLang(){
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(nm(c))+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
+  bannerKey='';if($('#dlgPromo').open)renderPromoDlg();
   applyMode();render();
 }
 const chip=(on,val,label,n)=>'<button type="button" class="chip'+(on?' on':'')+'" data-xv="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+(n?'<small>'+n+'</small>':'')+'</button>';
@@ -151,6 +224,9 @@ function render(){
   const pv=a=>a.p==null?Infinity:+a.p;
   const hv=a=>a.p==null?-1:+a.p;
   L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
+  // Featured ads first (up to 4, in a different order on every visit so each paying seller gets the top spot).
+  if(!F.view&&F.sort==='new'){const P=L.filter(isPromo).sort((a,b)=>pRank(a.id)-pRank(b.id)).slice(0,4);if(P.length){const s=new Set(P);L=P.concat(L.filter(a=>!s.has(a)))}}
+  renderPromo();
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
   $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
@@ -158,7 +234,7 @@ function render(){
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
-  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad'+(isPromo(a)?' promo':'')+'" tabindex="0" data-id="'+esc(a.id)+'">'+(isPromo(a)?'<span class="tag ptag" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
@@ -174,9 +250,9 @@ function openAd(id){
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
-  +(own?'':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
+  +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
   +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
@@ -227,7 +303,7 @@ async function fetchLikes(u){
   if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();if(up&&backend.reloadAds)backend.reloadAds()}
 function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
 // After signing in: finish what the person wanted to do.
-async function afterSignIn(){await loadLikes();
+async function afterSignIn(){loadReqs();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
   if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
   if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
@@ -242,7 +318,7 @@ async function boot(){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
     if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
     backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
@@ -250,6 +326,7 @@ async function boot(){
     me=backend.uid();prof=await backend.getProfile();
     backend.watchAds(L=>setAds([...L,...SAMPLES]));
   }
+  loadPromo();if(live)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
   welcome();
   shortcut();
 }
@@ -334,6 +411,7 @@ function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#afor
   $('#pwRow').hidden=!live||(anon&&am!=='in');const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):needPw?'pwNew':'pwChange';pl.textContent=t(pl.dataset.t);
   f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';$('#accOut').hidden=!(live&&signedIn)||needPw;
   $('#pwEye').setAttribute('aria-label',t(f.pw.type==='password'?'pwShow':'pwHide'));
+  $('#accAdv').hidden=!canAdvertise()||!prof;
   $('#amLinks').hidden=!anon;$('#amForgot').hidden=am!=='in';$('#amSwitch').textContent=t(am==='in'?'toUp':'toIn');
 }
 function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
@@ -405,7 +483,7 @@ $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' 
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
   prof=null;if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
-$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null}});
+$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null;pendingPromo=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
@@ -420,6 +498,7 @@ $('#dlgAd').addEventListener('close',()=>{adOpen=null});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('#adBody').addEventListener('scroll',e=>{const g=e.target;if(!g.classList||!g.classList.contains('gt'))return;const i=Math.round(Math.abs(g.scrollLeft)/g.clientWidth)+1;g.parentNode.querySelector('.gn').textContent=i+'/'+g.children.length},true);
 $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
+  const pm=e.target.closest('[data-promote]');if(pm){const id=pm.dataset.promote;$('#dlgAd').close();openPromo('ad',id);return}
   const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
