@@ -63,6 +63,7 @@ const xOk=(a,skip)=>{const x=a.x||{};for(const k in F.xf){if(k===skip)continue;c
   else if(av!==v)return false}
   return true};
 const xCount=()=>Object.values(F.xf).filter(v=>v!==''&&v!=null).length+(F.min!==''||F.max!==''?1:0);
+const vbHtml=()=>' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>';
 // ── likes and star ratings ──
 const HEART='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>';
 const STAR='<path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5-4.8-4.5 6.5-.8z"/>';
@@ -139,13 +140,14 @@ function fillSect(){
 }
 const PLUS='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function emptyHtml(){
+  if(F.view==='seller')return card&&card.id===F.seller&&card.gone?'':'<div class="empty"><b>'+esc(t('none'))+'</b></div>';
   if(!onCatPage())return '<div class="empty"><b>'+t('none')+'</b>'+t('none2')+'</div>';
   const c=cat(F.cat),filtered=xCount()||F.q.trim()||F.city||F.min!==''||F.max!=='';
   return '<div class="empty ecat" style="--cc:'+c.c+';'+stage(c.k)+'"><i>'+art(c.k)+'</i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
 function render(){
   const q=F.q.trim().toLowerCase();
-  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
+  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+String(a.n||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
   let L=base.filter(a=>(!F.cat||a.c===F.cat)&&xOk(a));
   renderHead(base);
   const pv=a=>a.p==null?Infinity:+a.p;
@@ -153,10 +155,11 @@ function render(){
   L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
-  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
+  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>';
   const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
+  const sh=$('#shead');sh.hidden=F.view!=='seller';sh.innerHTML=F.view==='seller'?sellerHead():'';renderPeople();
   if(!loaded){$('#grid').innerHTML='';return}
   $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
 }
@@ -164,20 +167,20 @@ function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
   const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
   const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
-  const VB=live&&!a.sample?' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>':'';
+  const VB=live&&!a.sample?vbHtml():'';
   const masked=fmtPh(cc,ph).replace(/\d(?=(?:\D*\d){0,5}\D*$)/g,'•');
   const IC_CHAT='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const IC_WA='<svg width="25" height="25" viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-2z" fill="currentColor"/></svg>';
   const IC_TEL='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const chatAttr=' data-chat="'+esc(a.id)+'"';
-  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b>'+VB+(live&&!a.sample?rateHtml(a.by,'c'):'')+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
+  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><button type="button" class="sname" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'" title="'+esc(t('viewProfile'))+'">'+esc(a.n)+'</button>'+VB+(live&&!a.sample?rateHtml(a.by,'c'):'')+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
   +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
   +(own?'':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
-  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
+  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><button type="button" class="sname" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'" title="'+esc(t('viewProfile'))+'">'+esc(a.n)+'</button>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
   +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
   +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
@@ -231,11 +234,49 @@ async function afterSignIn(){await loadLikes();
   if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
   if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
+// ── seller pages: soukmr.com/#/u/<id> shows one person with all their ads ──
+const UID_RE=/^#\/u\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+const routeSeller=()=>{const m=location.hash.match(UID_RE);return m?m[1].toLowerCase():''};
+const realUser=id=>live&&!!id&&id!=='anon'&&!String(id).startsWith('demo-');
+const dateLoc=()=>lang==='ar'?'ar-MR-u-nu-latn':LOCALE[lang]||'fr-FR';
+const SHARE='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="2.6" fill="currentColor"/><circle cx="6" cy="12" r="2.6" fill="currentColor"/><circle cx="18" cy="19" r="2.6" fill="currentColor"/><path d="M8.3 10.8l7.4-4.4M8.3 13.2l7.4 4.4" stroke="currentColor" stroke-width="2"/></svg>';
+let card=null; // top of the open seller page: {id,n,city,sec,since,ads}, or {id,gone:1}
+function openSeller(id,name,push=true){if(!id)return;
+  Object.assign(F,{cat:'',xf:{},q:'',view:'seller',seller:id,sellerN:name||(F.seller===id?F.sellerN:'')});$('#q').value='';
+  if(!card||card.id!==id)card=null;
+  document.querySelectorAll('.cat').forEach(x=>{x.classList.remove('on');x.setAttribute('aria-pressed','false')});
+  writeRoute(push);renderPanel();render();window.scrollTo({top:0,behavior:'instant'});loadSeller(id)}
+async function loadSeller(id){if(!realUser(id)){card=null;render();return}
+  let c=null;try{const [cc,L]=await Promise.all([backend.sellerCard(id),backend.fetchSeller(id)]);c=cc;for(const a of L)extraAds.set(a.id,a);mergeAds()}catch(x){if(F.seller===id){card=null;render()}return}
+  if(F.seller!==id)return;card=c||{id,gone:1};if(c&&!F.sellerN)F.sellerN=c.n;render()}
+function sellerHead(){const id=F.seller,c=card&&card.id===id?card:null;
+  if(c&&c.gone)return '<div class="shd gone"><b>'+esc(t('noUser'))+'</b></div>';
+  const ad=ads.find(a=>a.by===id),name=c?.n||F.sellerN||ad?.n||'';
+  const where=c?[sectN(c.city,c.sec),cityN(c.city)].filter(Boolean).join(lang==='ar'?'، ':', '):ad?place(ad):'';
+  const since=c&&c.since?t('since')(new Date(c.since).toLocaleDateString(dateLoc(),{month:'long',year:'numeric'})):'';
+  return '<div class="shd"><span class="ring"><span class="av">'+esc(String(name).trim().charAt(0)||'?')+'</span></span><div class="sinfo"><h2>'+esc(name)+(realUser(id)?vbHtml():'')+'</h2>'
+    +(where||since?'<p>'+[where,since].filter(Boolean).map(esc).join(' · ')+'</p>':'')+(realUser(id)?rateHtml(id):'')+(id===me&&prof?'<small class="mine">'+esc(t('myPage'))+'</small>':'')+'</div>'
+    +(realUser(id)?'<button type="button" class="shr" data-share>'+SHARE+'<span>'+esc(t('share'))+'</span></button>':'')+'</div>'}
+$('#shead').addEventListener('click',async e=>{if(!e.target.closest('[data-share]'))return;
+  const url=location.origin+'/#/u/'+F.seller,name=(card&&card.n)||F.sellerN;
+  if(navigator.share){try{await navigator.share({title:name+' · SoukMR',url})}catch(x){}return}
+  try{await navigator.clipboard.writeText(url);toast(t('linkCopied'))}catch(x){toast(url)}});
+// ── find people by name (only people who have ads online) ──
+let people={q:'',L:[]};
+async function findPeople(q){q=String(q||'').trim();
+  if(q.length<2){people={q:'',L:[]};renderPeople();return}
+  if(!live){const m=new Map(),lq=q.toLowerCase();for(const a of ads)if(String(a.n||'').toLowerCase().includes(lq)){const x=m.get(a.by)||{id:a.by,n:a.n,city:a.city,ads:0,cnt:0};x.ads++;m.set(a.by,x)}people={q,L:[...m.values()].slice(0,20)};renderPeople();return}
+  let L=[];try{L=await backend.searchPeople(q)}catch(x){L=[]}
+  if(F.q.trim()!==q)return;people={q,L};renderPeople()}
+function renderPeople(){const el=$('#people'),on=F.view===''&&people.L.length>0&&people.q===F.q.trim();el.hidden=!on;if(!on){el.innerHTML='';return}
+  el.innerHTML='<h2>'+esc(t('people'))+'</h2><div class="pl">'+people.L.map(p=>'<button type="button" class="pcard" data-prof="'+esc(p.id)+'" data-sn="'+esc(p.n)+'" aria-label="'+esc(t('viewProfile')+': '+p.n)+'"><span class="av">'+esc(String(p.n).trim().charAt(0)||'?')+'</span><span class="pt"><b>'+esc(p.n)+'</b><small>'+esc([cityN(p.city),t('count')(p.ads)].filter(Boolean).join(' · '))+'</small>'
+    +(p.cnt?'<small class="ps"><svg viewBox="0 0 24 24" aria-hidden="true">'+STAR+'</svg>'+esc(fmt1(p.avg))+' ('+p.cnt+')</small>':'')+'</span></button>').join('')+'</div>'}
+$('#people').addEventListener('click',e=>{const b=e.target.closest('[data-prof]');if(b)openSeller(b.dataset.prof,b.dataset.sn)});
 function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
 
 async function boot(){
   readRoute();
-  applyLang();if(F.cat)showCat(false);
+  applyLang();if(F.cat)showCat(false);if(F.view==='seller')loadSeller(F.seller);
   $('#live').textContent=t(live?'live':'local');$('#live').classList.toggle('ok',live);
   try{me=await backend.init()||'anon'}catch(e){me='anon'}
   if(live){
@@ -264,15 +305,15 @@ function shortcut(){
   act();
 }
 
-$('#sform').addEventListener('submit',e=>{e.preventDefault();F.q=$('#q').value;if(F.city!==$('#city').value){F.city=$('#city').value;F.sect='';fillSect()}F.view='';render();$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#sform').addEventListener('submit',e=>{e.preventDefault();const was=F.view;if(was==='seller'){F.seller='';F.sellerN=''}F.q=$('#q').value;if(F.city!==$('#city').value){F.city=$('#city').value;F.sect='';fillSect()}F.view='';if(was==='seller')writeRoute(true);render();findPeople(F.q);$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#city').addEventListener('change',()=>{F.city=$('#city').value;F.sect='';fillSect();render()});
 $('#sect').addEventListener('change',e=>{F.sect=e.target.value;render()});
 // ── category pages: web address, back button, smooth change ──
 const routeCat=()=>{const h=location.hash.replace(/^#\/?/,'');const i=h.indexOf('?');const c=i<0?h:h.slice(0,i);return {c:CATS.some(x=>x.k===c)?c:'',p:new URLSearchParams(i<0?'':h.slice(i+1))}};
 function writeRoute(push){const qs=new URLSearchParams();for(const k in F.xf)if(F.xf[k]!==''&&F.xf[k]!=null)qs.set(k,F.xf[k]);
-  const h=F.cat?'#/'+F.cat+(String(qs)?'?'+qs:''):'';if(h===location.hash||(!h&&!location.hash))return;
+  const h=F.view==='seller'&&F.seller?'#/u/'+F.seller:F.cat?'#/'+F.cat+(String(qs)?'?'+qs:''):'';if(h===location.hash||(!h&&!location.hash))return;
   history[push?'pushState':'replaceState'](null,'',location.pathname+location.search+h)}
-function readRoute(){const r=routeCat();F.cat=r.c;F.xf={};if(r.c){for(const [k,v] of r.p){if((CATX[r.c]||[]).includes(k.split('|')[0]))F.xf[k]=String(v).slice(0,40)}pruneXF()}}
+function readRoute(){const sid=routeSeller();if(sid){Object.assign(F,{cat:'',xf:{},view:'seller',seller:sid});return}if(F.view==='seller'){F.view='';F.seller='';F.sellerN=''}const r=routeCat();F.cat=r.c;F.xf={};if(r.c){for(const [k,v] of r.p){if((CATX[r.c]||[]).includes(k.split('|')[0]))F.xf[k]=String(v).slice(0,40)}pruneXF()}}
 let extraAds=new Map(),baseAds=[];
 function mergeAds(){const ids=new Set(baseAds.map(a=>a.id));ads=baseAds.concat([...extraAds.values()].filter(a=>!ids.has(a.id)))}
 // The home feed holds the newest ads; a category page also loads that category's own newest ads from the server.
@@ -301,7 +342,7 @@ function morph(next,update){
   vt.finished.finally(()=>{inVT=false;name(tile(prev),false);name(tile(next),false)});
 }
 const goCat=(c,push=true)=>morph(c,()=>setCat(c,push));
-window.addEventListener('popstate',()=>{const r=routeCat();morph(r.c,()=>{readRoute();F.view='';showCat(true)})});
+window.addEventListener('popstate',()=>{const sid=routeSeller();if(sid){openSeller(sid,'',false);return}if(F.view==='seller'){readRoute();showCat(true);return}const r=routeCat();morph(r.c,()=>{readRoute();F.view='';showCat(true)})});
 // Drop choices that no longer fit (e.g. melhfa after choosing Men, rooms after choosing land).
 function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
   if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
@@ -316,7 +357,7 @@ $('#catPage').addEventListener('click',e=>{
   if(e.target.closest('[data-xreset]')){resetFilters();return}
   if(e.target.closest('[data-xshow]')){$('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}});
 $('#grid').addEventListener('click',e=>{if(e.target.closest('[data-xreset]')){e.stopPropagation();resetFilters();return}const p=e.target.closest('[data-postcat]');if(p){e.stopPropagation();openPost(null,p.dataset.postcat)}},true);
-const setView=v=>{F.view=v;if(v!=='seller'){F.seller='';F.sellerN=''}render();window.scrollTo({top:0,behavior:'smooth'})};
+const setView=v=>{const was=F.view;F.view=v;if(v!=='seller'){F.seller='';F.sellerN=''}if(was==='seller'&&v!=='seller')writeRoute(true);render();window.scrollTo({top:0,behavior:'smooth'})};
 document.querySelectorAll('.tabs [data-v]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v===''){Object.assign(F,{cat:'',q:'',xf:{}});writeRoute(true);renderPanel();$('#q').value='';document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'))}setView(b.dataset.v)}));
 let pending=false;
 function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
@@ -428,7 +469,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   if(e.target.closest('[data-unrate]')){rateClick(0);return}
   const sn=e.target.closest('[data-num]');if(sn){sn.previousElementSibling.textContent=sn.dataset.num;sn.remove();return}
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
-  const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
+  const s=e.target.closest('[data-seller]');if(s){$('#dlgAd').close();openSeller(s.dataset.seller,s.dataset.sn);return}
   const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
   if(live&&!confirm(t('del')+' ?'))return;
   try{await backend.deleteAd(id);extraAds.delete(id);$('#dlgAd').close();toast(t('deleted'))}catch(err){toast(t('e_save'))}});
@@ -492,7 +533,7 @@ function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scro
   if(chatView==='list'){chatShown='';$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
     const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(c.last.x)+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
-  const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
+  const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;if(realUser(v.w)||!live)$('#chatH').innerHTML='<button type="button" class="sname" data-prof="'+esc(v.w)+'" data-sn="'+esc(v.wn||'')+'" title="'+esc(t('viewProfile'))+'">'+esc(v.wn||'')+'</button>';else $('#chatH').textContent=v.wn||'';
   const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
   b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
     +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
@@ -518,6 +559,8 @@ $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=
   try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
   catch(err){inp.value=x;toast(errT(err,'e_send'))}});
 $('#accMine').addEventListener('click',()=>{$('#dlgAcc').close();setView('mine')});
+$('#accPage').addEventListener('click',()=>{$('#dlgAcc').close();openSeller(me,prof?.n||'')});
+$('#chatH').addEventListener('click',e=>{const b=e.target.closest('[data-prof]');if(b){$('#dlgChat').close();openSeller(b.dataset.prof,b.dataset.sn)}});
 let repId=null;
 function openRep(id){const a=ads.find(x=>x.id===id);if(!a)return;if(live&&!prof){toast(t('needAcc'));openAcc();return}repId=id;const f=$('#rform');f.reset();$('#rerr').textContent='';$('#repAd').textContent=a.t;
   $('#repR').innerHTML=['scam','sold','cat','bad','other'].map(r=>'<label class="rr"><input type="radio" name="r" value="'+r+'">'+esc(t('r_'+r))+'</label>').join('');$('#dlgRep').showModal()}

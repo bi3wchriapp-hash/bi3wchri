@@ -221,6 +221,27 @@ export function createSupabaseBackend(url, key) {
       if (error) throw error;
     },
 
+    // ── Seller pages ──
+    // Public top of a person's page: {id, n, city, sec, since, ads} or null if the account is gone.
+    async sellerCard(who) {
+      const { data, error } = await sb.rpc('seller_card', { uid: who });
+      if (error) throw error;
+      const r = Array.isArray(data) ? data[0] : data;
+      return r ? { id: r.id, n: r.name, city: r.city, sec: r.sec, since: Date.parse(r.since), ads: r.ads } : null;
+    },
+    // All ads of one person that are online (a page shows more than the home feed's newest 500).
+    async fetchSeller(who) {
+      const { data, error } = await sb.from('ads').select('*').eq('user_id', who).order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
+    },
+    // People with ads online whose name matches: [{id, n, city, ads, avg, cnt}]
+    async searchPeople(q) {
+      const { data, error } = await sb.rpc('search_people', { q });
+      if (error) throw error;
+      return (data || []).map(r => ({ id: r.id, n: r.name, city: r.city, ads: r.ads, avg: Number(r.avg), cnt: r.n }));
+    },
+
     // Messages in the app's flat shape: {chat, ad, adT, w, wn, x, ts, f, fn}
     watchInbox(cb) {
       const load = async () => {
