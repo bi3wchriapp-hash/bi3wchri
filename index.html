@@ -22,6 +22,7 @@
     <button class="hb" id="mineBtn" data-t="mine"></button>
     <button class="hb" id="msgBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg><span data-t="msgs"></span><b class="badge" hidden></b></button>
     <button class="hb" id="favBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
+    <button class="hb mode" id="modeBtn" type="button"></button>
     <select class="hb lsel" id="langBtn" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
     <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span></button>
     <button class="hb post" id="postBtn">+ <span data-t="post"></span></button>
@@ -103,6 +104,7 @@
     <label><span data-t="f_city"></span><select name="city" id="acity"></select></label>
     <label><span data-t="f_sector"></span><select name="sec" id="asect"></select></label>
   </div>
+  <label><span data-t="theme"></span><select id="amode"><option value="dark" data-t="dark"></option><option value="light" data-t="light"></option></select></label>
   <label><span data-t="lang"></span><select id="alang"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></label>
   <p class="err" id="aerr"></p>
   <button class="btn pri" id="accSave"></button>

@@ -41,6 +41,14 @@ const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=
 const xFacts=a=>(CATX[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k])).filter(Boolean);
 let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 
+const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
+let mode=ls.get('bwc_mode',null)||(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
+function applyMode(){document.documentElement.dataset.mode=mode;const b=$('#modeBtn');b.innerHTML=mode==='light'?MOON:SUN;b.setAttribute('aria-label',t(mode==='light'?'toDark':'toLight'));b.title=b.getAttribute('aria-label');$('#amode').value=mode;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=mode==='light'?'#f5f7f6':'#0b0d0c'}
+const setMode=m=>{mode=m;ls.set('bwc_mode',m);applyMode()};
+$('#modeBtn').addEventListener('click',()=>setMode(mode==='light'?'dark':'light'));
+$('#amode').addEventListener('change',e=>setMode(e.target.value));
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -54,7 +62,7 @@ function applyLang(){
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(c[lang])+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(c[lang])+'</button>').join('');
-  render();
+  applyMode();render();
 }
 function fillX(){const s=$('#xflt'),k=xKey(F.cat);s.hidden=!k;if(!k){F.x='';return}
   s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(L3(o))+'</option>').join('');s.value=F.x}
