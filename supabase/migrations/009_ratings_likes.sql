@@ -1,4 +1,4 @@
--- 008 · Star ratings for people and likes for ads (December 2026)
+-- 009 · Star ratings for people and likes for ads (December 2026)
 -- Run once in Supabase: SQL Editor > New query > paste this whole file > Run.
 -- Safe to run more than once.
 --

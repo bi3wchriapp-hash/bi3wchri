@@ -2,6 +2,9 @@
 // otherwise from this browser only (preview mode with demo ads).
 import './style.css';
 import { ic, CATS, CITIES, sects, T, SAMPLES } from './data.js';
+import { art, stage } from './art.js';
+let inVT=false; // true while a category switch animation runs
+let popFav=''; // the heart that was just tapped (plays a small pop)
 import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
@@ -47,7 +50,7 @@ const fmtPh=(cc,p)=>'+'+cc+' '+PH[cc].f(String(p));
 document.querySelectorAll('select.cc').forEach(s=>s.addEventListener('change',()=>{s.nextElementSibling.placeholder=PH[s.value].ex}));
 const okImg=v=>typeof v==='string'&&(v.startsWith('data:image/')||v.startsWith('https://')||v.startsWith('http://localhost')||v.startsWith('http://127.0.0.1'));
 const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
-const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':'<svg viewBox="0 0 24 24">'+ic[c.i]+'</svg>';return '<div class="ph" style="--cc:'+c.c+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
+const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':art(c.k);return '<div class="ph'+(I.length?'':' noimg')+'" style="--cc:'+c.c+';'+stage(c.k)+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
 const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
 const xLabel=(k,v)=>{const d=XF[k];if(!d||v==null||v==='')return '';if(d.txt)return String(v);if(d.o){const o=d.o.find(z=>z[0]===v);return o?(L3(o)):''}return d.f(v,lang)};
 const xFacts=a=>(TILE[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k]).replace(/\s*\(.*\)$/,'')).filter(Boolean);
@@ -79,7 +82,7 @@ function rateHtml(u,sz=''){const r=rateInfo(u);const at=' data-rt="'+esc(u)+'" d
     :'<span class="rt"'+at+' aria-label="'+esc(lab)+'">'+starRow(r.avg)+'<b>'+esc(fmt1(r.avg))+'</b><span>'+esc(t('ratingsN')(r.n))+'</span></span>'}
 const likesOn=()=>live&&!!backend.hasLikes;
 const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
-let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+let toastT;const toast=m=>{const e=$('#toast');e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const MOON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" fill="currentColor"/></svg>';
@@ -94,7 +97,7 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   if($('#dlgAcc').open)accLabels();
   $('#langBtn').value=$('#welLang').value=lang;
-  $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
+  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
@@ -102,7 +105,7 @@ function applyLang(){
   const accL=t(!prof&&live&&me==='anon'?'login':'acc');$('#tabAccT').textContent=accL;$('#accBtnT').textContent=prof?.n||accL;
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(nm(c))+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
-  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(nm(c))+'</button>').join('');
+  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
   applyMode();render();
 }
 const chip=(on,val,label,n)=>'<button type="button" class="chip'+(on?' on':'')+'" data-xv="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+(n?'<small>'+n+'</small>':'')+'</button>';
@@ -115,11 +118,11 @@ function renderHead(base){
   const c=cat(F.cat),seg=SECOND[F.cat],mk=MAIN[F.cat],B=base.filter(a=>a.c===F.cat);
   const cnt=(k,v)=>B.filter(a=>(a.x||{})[k]===v&&xOk(a,k)).length;
   const n=xCount();$('#fcount').hidden=!n;$('#fcount').textContent=n;
-  h.innerHTML='<div class="cban" style="--cc:'+c.c+'"><svg class="cbig" viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg>'
-    +'<button type="button" class="cback" data-allcats>'+BACK+esc(t('allCats'))+'</button>'
-    +'<div class="ctl"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg></i><div><h2>'+esc(nm(c))+'</h2><p>'+esc(t('cs_'+c.k))+'</p></div></div>'
+  h.innerHTML='<div class="cban" style="--cc:'+c.c+';'+stage(c.k)+'">'
+    +'<div class="cstage"><button type="button" class="cback" data-allcats>'+BACK+'<span>'+esc(t('allCats'))+'</span></button>'+art(c.k,'art cart')+'</div>'
+    +'<div class="cinfo"><h2>'+esc(nm(c))+'</h2><p>'+esc(t('cs_'+c.k))+'</p>'
     +(seg?'<div class="seg" role="group" aria-label="'+esc(nm(XF[seg]))+'" data-xk="'+seg+'">'+chip(!F.xf[seg],'',t('anyx'))+optsFor(seg,F.xf).map(o=>chip(F.xf[seg]===o[0],o[0],L3(o))).join('')+'</div>':'')
-    +'</div>'
+    +'</div></div>'
     +(mk&&mk!==seg?'<div class="chips" role="group" aria-label="'+esc(nm(XF[mk]))+'" data-xk="'+mk+'">'+chip(!F.xf[mk],'',t('anyx'))+optsFor(mk,F.xf).map(o=>chip(F.xf[mk]===o[0],o[0],L3(o),cnt(mk,o[0]))).join('')+'</div>':'');
 }
 // The full filter panel for the open category.
@@ -138,7 +141,7 @@ const PLUS='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><
 function emptyHtml(){
   if(!onCatPage())return '<div class="empty"><b>'+t('none')+'</b>'+t('none2')+'</div>';
   const c=cat(F.cat),filtered=xCount()||F.q.trim()||F.city||F.min!==''||F.max!=='';
-  return '<div class="empty ecat" style="--cc:'+c.c+'"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg></i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
+  return '<div class="empty ecat" style="--cc:'+c.c+';'+stage(c.k)+'"><i>'+art(c.k)+'</i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
 function render(){
   const q=F.q.trim().toLowerCase();
@@ -155,7 +158,7 @@ function render(){
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
-  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+favs.has(a.id)+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
@@ -205,7 +208,7 @@ async function rateClick(k){const box=$('#adBody [data-rate]');if(!box)return;co
 // ── likes: a like is a favourite the seller can count. Needs an account on the live site. ──
 function setLiked(id,on){if(on===favs.has(id))return;on?favs.add(id):favs.delete(id);ls.set('bwc_favs',[...favs]);
   if(likesOn())for(const a of [...baseAds,...extraAds.values()])if(a.id===id)a.lk=Math.max(0,(a.lk||0)+(on?1:-1));
-  render();if(adOpen===id&&$('#dlgAd').open){const b=$('#adBody [data-ff]');if(b){b.classList.toggle('liked',on);b.setAttribute('aria-pressed',on)}const l=$('#adBody .lks');const a=ads.find(x=>x.id===id);if(l&&a)l.innerHTML=likeLine(a)}}
+  popFav=on?id:'';render();popFav='';if(adOpen===id&&$('#dlgAd').open){const b=$('#adBody [data-ff]');if(b){b.classList.toggle('liked',on);b.setAttribute('aria-pressed',on)}const l=$('#adBody .lks');const a=ads.find(x=>x.id===id);if(l&&a)l.innerHTML=likeLine(a)}}
 async function toggleLike(id){const a=ads.find(x=>x.id===id);
   if(!likesOn()||!a||a.sample){setLiked(id,!favs.has(id));return}
   if(a.by===me){toast(t('ownLike'));return}
@@ -239,9 +242,9 @@ async function boot(){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
     if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
-    backend.watchInbox(L=>{inbox=L;badge();if($('#dlgChat').open)renderChat()});
+    backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
   }else{
     me=backend.uid();prof=await backend.getProfile();
@@ -276,14 +279,29 @@ function mergeAds(){const ids=new Set(baseAds.map(a=>a.id));ads=baseAds.concat([
 function fetchCat(){if(!live||!F.cat||!backend.fetchCat)return;const c=F.cat;
   backend.fetchCat(c).then(L=>{for(const a of L)extraAds.set(a.id,a);mergeAds();if(F.cat===c)render()}).catch(()=>{})}
 function showCat(scroll){
-  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,want=x.offsetLeft-(st.clientWidth-x.offsetWidth)/2;st.scrollTo({left:document.documentElement.dir==='rtl'?want-(st.scrollWidth-st.clientWidth):want,behavior:'smooth'})}});
+  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,r=x.getBoundingClientRect(),s=st.getBoundingClientRect();st.scrollBy({left:(r.left+r.width/2)-(s.left+s.width/2),behavior:inVT?'instant':'smooth'})}});
+  if(!F.cat){const st=$('#cats');st.scrollTo({left:0,behavior:inVT?'instant':'smooth'})}
   $('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');renderPanel();render();
-  for(const el of [$('#catPage'),$('#grid')]){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+  if(!inVT)for(const el of [$('#catPage'),$('#grid')]){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
   if(scroll){const hd=document.querySelector('header'),off=getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0;
     const el=off?$('#cats'):(F.cat?$('#catPage'):$('#cats'));const top=el.getBoundingClientRect().top+window.scrollY-off-(off?0:8);if(off?window.scrollY>top+4:Math.abs(window.scrollY-top)>4)window.scrollTo({top,behavior:'instant'})}
   fetchCat()}
 function setCat(c,push=true){F.cat=c;F.xf={};F.view='';F.seller='';F.sellerN='';writeRoute(push);showCat(true)}
-window.addEventListener('popstate',()=>{readRoute();F.view='';showCat(true)});
+// Connected switch: the tapped category tile grows into the page header (and shrinks back on the way out).
+function morph(next,update){
+  const prev=onCatPage()?F.cat:'';
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches||prev===next){update();return}
+  const tile=k=>k&&document.querySelector('.cat[data-c="'+k+'"]');
+  const name=(el,on)=>{if(!el)return;const s=el.querySelector('.cst'),a=s&&s.querySelector('svg');if(s)s.style.viewTransitionName=on?'cstage':'';if(a)a.style.viewTransitionName=on?'cart':''};
+  const hd=$('#chead');
+  if(next){hd.classList.add('vt-off');name(tile(next),true)}
+  inVT=true;
+  let vt;try{vt=document.startViewTransition(()=>{name(tile(next),false);hd.classList.remove('vt-off');update();if(!next)name(tile(prev),true)})}
+  catch(e){name(tile(next),false);hd.classList.remove('vt-off');inVT=false;update();return}
+  vt.finished.finally(()=>{inVT=false;name(tile(prev),false);name(tile(next),false)});
+}
+const goCat=(c,push=true)=>morph(c,()=>setCat(c,push));
+window.addEventListener('popstate',()=>{const r=routeCat();morph(r.c,()=>{readRoute();F.view='';showCat(true)})});
 // Drop choices that no longer fit (e.g. melhfa after choosing Men, rooms after choosing land).
 function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
   if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
@@ -294,7 +312,7 @@ $('#xpanel').addEventListener('input',e=>{const k=e.target.dataset.xf;if(k){setX
   const pm=e.target.dataset.price;if(pm){F[pm]=e.target.value;$(pm==='min'?'#pmin':'#pmax').value=e.target.value;render()}});
 $('#catPage').addEventListener('click',e=>{
   const c=e.target.closest('[data-xv]');if(c){const k=c.parentNode.dataset.xk;setXF(k,F.xf[k]===c.dataset.xv?'':c.dataset.xv);renderPanel();return}
-  if(e.target.closest('[data-allcats]')){setCat('');return}
+  if(e.target.closest('[data-allcats]')){goCat('');return}
   if(e.target.closest('[data-xreset]')){resetFilters();return}
   if(e.target.closest('[data-xshow]')){$('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}});
 $('#grid').addEventListener('click',e=>{if(e.target.closest('[data-xreset]')){e.stopPropagation();resetFilters();return}const p=e.target.closest('[data-postcat]');if(p){e.stopPropagation();openPost(null,p.dataset.postcat)}},true);
@@ -382,16 +400,16 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   if(pending){pending=false;openPost()}
   if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}
   afterSignIn()});
-$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
+$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
-  prof=null;if(live){me='anon';inbox=[];badge();clearLikes()}
+  prof=null;if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 $('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
-$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;setCat(F.cat===b.dataset.c?'':b.dataset.c)});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;goCat(F.cat===b.dataset.c?'':b.dataset.c)});
 $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
@@ -455,23 +473,34 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new 
     e.target.reset();photos=[];drawThumbs();editing=null;$('#dlgPost').close();applyLang();if(wasEd)extraAds.delete(wasEd.id);else setCat(a.c);toast(t(wasEd?'updated':'ok'))}
   catch(x){er.textContent=errT(x,'e_save')}finally{btn.disabled=false}});
 
-let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{});
+let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{}),known=null;
+// A message for me arrived while I'm not looking at that conversation: show who wrote, tap to open it.
+function newMsgAlert(x){const v=chatView;if($('#dlgChat').open&&v&&v!=='list'&&v.key===x.chat&&document.visibilityState==='visible')return;
+  const e=$('#toast');toast(t('newMsg')(String(x.fn||x.wn||'').trim()||'…',String(x.x).slice(0,60)));clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on','tap');e.onclick=null},6000);
+  e.classList.add('tap');e.onclick=()=>{e.classList.remove('on','tap');e.onclick=null;chatView={key:x.chat,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()};
+  try{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(60)}catch(_){}}
 function chatList(){const m=new Map();
   for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
-  return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&x.ts>(seen[c.key]||0));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
+  return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&(x.rc?!x.rd:x.ts>(seen[c.key]||0)));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
 function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
+// Read receipts on my messages: 1 tick sent, 2 ticks delivered, 2 coloured ticks seen.
+const TK1='<path d="M1.5 6.5l3.5 3.5 7-7.5"/>',TK2=TK1+'<path d="M8.5 9.5l.5.5 7-7.5"/>';
+const tick=x=>x.rc?'<span class="tk'+(x.rd?' rd':x.dl?' dl':'')+'" role="img" aria-label="'+esc(t(x.rd?'tkRd':x.dl?'tkDl':'tkSent'))+'" title="'+esc(t(x.rd?'tkRd':x.dl?'tkDl':'tkSent'))+'"><svg viewBox="0 0 17 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(x.rd||x.dl?TK2:TK1)+'</svg></span>':'';
 const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(LOCALE[lang]||'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(LOCALE[lang]||'fr-FR',{day:'numeric',month:'short'})};
-function renderChat(){const b=$('#chatBody');
-  if(chatView==='list'){$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
+let chatShown='';
+function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scrollHeight-b.scrollTop-b.clientHeight<40;
+  if(chatView==='list'){chatShown='';$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
-    const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?t('you')+': ':'')+esc(c.last.x)+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
+    const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(c.last.x)+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
   const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
   const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
   b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
     +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
-    +M.map(x=>'<div dir="auto" class="bub '+(x.f===me?'me':'th')+'">'+esc(x.x)+'<small>'+esc(tm(x.ts))+'</small></div>').join('');
+    +M.map(x=>'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');
   if(M.length){seen[v.key]=M[M.length-1].ts;ls.set('bwc_seen',seen);badge()}
-  b.scrollTop=b.scrollHeight}
+  if(v.key&&backend.markRead&&document.visibilityState==='visible'){const U=M.filter(x=>x.f!==me&&x.rc&&!x.rd);if(U.length){U.forEach(x=>{x.rd=x.dl=true});badge();backend.markRead(v.key)}}
+  // Stay where the person is reading when only the ticks changed; jump to the end for new messages.
+  const shown=v.key+':'+M.length;b.scrollTop=shown===chatShown&&!atEnd?keep:b.scrollHeight;chatShown=shown}
 function openInbox(){chatView='list';renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}
 function startChat(id){const a=ads.find(x=>x.id===id);if(!a)return;
   if(!prof){pendingChat=id;toast(t('needAcc'));openAcc();return}
@@ -480,6 +509,8 @@ function startChat(id){const a=ads.find(x=>x.id===id);if(!a)return;
   chatView={key:ex?ex.chat:null,w:a.by,wn:a.n,ad:a.id,adT:a.t};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal();setTimeout(()=>$('#chatIn').focus(),50)}
 $('#msgBtn').addEventListener('click',openInbox);$('#tabMsg').addEventListener('click',openInbox);
 $('#chatBack').addEventListener('click',()=>{chatView='list';renderChat()});
+// Coming back to the app with a conversation open counts as seeing its new messages.
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#dlgChat').open&&chatView&&chatView!=='list')renderChat()});
 $('#chatBody').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(c){const x=chatList().find(y=>y.key===c.dataset.k);if(x){chatView={key:x.key,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat()}return}
   const r=e.target.closest('[data-ad]');if(r&&ads.some(a=>a.id===r.dataset.ad)){$('#dlgChat').close();openAd(r.dataset.ad)}});
 $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=$('#chatIn');const x=inp.value.trim();const v=chatView;if(!x||!v||v==='list'||!backend.hasChat||!prof)return;

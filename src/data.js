@@ -1,5 +1,5 @@
 // Categories, cities, extra fields, translations and demo ads.
-import { T_EXTRA, T_CATS } from './i18n-extra.js';
+import { T_EXTRA, T_CATS, T_CHAT } from './i18n-extra.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
 home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -19,6 +19,7 @@ export const CATS=[
 {k:'electronics',ar:'إلكترونيات',fr:'Électronique',en:'Electronics',c:'#4a4f9c',i:'elec'},
 {k:'house',ar:'أثاث ومنزل',fr:'Maison & meubles',en:'Home & furniture',c:'#8c5a3c',i:'sofa'},
 {k:'fashion',ar:'ملابس وأزياء',fr:'Mode',en:'Fashion',c:'#b0306b',i:'wear'},
+{k:'beauty',ar:'عطور وتجميل',fr:'Parfums & beauté',en:'Perfume & beauty',c:'#b4527a',i:'wear'},
 {k:'animals',ar:'مواشي وحيوانات',fr:'Bétail & animaux',en:'Livestock & animals',c:'#c2861a',i:'camel'},
 {k:'jobs',ar:'وظائف',fr:'Emploi',en:'Jobs',c:'#2f6f73',i:'job'},
 {k:'services',ar:'خدمات',fr:'Services',en:'Services',c:'#6b4fa0',i:'tool'},
@@ -45,6 +46,7 @@ export const SAMPLES=[
 {t:'Moutons pour la Tabaski',c:'animals',x:{atype:'sheep',sex:'m',count:12},p:9000,city:'kaedi',n:'Amadou',ph:'47000000',d:'Plusieurs béliers disponibles, prix selon la taille.'},
 {t:'Climatiseur Gree 18 000 BTU',c:'house',x:{htype:'ac',cond:'used'},p:16000,city:'nkc',n:'Khadija',ph:'26000000',d:'Utilisé un été, fonctionne parfaitement.'},
 {t:'ملحفة نيلة أصلية',c:'fashion',x:{ftype:'melhfa',gender:'women',fbrand:'local',cond:'new'},p:2500,city:'nkc',n:'فاطمة',ph:'34000000',d:'ألوان متعددة، توصيل داخل نواكشوط.'},
+{t:'عطر عود أصلي 100 مل مع بخور',c:'beauty',x:{btype:'perfume',gender:'unisex',bbrand:'local',cond:'new'},p:3500,city:'nkc',n:'مريم',ph:'36000000',d:'عود طبيعي وبخور موريتاني، توصيل داخل نواكشوط.'},
 {t:'مطلوب سائق برخصة سياقة',c:'jobs',x:{jkind:'offer',sector:'driver',contract:'full'},p:null,city:'ndb',n:'شركة نقل',ph:'45000000',d:'خبرة سنتين على الأقل، دوام كامل.'},
 {t:"Cours d'anglais et de français à domicile",c:'services',x:{stype:'lessons'},p:3000,city:'nkc',n:'Aminetou',ph:'37000000',d:'Tous niveaux, 3 séances par semaine (prix par mois).'},
 {t:'PC portable HP EliteBook i5, 8 Go',c:'electronics',x:{etype:'laptop',ebrand:'hp',cond:'used'},p:14000,city:'kiffa',n:'Ely',ph:'43000000',d:'SSD 256 Go, Windows 11.'},
@@ -58,6 +60,7 @@ Object.assign(T.fr,{code:'Code de vérification (SMS)',sendCode:'Recevoir le cod
 
 Object.assign(T, T_EXTRA);
 for (const l in T_CATS) T[l] = Object.assign(T[l] || {}, T_CATS[l]);
+for (const l in T_CHAT) T[l] = Object.assign(T[l] || {}, T_CHAT[l]);
 
 // Likes and star ratings (French is also the fallback for Pulaar and Wolof).
 const arN=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?n+' '+few:n+' '+many;

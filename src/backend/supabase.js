@@ -28,6 +28,15 @@ export function createSupabaseBackend(url, key) {
   // Debounced reloads driven by realtime events
   const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms) } };
 
+  // Read receipts: only the person who received a message can mark it (see migration 007).
+  // One call at a time; a request that comes in meanwhile runs once more right after.
+  const serial = fn => { let busy = false, again = false;
+    const run = async () => { if (busy) { again = true; return } busy = true;
+      try { do { again = false; await fn() } while (again) } catch {} finally { busy = false } };
+    return run };
+  const markDelivered = serial(() => uid && sb.rpc('mark_delivered'));
+  const readers = new Map();
+
   const api = {
     mode: 'supabase',
     hasChat: true,
@@ -219,17 +228,37 @@ export function createSupabaseBackend(url, key) {
         const { data: convs } = await sb.from('conversations').select('*').order('created_at', { ascending: false }).limit(200);
         if (!convs?.length) { cb([]); return }
         const byId = new Map(convs.map(c => [c.id, c]));
-        const { data: msgs } = await sb.from('messages').select('*').in('conversation_id', [...byId.keys()]).order('created_at', { ascending: true }).limit(1000);
+        const { data: msgs } = await sb.from('messages').select('*').in('conversation_id', [...byId.keys()]).order('created_at', { ascending: false }).limit(1000);
         cb((msgs || []).map(m => {
           const c = byId.get(m.conversation_id); const iAmBuyer = c.buyer_id === uid;
           return { chat: c.id, ad: c.ad_id, adT: c.ad_title, w: iAmBuyer ? c.seller_id : c.buyer_id, wn: iAmBuyer ? c.seller_name : c.buyer_name,
-            x: m.body, ts: Date.parse(m.created_at), f: m.sender_id, fn: m.sender_name, id: String(m.id) };
+            x: m.body, ts: Date.parse(m.created_at), f: m.sender_id, fn: m.sender_name, id: String(m.id),
+            rc: 'read_at' in m, dl: !!m.delivered_at, rd: !!m.read_at };
         }));
+        // My app has now received the messages sent to me: tell the senders (2 ticks).
+        if ((msgs || []).some(m => m.sender_id !== uid && 'delivered_at' in m && !m.delivered_at)) markDelivered();
       };
       api.reloadInbox = load;
       load();
-      sb.channel('inbox').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, debounce(load, 200))
-        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, debounce(load, 200)).subscribe();
+      const reload = debounce(load, 200);
+      let joined = false;
+      sb.channel('inbox').on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, reload)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'messages' }, reload)
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'conversations' }, reload)
+        // After a lost connection the live link comes back, but what was sent meanwhile isn't replayed: fetch it.
+        .subscribe(st => { if (st === 'SUBSCRIBED') { if (joined) reload(); joined = true } });
+      // Phones pause the live link when the app is in the background or the screen is off.
+      document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reload() });
+      addEventListener('online', reload);
+      addEventListener('focus', reload);
+      setInterval(() => { if (document.visibilityState === 'visible') load() }, 30000);
+    },
+
+    // I saw the messages sent to me in this conversation (2 coloured ticks for the sender).
+    async markRead(convId) {
+      if (!uid || !convId) return;
+      if (!readers.has(convId)) readers.set(convId, serial(() => uid && sb.rpc('mark_read', { conv: convId })));
+      return readers.get(convId)();
     },
 
     // view: {key, ad, adT, w, wn}; key is a conversation id, or null for a new chat. Returns the conversation id.
