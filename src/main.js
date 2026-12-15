@@ -27,9 +27,17 @@ const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='
 const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
 const price=a=>a.p==null||a.p===''?t('talk'):Number(a.p).toLocaleString('fr-FR')+' '+t('cur');
 const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return t('now');if(m<60)return t('ago')(m,'m');const h=Math.round(m/60);if(h<24)return t('ago')(h,'h');return t('ago')(Math.round(h/24),'d')};
-const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},'33':{re:/^[1-9]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},'1':{re:/^[2-9]\d{9}$/,ex:'(555) 123-4567',f:p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')}};
+const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},
+'221':{re:/^[37]\d{8}$/,ex:'77 123 45 67',f:p=>p.replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/,'$1 $2 $3 $4')},
+'212':{re:/^[5-7]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},
+'213':{re:/^([5-7]\d{8}|[2-4]\d{7})$/,ex:'0551 23 45 67',f:p=>p.replace(/^(\d{3})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4')},
+'216':{re:/^[2-9]\d{7}$/,ex:'20 123 456',f:p=>p.replace(/^(\d{2})(\d{3})(\d{3})$/,'$1 $2 $3')},
+'33':{re:/^[1-9]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},
+'49':{re:/^[1-9]\d{6,10}$/,ex:'0151 23456789',f:p=>p.replace(/^(1[5-7]\d)(\d+)$/,'$1 $2')},
+'34':{re:/^[6-9]\d{8}$/,ex:'612 34 56 78',f:p=>p.replace(/^(\d{3})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4')},
+'1':{re:/^[2-9]\d{9}$/,ex:'(555) 123-4567',f:p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')}};
 const ccOf=a=>PH[a&&a.cc]?String(a.cc):'222';
-const normPh=(cc,v)=>{let d=String(v||'').replace(/\D/g,'');if(cc==='33'&&d.length===10&&d[0]==='0')d=d.slice(1);if(cc==='33'&&d.startsWith('33')&&d.length===11)d=d.slice(2);if(cc==='1'&&d.length===11&&d[0]==='1')d=d.slice(1);if(cc==='222'&&d.length===11&&d.startsWith('222'))d=d.slice(3);return d};
+const normPh=(cc,v)=>{let d=String(v||'').replace(/\D/g,'');const re=PH[cc]?PH[cc].re:/^\d+$/;if(re.test(d))return d;if(d.startsWith('00'+cc))d=d.slice(2+cc.length);else if(d.startsWith(cc)&&re.test(d.slice(cc.length)))d=d.slice(cc.length);if(!re.test(d)&&d[0]==='0'&&re.test(d.slice(1)))d=d.slice(1);return d};
 const okPh=(cc,d)=>PH[cc].re.test(d);
 const fmtPh=(cc,p)=>'+'+cc+' '+PH[cc].f(String(p));
 document.querySelectorAll('select.cc').forEach(s=>s.addEventListener('change',()=>{s.nextElementSibling.placeholder=PH[s.value].ex}));
