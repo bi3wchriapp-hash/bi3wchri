@@ -19,6 +19,7 @@ export function createSupabaseBackend(url, key) {
       x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone, by: r.user_id,
       ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
       img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active', lk: r.like_count || 0,
+      pu: r.promo_until ? Date.parse(r.promo_until) : 0,
     };
   };
 
@@ -177,6 +178,42 @@ export function createSupabaseBackend(url, key) {
       const { error } = await sb.from('reports').insert({ ad_id: rep.ad, reason: rep.r, note: rep.note || '' });
       if (error && error.code === '23505') { const e = new Error('duplicate'); e.dup = true; throw e }
       if (error) throw error;
+    },
+
+    // ── Paid promotion (migration 011): featured ads, business banners, prices, requests ──
+    // Everything the app needs at once. Fails (and the app hides promotion) until migration 011 is run.
+    async promo() {
+      const [b, o] = await Promise.all([
+        sb.from('promo_banners').select('id,slot,advertiser,title,body,image,link,button,ends_at').limit(100),
+        sb.from('promo_offers').select('key,kind,days,price,slot,sort,free_until').order('sort'),
+      ]);
+      if (b.error) throw b.error;
+      if (o.error) throw o.error;
+      const pic = f => f ? sb.storage.from('promo').getPublicUrl(f).data.publicUrl : '';
+      return {
+        banners: b.data.map(r => ({ id: r.id, slot: r.slot, adv: r.advertiser, t: r.title, b: r.body, img: pic(r.image), link: r.link || '', btn: r.button, end: Date.parse(r.ends_at) })),
+        offers: o.data.map(r => ({ k: r.key, kind: r.kind, days: r.days, price: r.price, slot: r.slot, free: r.free_until ? Date.parse(r.free_until) : 0 })),
+      };
+    },
+    // Featured ads that are older than the newest 500 still need to be shown first.
+    async fetchPromoted() {
+      const { data, error } = await sb.from('ads').select('*').gt('promo_until', new Date().toISOString()).limit(60);
+      if (error) throw error;
+      return data.map(toAd).filter(a => !a.hiddenByMod);
+    },
+    promoHit(id, kind) { sb.rpc('promo_hit', { banner: id, kind }).then(() => {}, () => {}) },
+    // r: {kind:'ad'|'banner', ad, offer, business, note}
+    async requestPromo(r) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = await sb.from('promo_requests').insert({ kind: r.kind, ad_id: r.kind === 'ad' ? r.ad : null, offer: r.offer || '', business: r.business || '', note: r.note || '' });
+      if (error) throw error;
+    },
+    // My requests that are still waiting (newest first).
+    async myPromoRequests() {
+      if (!uid) return [];
+      const { data, error } = await sb.from('promo_requests').select('id,kind,ad_id,offer,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data.map(r => ({ id: r.id, kind: r.kind, ad: r.ad_id, offer: r.offer, st: r.status, ts: Date.parse(r.created_at) }));
     },
 
     // ── Likes (a like is a favourite that the seller and others can count) ──
