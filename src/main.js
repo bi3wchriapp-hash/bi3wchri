@@ -2,6 +2,8 @@
 // otherwise from this browser only (preview mode with demo ads).
 import './style.css';
 import { ic, CATS, CITIES, sects, T, SAMPLES } from './data.js';
+import { art, stage } from './art.js';
+let inVT=false; // true while a category switch animation runs
 import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
@@ -47,7 +49,7 @@ const fmtPh=(cc,p)=>'+'+cc+' '+PH[cc].f(String(p));
 document.querySelectorAll('select.cc').forEach(s=>s.addEventListener('change',()=>{s.nextElementSibling.placeholder=PH[s.value].ex}));
 const okImg=v=>typeof v==='string'&&(v.startsWith('data:image/')||v.startsWith('https://')||v.startsWith('http://localhost')||v.startsWith('http://127.0.0.1'));
 const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
-const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':'<svg viewBox="0 0 24 24">'+ic[c.i]+'</svg>';return '<div class="ph" style="--cc:'+c.c+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
+const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':art(c.k);return '<div class="ph'+(I.length?'':' noimg')+'" style="--cc:'+c.c+';'+stage(c.k)+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
 const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
 const xLabel=(k,v)=>{const d=XF[k];if(!d||v==null||v==='')return '';if(d.txt)return String(v);if(d.o){const o=d.o.find(z=>z[0]===v);return o?(L3(o)):''}return d.f(v,lang)};
 const xFacts=a=>(TILE[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k]).replace(/\s*\(.*\)$/,'')).filter(Boolean);
@@ -82,7 +84,7 @@ function applyLang(){
   const accL=t(!prof&&live&&me==='anon'?'login':'acc');$('#tabAccT').textContent=accL;$('#accBtnT').textContent=prof?.n||accL;
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(nm(c))+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
-  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(nm(c))+'</button>').join('');
+  $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
   applyMode();render();
 }
 const chip=(on,val,label,n)=>'<button type="button" class="chip'+(on?' on':'')+'" data-xv="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+(n?'<small>'+n+'</small>':'')+'</button>';
@@ -95,11 +97,11 @@ function renderHead(base){
   const c=cat(F.cat),seg=SECOND[F.cat],mk=MAIN[F.cat],B=base.filter(a=>a.c===F.cat);
   const cnt=(k,v)=>B.filter(a=>(a.x||{})[k]===v&&xOk(a,k)).length;
   const n=xCount();$('#fcount').hidden=!n;$('#fcount').textContent=n;
-  h.innerHTML='<div class="cban" style="--cc:'+c.c+'"><svg class="cbig" viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg>'
-    +'<button type="button" class="cback" data-allcats>'+BACK+esc(t('allCats'))+'</button>'
-    +'<div class="ctl"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg></i><div><h2>'+esc(nm(c))+'</h2><p>'+esc(t('cs_'+c.k))+'</p></div></div>'
+  h.innerHTML='<div class="cban" style="--cc:'+c.c+';'+stage(c.k)+'">'
+    +'<div class="cstage"><button type="button" class="cback" data-allcats>'+BACK+'<span>'+esc(t('allCats'))+'</span></button>'+art(c.k,'art cart')+'</div>'
+    +'<div class="cinfo"><h2>'+esc(nm(c))+'</h2><p>'+esc(t('cs_'+c.k))+'</p>'
     +(seg?'<div class="seg" role="group" aria-label="'+esc(nm(XF[seg]))+'" data-xk="'+seg+'">'+chip(!F.xf[seg],'',t('anyx'))+optsFor(seg,F.xf).map(o=>chip(F.xf[seg]===o[0],o[0],L3(o))).join('')+'</div>':'')
-    +'</div>'
+    +'</div></div>'
     +(mk&&mk!==seg?'<div class="chips" role="group" aria-label="'+esc(nm(XF[mk]))+'" data-xk="'+mk+'">'+chip(!F.xf[mk],'',t('anyx'))+optsFor(mk,F.xf).map(o=>chip(F.xf[mk]===o[0],o[0],L3(o),cnt(mk,o[0]))).join('')+'</div>':'');
 }
 // The full filter panel for the open category.
@@ -118,7 +120,7 @@ const PLUS='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><
 function emptyHtml(){
   if(!onCatPage())return '<div class="empty"><b>'+t('none')+'</b>'+t('none2')+'</div>';
   const c=cat(F.cat),filtered=xCount()||F.q.trim()||F.city||F.min!==''||F.max!=='';
-  return '<div class="empty ecat" style="--cc:'+c.c+'"><i><svg viewBox="0 0 24 24" aria-hidden="true">'+ic[c.i]+'</svg></i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
+  return '<div class="empty ecat" style="--cc:'+c.c+';'+stage(c.k)+'"><i>'+art(c.k)+'</i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
 function render(){
   const q=F.q.trim().toLowerCase();
@@ -209,14 +211,29 @@ function mergeAds(){const ids=new Set(baseAds.map(a=>a.id));ads=baseAds.concat([
 function fetchCat(){if(!live||!F.cat||!backend.fetchCat)return;const c=F.cat;
   backend.fetchCat(c).then(L=>{for(const a of L)extraAds.set(a.id,a);mergeAds();if(F.cat===c)render()}).catch(()=>{})}
 function showCat(scroll){
-  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,want=x.offsetLeft-(st.clientWidth-x.offsetWidth)/2;st.scrollTo({left:document.documentElement.dir==='rtl'?want-(st.scrollWidth-st.clientWidth):want,behavior:'smooth'})}});
+  document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,r=x.getBoundingClientRect(),s=st.getBoundingClientRect();st.scrollBy({left:(r.left+r.width/2)-(s.left+s.width/2),behavior:inVT?'instant':'smooth'})}});
+  if(!F.cat){const st=$('#cats');st.scrollTo({left:0,behavior:inVT?'instant':'smooth'})}
   $('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');renderPanel();render();
-  for(const el of [$('#catPage'),$('#grid')]){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
+  if(!inVT)for(const el of [$('#catPage'),$('#grid')]){el.classList.remove('enter');void el.offsetWidth;el.classList.add('enter')}
   if(scroll){const hd=document.querySelector('header'),off=getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0;
     const el=off?$('#cats'):(F.cat?$('#catPage'):$('#cats'));const top=el.getBoundingClientRect().top+window.scrollY-off-(off?0:8);if(off?window.scrollY>top+4:Math.abs(window.scrollY-top)>4)window.scrollTo({top,behavior:'instant'})}
   fetchCat()}
 function setCat(c,push=true){F.cat=c;F.xf={};F.view='';F.seller='';F.sellerN='';writeRoute(push);showCat(true)}
-window.addEventListener('popstate',()=>{readRoute();F.view='';showCat(true)});
+// Connected switch: the tapped category tile grows into the page header (and shrinks back on the way out).
+function morph(next,update){
+  const prev=onCatPage()?F.cat:'';
+  if(!document.startViewTransition||matchMedia('(prefers-reduced-motion: reduce)').matches||prev===next){update();return}
+  const tile=k=>k&&document.querySelector('.cat[data-c="'+k+'"]');
+  const name=(el,on)=>{if(!el)return;const s=el.querySelector('.cst'),a=s&&s.querySelector('svg');if(s)s.style.viewTransitionName=on?'cstage':'';if(a)a.style.viewTransitionName=on?'cart':''};
+  const hd=$('#chead');
+  if(next){hd.classList.add('vt-off');name(tile(next),true)}
+  inVT=true;
+  let vt;try{vt=document.startViewTransition(()=>{name(tile(next),false);hd.classList.remove('vt-off');update();if(!next)name(tile(prev),true)})}
+  catch(e){name(tile(next),false);hd.classList.remove('vt-off');inVT=false;update();return}
+  vt.finished.finally(()=>{inVT=false;name(tile(prev),false);name(tile(next),false)});
+}
+const goCat=(c,push=true)=>morph(c,()=>setCat(c,push));
+window.addEventListener('popstate',()=>{const r=routeCat();morph(r.c,()=>{readRoute();F.view='';showCat(true)})});
 // Drop choices that no longer fit (e.g. melhfa after choosing Men, rooms after choosing land).
 function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
   if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
@@ -227,7 +244,7 @@ $('#xpanel').addEventListener('input',e=>{const k=e.target.dataset.xf;if(k){setX
   const pm=e.target.dataset.price;if(pm){F[pm]=e.target.value;$(pm==='min'?'#pmin':'#pmax').value=e.target.value;render()}});
 $('#catPage').addEventListener('click',e=>{
   const c=e.target.closest('[data-xv]');if(c){const k=c.parentNode.dataset.xk;setXF(k,F.xf[k]===c.dataset.xv?'':c.dataset.xv);renderPanel();return}
-  if(e.target.closest('[data-allcats]')){setCat('');return}
+  if(e.target.closest('[data-allcats]')){goCat('');return}
   if(e.target.closest('[data-xreset]')){resetFilters();return}
   if(e.target.closest('[data-xshow]')){$('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}});
 $('#grid').addEventListener('click',e=>{if(e.target.closest('[data-xreset]')){e.stopPropagation();resetFilters();return}const p=e.target.closest('[data-postcat]');if(p){e.stopPropagation();openPost(null,p.dataset.postcat)}},true);
@@ -321,7 +338,7 @@ $('#dlgAcc').addEventListener('close',()=>{if(!prof){pending=false;pendingChat=n
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
-$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;setCat(F.cat===b.dataset.c?'':b.dataset.c)});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;goCat(F.cat===b.dataset.c?'':b.dataset.c)});
 $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
