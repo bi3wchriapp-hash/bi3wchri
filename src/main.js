@@ -83,7 +83,7 @@ function rateHtml(u,sz=''){const r=rateInfo(u);const at=' data-rt="'+esc(u)+'" d
 const likesOn=()=>live&&!!backend.hasLikes;
 const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
 let toastT;const toast=m=>{const e=$('#toast');e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
-// ── paid promotion: featured ads ("À la une"), business banners, requests (migration 010) ──
+// ── paid promotion: featured ads ("À la une"), business banners, requests (migration 011) ──
 // Prices and banners come from the database; payment happens outside the app (Bankily, Masrvi, Sedad).
 let PROMO=null,myReqs=[],promoCtx=null,pendingPromo=null,bannerKey='',bannerPick={};const seenB=new Set(),PSEED=Math.random();
 const PROMO_MAIL='bi3wchriapp@gmail.com';

@@ -180,8 +180,8 @@ export function createSupabaseBackend(url, key) {
       if (error) throw error;
     },
 
-    // ── Paid promotion (migration 010): featured ads, business banners, prices, requests ──
-    // Everything the app needs at once. Fails (and the app hides promotion) until migration 010 is run.
+    // ── Paid promotion (migration 011): featured ads, business banners, prices, requests ──
+    // Everything the app needs at once. Fails (and the app hides promotion) until migration 011 is run.
     async promo() {
       const [b, o] = await Promise.all([
         sb.from('promo_banners').select('id,slot,advertiser,title,body,image,link,button,ends_at').limit(100),
