@@ -78,7 +78,7 @@ export function createSupabaseBackend(url, key) {
       if (files?.length) await sb.storage.from(BUCKET).remove(files.map(f => uid + '/' + f.name));
       const { error } = await sb.rpc('delete_me');
       if (error) throw error;
-      await sb.auth.signOut();
+      await sb.auth.signOut({ scope: 'local' }); // the user no longer exists on the server
       uid = null;
     },
 
