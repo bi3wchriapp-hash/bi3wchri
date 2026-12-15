@@ -19,6 +19,7 @@ let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
 const t=k=>T[lang][k]??T.fr[k];
+const errT=(x,k)=>t(x&&x.code==='P0001'?'e_limit':k);
 const L3=x=>(lang==='ar'?x[1]:lang==='en'&&x[3]?x[3]:x[2]);
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
@@ -94,17 +95,20 @@ function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
   const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
   const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
+  const VB=live&&!a.sample?' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>':'';
+  const masked=fmtPh(cc,ph).replace(/\d(?=(?:\D*\d){0,5}\D*$)/g,'•');
   const IC_CHAT='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const IC_WA='<svg width="25" height="25" viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-2z" fill="currentColor"/></svg>';
   const IC_TEL='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const chatAttr=' data-chat="'+esc(a.id)+'"';
-  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b><br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
+  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+'" data-ff="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
   +'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(cat(a.c)[lang])+'</span>'+xFacts(a).map(x=>'<span dir="auto">'+esc(x)+'</span>').join('')+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div><div class="desc">'+esc(a.d||'')+'</div>'
-  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b><br><small>'+esc(place(a))+'</small></span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
-  +(hasPh?'<div class="num">'+esc(fmtPh(cc,ph))+'</div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
+  +(own?'':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
+  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small></span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
+  +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
   +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
@@ -201,6 +205,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
   const ff=e.target.closest('[data-ff]');if(ff){const id=ff.dataset.ff;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);ff.classList.toggle('liked',favs.has(id));render();return}
+  const sn=e.target.closest('[data-num]');if(sn){sn.previousElementSibling.textContent=sn.dataset.num;sn.remove();return}
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
   const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
   const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
@@ -236,7 +241,7 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new 
   const btn=e.target.querySelector('.pri');btn.disabled=true;
   try{await backend.saveAd(a,[...photos],wasEd?wasEd.id:null);
     e.target.reset();photos=[];drawThumbs();editing=null;$('#dlgPost').close();if(!wasEd)Object.assign(F,{view:'',cat:'',x:''});applyLang();toast(t(wasEd?'updated':'ok'))}
-  catch(x){er.textContent=t('e_save')}finally{btn.disabled=false}});
+  catch(x){er.textContent=errT(x,'e_save')}finally{btn.disabled=false}});
 
 let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{});
 function chatList(){const m=new Map();
@@ -268,7 +273,7 @@ $('#chatBody').addEventListener('click',e=>{const c=e.target.closest('[data-k]')
 $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=$('#chatIn');const x=inp.value.trim();const v=chatView;if(!x||!v||v==='list'||!backend.hasChat||!prof)return;
   inp.value='';
   try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
-  catch(err){inp.value=x;toast(t('e_send'))}});
+  catch(err){inp.value=x;toast(errT(err,'e_send'))}});
 $('#accMine').addEventListener('click',()=>{$('#dlgAcc').close();setView('mine')});
 let repId=null;
 function openRep(id){const a=ads.find(x=>x.id===id);if(!a)return;if(live&&!prof){toast(t('needAcc'));openAcc();return}repId=id;const f=$('#rform');f.reset();$('#rerr').textContent='';$('#repAd').textContent=a.t;
@@ -278,6 +283,6 @@ $('#rform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   const btn=f.querySelector('.pri');btn.disabled=true;
   let msg='reported';
   try{try{await backend.report(rep)}catch(x){if(!x.dup)throw x;msg='reportDup'}
-    hid.add(repId);ls.set('bwc_hid',[...hid]);$('#dlgRep').close();render();toast(t(msg))}catch(x){$('#rerr').textContent=t('e_send')}finally{btn.disabled=false}});
+    hid.add(repId);ls.set('bwc_hid',[...hid]);$('#dlgRep').close();render();toast(t(msg))}catch(x){$('#rerr').textContent=errT(x,'e_send')}finally{btn.disabled=false}});
 
 boot();
