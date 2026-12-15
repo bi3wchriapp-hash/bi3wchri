@@ -73,6 +73,7 @@ $('#amode').addEventListener('change',e=>setMode(e.target.value));
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
+  if($('#dlgAcc').open)accLabels();
   $('#langBtn').value=$('#welLang').value=lang;
   $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
@@ -173,7 +174,7 @@ async function boot(){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
     if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';try{prof=u?await backend.getProfile():null}catch(e){prof=null}applyLang();backend.reloadInbox&&backend.reloadInbox()});
+    backend.onAuth(async u=>{me=u||'anon';if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox()});
     backend.watchInbox(L=>{inbox=L;badge();if($('#dlgChat').open)renderChat()});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
   }else{
@@ -239,22 +240,22 @@ const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
 $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
 $('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
-let codeStep=false,am='in';
+let codeStep=false,am='in',needPw=false,pendOld=null;
 function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#aform');
-  $('#accH').textContent=t(prof?'acc_t':anon?(am==='in'?'login':am==='up'?'upT':'resetT'):'signup');
-  $('#accSave').textContent=t(prof?'saveProf':anon?(am==='in'?'login':codeStep?'verify':'sendCode'):'signupBtn');
-  const n=$('#accNote');n.dataset.t=anon?(am==='in'?'inNote':am==='up'?'upNote':'resetNote'):'acc_note';n.textContent=t(n.dataset.t);
-  const l=$('#aPhL');l.dataset.t=signedIn?'f_phone':'phoneNum';l.textContent=t(l.dataset.t);$('#aSum').hidden=!prof;
-  document.querySelectorAll('#aform .upf').forEach(e=>e.hidden=anon&&am!=='up');
-  $('#pwRow').hidden=!live;const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):'pwChange';pl.textContent=t(pl.dataset.t);
-  f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';
+  $('#accH').textContent=t(prof?'acc_t':needPw?(am==='up'?'upT':'resetT'):anon?(am==='in'?'login':am==='up'?'upT':'resetT'):'signup');
+  $('#accSave').textContent=t(prof?'saveProf':needPw?'pwSaveBtn':anon?(am==='in'?'login':codeStep?'verify':'sendCode'):'signupBtn');
+  const n=$('#accNote');n.dataset.t=needPw?'pwStepNote':anon?(am==='in'?'inNote':am==='up'?'upNote':'resetNote'):'acc_note';n.textContent=t(n.dataset.t);
+  const l=$('#aPhL');l.dataset.t=live?'phoneNum':'f_phone';l.textContent=t(l.dataset.t);$('#aSum').hidden=!prof;
+  document.querySelectorAll('#aform .upf').forEach(e=>e.hidden=(anon&&am!=='up')||needPw);
+  $('#pwRow').hidden=!live||(anon&&am!=='in');const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):needPw?'pwNew':'pwChange';pl.textContent=t(pl.dataset.t);
+  f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';$('#accOut').hidden=!(live&&signedIn)||needPw;
   $('#pwEye').setAttribute('aria-label',t(f.pw.type==='password'?'pwShow':'pwHide'));
   $('#amLinks').hidden=!anon;$('#amForgot').hidden=am!=='in';$('#amSwitch').textContent=t(am==='in'?'toUp':'toIn');
 }
 function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
-  am='in';codeStep=false;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.pw.type='password';$('#pwEye').setAttribute('aria-pressed','false');
+  am='in';codeStep=false;needPw=false;pendOld=null;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.pw.type='password';$('#pwEye').setAttribute('aria-pressed','false');
   const signedIn=!live||me!=='anon';
   accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);
   f.ph.disabled=f.cc.disabled=live&&signedIn;
@@ -272,7 +273,7 @@ $('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
   const anon=live&&me==='anon';
-  if(!p.n&&!anon){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
+  if(!p.n&&!anon&&!needPw){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
   const btn=$('#accSave');btn.disabled=true;let pwChanged=false;
   try{
     if(anon){
@@ -287,18 +288,20 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
         if(old){welcome(old,'welcomeBack');return}
         verified();er.textContent=t('e_name');f.n.focus();return
       }
-      if(pw.length<6){er.textContent=t('e_pw');f.pw.focus();return}
       if(am==='up'&&!p.n){er.textContent=t('e_name');f.n.focus();return}
       if(!codeStep){try{await backend.sendCode(p.cc,p.ph)}catch(x){er.textContent=t(x&&x.status===429?'e_limit':'e_sms');return}
         codeStep=true;$('#codeRow').hidden=false;btn.textContent=t('verify');f.code.focus();toast(t('codeSent'));return}
       const code=String(f.code.value).replace(/\D/g,'');
       try{me=await backend.verifyCode(p.cc,p.ph,code)}catch(x){er.textContent=t('e_code');return}
-      let pwOk=true;try{await backend.setPassword(pw)}catch(x){pwOk=false}
-      let old=null;try{old=await backend.getProfile()}catch(x){}
-      if(old){welcome(old,pwOk?(am==='reset'?'pwSaved':'welcomeBack'):'e_pwSet');return}
-      const wasUp=am==='up';verified();
-      if(!pwOk){er.textContent=t('e_pwSet');return}
-      if(!wasUp||!p.n){er.textContent=t('e_name');f.n.focus();return}
+      pendOld=null;try{pendOld=await backend.getProfile()}catch(x){}
+      needPw=true;prof=null;verified();f.pw.focus();return
+    }else if(needPw){
+      const pw=f.pw.value;if(pw.length<6){er.textContent=t('e_pw');f.pw.focus();return}
+      try{await backend.setPassword(pw)}catch(x){er.textContent=t('e_pwSet');return}
+      needPw=false;f.pw.value='';
+      if(pendOld){const o=pendOld;pendOld=null;prof=o;if(o.lang&&o.lang!==lang){lang=o.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(am==='reset'?'pwSaved':'welcomeBack'));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}return}
+      if(!p.n){accLabels();er.textContent=t('e_name');f.n.focus();return}
+      accLabels();
     }else if(live&&f.pw.value){
       if(f.pw.value.length<6){er.textContent=t('e_pw');f.pw.focus();return}
       try{await backend.setPassword(f.pw.value)}catch(x){er.textContent=t('e_pwSet');return}
@@ -317,7 +320,7 @@ $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' 
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
   prof=null;if(live){me='anon';inbox=[];badge()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
-$('#dlgAcc').addEventListener('close',()=>{if(!prof){pending=false;pendingChat=null}});
+$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
