@@ -233,6 +233,23 @@ export function createSupabaseBackend(url, key) {
       if (error && error.code !== '23505') throw error; // 23505 = already liked
     },
 
+    // ── Blocking (their ads and chats are hidden; the database refuses messages both ways) ──
+    hasBlocks: true,
+    // People I blocked: [{id, n}]
+    async myBlocks() {
+      if (!uid) return [];
+      const { data, error } = await sb.from('blocks').select('blocked_id,blocked_name').eq('blocker_id', uid).order('created_at', { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data.map(r => ({ id: r.blocked_id, n: r.blocked_name }));
+    },
+    async setBlock(who, name, on) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = on
+        ? await sb.from('blocks').insert({ blocked_id: who, blocked_name: String(name || '').slice(0, 60) })
+        : await sb.from('blocks').delete().eq('blocker_id', uid).eq('blocked_id', who);
+      if (error && error.code !== '23505') throw error; // 23505 = already blocked
+    },
+
     // ── Star ratings ──
     // Public summary of one person: {avg, n}
     async ratingOf(who) {

@@ -45,6 +45,9 @@ export function createLocalBackend() {
     promoHit() {},
     async requestPromo(r) { const L = ls.get('bwc_preq', []); L.unshift({ id: Date.now(), kind: r.kind, ad: r.ad || null, offer: r.offer, st: 'new', ts: Date.now() }); ls.set('bwc_preq', L.slice(0, 50)) },
     async myPromoRequests() { return ls.get('bwc_preq', []) },
+    hasBlocks: true,
+    async myBlocks() { return ls.get('bwc_blocks', []) },
+    async setBlock(who, name, on) { const L = ls.get('bwc_blocks', []).filter(b => b.id !== who); if (on) L.unshift({ id: who, n: String(name || '').slice(0, 60) }); ls.set('bwc_blocks', L) },
     watchInbox() {},
     async sendMessage() { throw new Error('chat not available in preview') },
   };

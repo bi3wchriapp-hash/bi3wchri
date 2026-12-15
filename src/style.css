@@ -667,3 +667,17 @@ footer{background:transparent}
 :root[data-mode=light] .ofag{--ok:#15803d}
 .ofag .ofp .pm{font-size:16px}.ofag .ofp .po{font-size:12px}
 .ofad{width:100%;margin:10px 0 4px;background:color-mix(in srgb,var(--g2) 12%,transparent);color:var(--g2);border:1.5px solid var(--g2);font-weight:800;font-size:16px}
+/* terms + privacy links side by side */
+.plinks{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 18px;margin:6px 0 0}
+.plinks .plink{display:inline;margin:0}
+/* blocking */
+.modr{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 18px}
+.modr .danger{width:auto}
+.blkb{border:1px solid var(--line);background:transparent;color:var(--ink);font-family:var(--sans);font-size:13px;font-weight:500;padding:5px 12px;border-radius:999px;cursor:pointer;min-height:32px;line-height:1.2}
+.blkn{color:var(--mut);font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:8px 0}
+.cnote .lnk.blk{font:inherit;padding:0;margin-inline-start:4px;color:var(--red);background:none;border:0;cursor:pointer;text-decoration:underline}
+.blkbox{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.blkbox[hidden]{display:none}
+.blkr{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.blkr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#title .blkb{display:inline-block;margin-top:6px;vertical-align:middle}

@@ -19,7 +19,7 @@ if (import.meta.env.PROD) registerSW({ immediate: true });
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lang=ls.get('bwc_lang','ar');if(!T[lang])lang='ar';let ads=[],me='anon',loaded=false;
+let lang=ls.get('bwc_lang','ar');if(!T[lang])lang='ar';let ads=[],me='anon',loaded=false;let blocks=new Map(),blocksFor=null;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
@@ -237,7 +237,7 @@ function emptyHtml(){
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
 function render(){
   const q=F.q.trim().toLowerCase();
-  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
+  const base=ads.filter(a=>!hid.has(a.id)&&!blocks.has(a.by)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
   let L=base.filter(a=>(!F.cat||a.c===F.cat)&&xOk(a));
   renderHead(base);
   const pv=a=>a.p==null?Infinity:+a.p;
@@ -248,7 +248,7 @@ function render(){
   renderPromo();
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
-  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
+  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'')+(F.view==='seller'&&F.seller&&F.seller!==me&&!String(F.seller).startsWith('demo-')?blkBtn(F.seller,F.sellerN):'');
   const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
@@ -257,7 +257,7 @@ function render(){
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
-  const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
+  const msg=encodeURIComponent(t('waMsg')+a.t);const blkd=blocks.has(a.by),ph=blkd?'':String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
   const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
   const VB=live&&!a.sample?' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>':'';
   const masked=fmtPh(cc,ph).replace(/\d(?=(?:\D*\d){0,5}\D*$)/g,'•');
@@ -267,18 +267,18 @@ function openAd(id){
   const chatAttr=' data-chat="'+esc(a.id)+'"';
   $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b>'+VB+(live&&!a.sample?rateHtml(a.by,'c'):'')+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
-  +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
+  +(own||blkd?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!blkd&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
   +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
-  +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
-  +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
+  +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':blkd?'':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
+  +(blkd?'<p class="blkn">'+esc(t('blkYou')(a.n))+' '+blkBtn(a.by,a.n)+'</p>':'')+'<div class="btns">'+(own||blkd?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
-  +(own||a.sample?'':'<button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>');
+  +(own||a.sample?'':'<div class="modr"><button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>'+(blkd?'':blkBtn(a.by,a.n,'danger'))+'</div>');
   adOpen=a.id;if(!$('#dlgAd').open)$('#dlgAd').showModal();
   fillRate();
 }
@@ -322,10 +322,27 @@ async function fetchLikes(u){
   if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();if(up&&backend.reloadAds)backend.reloadAds()}
 function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
 // After signing in: finish what the person wanted to do.
-async function afterSignIn(){loadReqs();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
+async function afterSignIn(){loadReqs();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await Promise.all([loadLikes(),loadBlocks()]);
   if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
   if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
+// ── Blocking: hide a person's ads and chats; the database refuses messages both ways (migration 010) ──
+const blkBtn=(id,n,cls)=>'<button type="button" class="'+(cls||'blkb')+' blk" data-blk="'+esc(id)+'" data-bn="'+esc(n||'')+'">'+esc(blocks.has(id)?t('unblk'):t('blk'))+'</button>';
+async function loadBlocks(){if(!backend.myBlocks||me==='anon'||blocksFor===me)return;const u=me;blocksFor=u;
+  let L;try{L=await backend.myBlocks()}catch(x){blocksFor=null;return}
+  if(me!==u)return;blocks=new Map(L.map(b=>[b.id,b.n]));refreshBlocks()}
+function clearBlocks(){blocksFor=null;if(!blocks.size)return;blocks=new Map();refreshBlocks()}
+function refreshBlocks(){render();badge();if($('#dlgChat').open)renderChat();if($('#dlgAcc').open)drawBlocks();
+  if($('#dlgAd').open&&adOpen){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
+function drawBlocks(){const b=$('#blkBox');const L=[...blocks];b.hidden=!prof||!L.length;
+  b.innerHTML=L.length?'<b>'+esc(t('blkT'))+'</b>'+L.map(([id,n])=>'<div class="blkr"><span>'+esc(n||'?')+'</span>'+blkBtn(id,n)+'</div>').join(''):''}
+async function toggleBlock(id,n){if(!id||id===me||!backend.setBlock)return;
+  if(!prof){toast(t('needAcc'));openAcc();return}
+  const on=!blocks.has(id);if(on&&!confirm(t('blkQ')(n||'')))return;
+  try{await backend.setBlock(id,n,on)}catch(x){toast(t('e_blk'));return}
+  if(on)blocks.set(id,n||'');else blocks.delete(id);
+  refreshBlocks();toast(t(on?'blkDone':'unblkDone')(n||''))}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-blk]');if(!b)return;e.preventDefault();e.stopPropagation();toggleBlock(b.dataset.blk,b.dataset.bn)},true);
 function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
 
 async function boot(){
@@ -337,12 +354,12 @@ async function boot(){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
     if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u){loadLikes();loadBlocks()}else{if(likesFor)clearLikes();clearBlocks()}});
     loadLikes();
     backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
   }else{
-    me=backend.uid();prof=await backend.getProfile();
+    me=backend.uid();prof=await backend.getProfile();loadBlocks();
     backend.watchAds(L=>setAds([...L,...SAMPLES]));
   }
   loadPromo();if(live)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
@@ -438,7 +455,7 @@ function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
   am='in';codeStep=false;needPw=false;pendOld=null;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.pw.type='password';$('#pwEye').setAttribute('aria-pressed','false');
   const signedIn=!live||me!=='anon';
-  accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);
+  accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);drawBlocks();
   f.ph.disabled=f.cc.disabled=live&&signedIn;
   f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
@@ -497,10 +514,10 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   if(pending){pending=false;openPost()}
   if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}
   afterSignIn()});
-$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
+$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];known=null;clearBlocks();badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
-  prof=null;if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
+  prof=null;if(live){me='anon';inbox=[];known=null;clearBlocks();badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 $('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
@@ -577,13 +594,13 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new 
 
 let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{}),known=null;
 // A message for me arrived while I'm not looking at that conversation: show who wrote, tap to open it.
-function newMsgAlert(x){const v=chatView;if($('#dlgChat').open&&v&&v!=='list'&&v.key===x.chat&&document.visibilityState==='visible')return;
+function newMsgAlert(x){if(blocks.has(x.w))return;const v=chatView;if($('#dlgChat').open&&v&&v!=='list'&&v.key===x.chat&&document.visibilityState==='visible')return;
   const e=$('#toast');toast(t('newMsg')(String(x.fn||x.wn||'').trim()||'…',String(msgText(x)).slice(0,60)));clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on','tap');e.onclick=null},6000);
   e.classList.add('tap');e.onclick=()=>{e.classList.remove('on','tap');e.onclick=null;chatView={key:x.chat,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()};
   try{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(60)}catch(_){}}
 function chatList(){const m=new Map();
   for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
-  return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&(x.rc?!x.rd:x.ts>(seen[c.key]||0)));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
+  return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&(x.rc?!x.rd:x.ts>(seen[c.key]||0)));return c}).filter(c=>!blocks.has(c.w)).sort((a,b)=>b.last.ts-a.last.ts)}
 function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
 // Read receipts on my messages: 1 tick sent, 2 ticks delivered, 2 coloured ticks seen.
 const TK1='<path d="M1.5 6.5l3.5 3.5 7-7.5"/>',TK2=TK1+'<path d="M8.5 9.5l.5.5 7-7.5"/>';
@@ -594,12 +611,12 @@ function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scro
   if(chatView==='list'){chatShown='';closeOf();$('#ofOpen').hidden=true;$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
     const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(msgText(c.last))+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
-  const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
+  const v=chatView,demo=String(v.w).startsWith('demo-'),cb=blocks.has(v.w);$('#chatBack').hidden=false;$('#chatForm').hidden=cb;$('#chatH').textContent=v.wn||'';
   const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
-  if(ofMode&&ofMode.v!==v)closeOf();const ofs=ofState(M),oo=$('#ofOpen');oo.hidden=!(ofOn()&&v.ad&&!String(v.w).startsWith('demo-'));oo.setAttribute('aria-label',t('ofBtn'));oo.title=t('ofBtn');
+  if(ofMode&&(ofMode.v!==v||cb))closeOf();const ofs=ofState(M),oo=$('#ofOpen');oo.hidden=cb||!(ofOn()&&v.ad&&!String(v.w).startsWith('demo-'));oo.setAttribute('aria-label',t('ofBtn'));oo.title=t('ofBtn');
   b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
     +(ofs.deal?'<div class="ofag"><span>🤝 '+esc(t('ofAgreed'))+'</span><span class="ofp">'+priceHTML({p:ofs.deal.p})+'</span></div>':'')
-    +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
+    +(cb?'<p class="cnote blkn">'+esc(t('blkYou')(v.wn||''))+' '+blkBtn(v.w,v.wn)+'</p>':'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+(demo||!v.w?'':' '+blkBtn(v.w,v.wn,'lnk'))+'</p>')+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
     +M.map(x=>x.oa&&x.of?ofMsg(x,a):'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');
   if(M.length){seen[v.key]=M[M.length-1].ts;ls.set('bwc_seen',seen);badge()}
   if(v.key&&backend.markRead&&document.visibilityState==='visible'){const U=M.filter(x=>x.f!==me&&x.rc&&!x.rd);if(U.length){U.forEach(x=>{x.rd=x.dl=true});badge();backend.markRead(v.key)}}
@@ -610,6 +627,7 @@ function startChat(id,of){const a=ads.find(x=>x.id===id);if(!a)return;
   if(!prof){pendingChat=id;pendOfr=!!of;toast(t('needAcc'));openAcc();return}
   if(pendOfr){of=true;pendOfr=false}
   if(!backend.hasChat){toast(t('chatOff'));return}
+  if(blocks.has(a.by)){toast(t('blkYou')(a.n));return}
   const ex=inbox.find(m=>m.ad===a.id&&m.w===a.by);
   chatView={key:ex?ex.chat:null,w:a.by,wn:a.n,ad:a.id,adT:a.t};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal();
   if(of&&a.by!==me)openOf({});else setTimeout(()=>$('#chatIn').focus(),50)}
@@ -626,7 +644,7 @@ $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=
   const b=$('#chatBody'),tmp=document.createElement('div');tmp.className='bub me sending';tmp.dir='auto';tmp.textContent=x;
   const sm=document.createElement('small');sm.className='st';sm.textContent=tm(Date.now());tmp.append(sm);b.append(tmp);b.scrollTop=b.scrollHeight;
   try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
-  catch(err){tmp.remove();inp.value=x;toast(errT(err,'e_send'))}});
+  catch(err){tmp.remove();inp.value=x;toast(err&&err.code==='42501'?t('e_cantMsg'):errT(err,'e_send'))}});
 // ── Price offers in chat (migration 013): propose a price, accept, refuse, other price, refuse for good ──
 // The database decides who may do what; this only draws the cards and buttons.
 let ofAsk=null,ofBusy=0,ofMode=null,pendOfr=false;

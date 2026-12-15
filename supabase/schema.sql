@@ -202,3 +202,5 @@ begin
 end $$;
 revoke all on function public.delete_me() from public, anon;
 grant execute on function public.delete_me() to authenticated;
+
+-- See migrations/010_blocks.sql for blocking users (table public.blocks, function blocked_with, stricter chat policies).
