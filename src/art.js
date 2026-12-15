@@ -79,6 +79,18 @@ gear: p => `
  <circle cx="120" cy="80" r="38" fill="${p.a}"/>
  <circle cx="120" cy="80" r="12" fill="${p.d}"/>
  ${[0,72,144,216,288].map(r=>`<rect x="116" y="46" width="8" height="18" rx="4" fill="${p.l}" transform="rotate(${r} 120 80)"/>`).join('')}`,
+perfume: p => `
+ <ellipse cx="122" cy="146" rx="92" ry="6" fill="${p.sh}"/>
+ <rect x="110" y="40" width="28" height="18" rx="3" fill="${p.d}"/>
+ <rect x="102" y="12" width="44" height="32" rx="8" fill="${p.c}"/>
+ <rect x="110" y="18" width="8" height="20" rx="4" fill="#fff" opacity=".35"/>
+ <rect x="70" y="56" width="108" height="88" rx="22" fill="${p.a}"/>
+ <path d="M70 96 H178 V122 Q178 144 156 144 H92 Q70 144 70 122Z" fill="${p.b}"/>
+ <rect x="84" y="66" width="12" height="56" rx="6" fill="${p.l}" opacity=".55"/>
+ <rect x="104" y="80" width="40" height="22" rx="4" fill="${p.l}" opacity=".85"/>
+ <rect x="186" y="112" width="40" height="30" rx="8" fill="${p.l}"/>
+ <rect x="182" y="102" width="48" height="14" rx="6" fill="${p.c}"/>
+ <path d="M36 142 V112 Q36 106 42 106 H50 Q56 106 56 112 V142Z" fill="${p.d}"/><path d="M40 106 V88 L52 80 V106Z" fill="${p.c}"/>`,
 box: p => `
  <ellipse cx="120" cy="148" rx="80" ry="6" fill="${p.sh}"/>
  <path d="M120 20 L196 52 L120 84 L44 52Z" fill="${p.l}"/>
@@ -95,13 +107,14 @@ export const PAL = {
   electronics:{st:'#D5EAE5',sd:'#1F3532',a:'#2E4A4A',b:'#9BCFC4',d:'#101A1A',l:'#F4E2B0',g:'#fff'},
   house:{st:'#EDDACB',sd:'#3B2A20',a:'#C4865F',b:'#A46946',d:'#3E2416',l:'#F6E7D3',g:'#fff'},
   fashion:{st:'#E6DCF0',sd:'#2F2642',a:'#8C68B8',b:'#E3B65A',d:'#2E1D45',l:'#fff',g:'#fff'},
+  beauty:{st:'#F5E1DA',sd:'#3D2A29',a:'#F3C9B9',b:'#E39F87',c:'#D6A03F',d:'#3B2420',l:'#fff',g:'#fff'},
   animals:{st:'#EFE3C2',sd:'#3A3120',a:'#C08A4A',b:'#9A672F',d:'#3C2410',l:'#C8463C',g:'#fff'},
   jobs:{st:'#D7E7DD',sd:'#20332A',a:'#4A7360',b:'#2F5141',d:'#13241A',l:'#E9C77E',g:'#fff'},
   services:{st:'#DCE5F5',sd:'#232E45',a:'#5E80C4',b:'#2D3B5E',d:'#16203A',l:'#EBEBEB',g:'#fff'},
   parts:{st:'#E2E3E5',sd:'#2B2C30',a:'#5A5F67',b:'#C9A24A',d:'#16181B',l:'#C9A24A',g:'#fff'},
   other:{st:'#EBE2D2',sd:'#36302A',a:'#CBA878',b:'#AE8A58',d:'#3E2E17',l:'#F6E7CB',g:'#fff'}
 };
-const KIND = {cars:'car',realestate:'home',phones:'phone',electronics:'elec',house:'sofa',fashion:'wear',animals:'camel',jobs:'job',services:'tool',parts:'gear',other:'box'};
+const KIND = {cars:'car',realestate:'home',phones:'phone',electronics:'elec',house:'sofa',fashion:'wear',beauty:'perfume',animals:'camel',jobs:'job',services:'tool',parts:'gear',other:'box'};
 // The drawing for a category, as SVG markup.
 export const art = (c, cls = 'art') => {const p = PAL[c] || PAL.other;
   return '<svg class="' + cls + '" viewBox="0 0 240 160" aria-hidden="true" focusable="false">' + ART[KIND[c] || 'box'](Object.assign({sh:'rgba(0,0,0,.13)'}, p)) + '</svg>'};

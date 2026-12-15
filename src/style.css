@@ -393,7 +393,7 @@ footer{background:transparent}
 @media(max-width:760px){.tabs .plus span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}
 .bar h1 span{font-family:var(--sans);font-size:14px;font-weight:500}
 @media(min-width:761px){
-  .cats{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:10px;overflow:visible}
+  .cats{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px;overflow:visible}
   .cat{width:auto}
   .cst{width:100%;height:auto;aspect-ratio:1/0.96}
   .cst svg.art{width:82%}
