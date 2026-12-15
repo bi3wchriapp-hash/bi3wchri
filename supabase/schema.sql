@@ -6,7 +6,7 @@
 create table if not exists public.profiles (
   id          uuid primary key references auth.users(id) on delete cascade,
   name        text not null check (char_length(name) between 1 and 40),
-  cc          text not null default '222' check (cc in ('222','33','1')),
+  cc          text not null default '222' check (cc in ('222','221','212','213','216','33','49','34','1')),
   phone       text not null default '' check (phone ~ '^[0-9]{0,12}$'),
   city        text not null default 'nkc',
   sec         text not null default '',
