@@ -505,6 +505,107 @@ footer{background:transparent}
 .unrate{justify-self:start;border:0;background:none;color:var(--red);font-weight:700;min-height:40px;padding:0;text-decoration:underline}
 #arate .rt{margin-top:2px}
 
+/* ───────── Paid promotion: featured ads, business banners, "Advertise" dialog ───────── */
+:root{--promo:#f2c14e;--promo-ink:#231a00}
+:root[data-mode=light]{--promo:#e8ad1c}
+.si{width:14px;height:14px;flex:none}
+.ck{width:18px;height:18px;flex:none;color:var(--g2)}
+.ad.promo .ph,:root[data-mode=light] .ad.promo .ph{box-shadow:0 0 0 2px var(--promo)}
+@media(hover:hover){.ad.promo:hover .ph{box-shadow:0 0 0 2px var(--promo),0 14px 34px rgba(0,0,0,.12)}}
+.tag.ptag{display:inline-flex;align-items:center;gap:4px;background:var(--promo);color:var(--promo-ink);font-weight:700;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 1px 6px rgba(0,0,0,.25)}
+.tag.ptag .si{width:12px;height:12px}
+.facts .fpro{display:inline-flex;align-items:center;gap:5px;background:var(--promo);color:var(--promo-ink);font-weight:700}
+/* banner place: under the category header, above the list */
+.pslot{margin:6px 0 4px}
+.pban{position:relative;display:flex;align-items:center;gap:16px;width:100%;border-radius:22px;overflow:hidden;text-decoration:none;color:var(--ink);text-align:start;font:inherit}
+.pban.pimg{display:block;aspect-ratio:4/1;max-width:900px;margin-inline:auto;background:var(--field)}
+.pban.pimg img{display:block;width:100%;height:100%;object-fit:cover}
+.pban.pimg .plab{position:absolute;top:10px;inset-inline-start:10px;background:color-mix(in srgb,var(--card) 85%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.pban.ptxt{padding:16px 20px;background:color-mix(in srgb,var(--promo) 14%,var(--card));border:1px solid color-mix(in srgb,var(--promo) 40%,transparent)}
+.pban.house{padding:14px 20px;background:transparent;border:1.5px dashed color-mix(in srgb,var(--mut) 55%,transparent);cursor:pointer}
+.pban.house:hover{border-color:var(--promo)}
+.ptxtw{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.ptop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ptop small{color:var(--mut);font-size:13px;font-weight:600}
+.plab{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.pban b{font:400 clamp(22px,2.4vw,28px)/1.15 var(--serif)}
+:lang(ar) .pban b{font-weight:700;font-size:clamp(18px,2vw,22px);line-height:1.45}
+.pban .pbody{color:var(--mut);font-size:14px;line-height:1.4}
+.pbtn{flex:none;min-height:44px;padding:0 18px;border-radius:99px;background:var(--grad2);color:var(--on);font-weight:700;display:inline-flex;align-items:center;font-size:15px}
+.pban.house .pbtn{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.pban.house:hover .pbtn{border-color:var(--promo)}
+@media(max-width:600px){
+  .pban{border-radius:18px;gap:12px}
+  .pban.ptxt,.pban.house{padding:12px 14px}
+  .pban.house{flex-wrap:wrap}
+  .pban .pbody{font-size:13px}
+  .pbtn{min-height:40px;padding:0 14px;font-size:14px}
+  .pban.house .pbtn{width:100%;justify-content:center}
+}
+/* on my own ad */
+.pbox{display:grid;gap:8px;margin-top:16px}
+.pbox:empty{display:none}
+.pon,.pwait{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
+.pon .si{width:18px;height:18px;color:var(--promo)}
+.pwait{color:var(--mut);font-weight:600}
+.btn.promo{background:var(--promo);color:var(--promo-ink);width:100%}
+.btn.promo .si{width:18px;height:18px}
+/* "Feature this ad" / "Advertise" dialog */
+.pdlg{display:grid;gap:14px}
+.pad{display:flex;align-items:center;gap:12px}
+.pad .ph{width:72px;height:72px;flex:none;border-radius:14px;overflow:hidden;display:grid;place-items:center}
+.pad .ph img{width:100%;height:100%;object-fit:cover}.pad .ph svg{width:60px;height:60px}
+.pad>span{display:flex;flex-direction:column;min-width:0}
+.pad b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pad small{color:var(--mut)}
+.pperks{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.pperks li{display:flex;align-items:center;gap:10px;font-size:15px}
+.poffers{border:0;margin:0;padding:0;display:grid;gap:8px}
+.poffers legend{font-weight:700;padding:0;margin-bottom:6px}
+.f .poff{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--field);cursor:pointer;font-weight:500}
+.f .poff:has(input:checked){border-color:var(--promo);background:color-mix(in srgb,var(--promo) 12%,var(--field))}
+.f .poff input{min-height:0;width:20px;height:20px;padding:0;margin:0;flex:none;accent-color:var(--promo)}
+.poff .pon1{flex:1;font-weight:600}
+.poff .pprice{font-weight:800;white-space:nowrap}
+.pnote{margin:0;font-size:14px;color:var(--mut);line-height:1.5}
+.pnote bdi{color:var(--ink);font-weight:700}
+.pmail{margin:0;text-align:center;font-size:14px;color:var(--mut)}
+.pmail a{color:var(--ink);font-weight:700}
+.flink{background:none;border:0;padding:0;min-height:44px;color:var(--ink);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+
+
+/* prices: new ouguiya (MRU) and old ouguiya (UM) side by side */
+.pr .pm,.pr .po{display:block;unicode-bidi:isolate;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr .po{font-size:12.5px;font-weight:400;color:var(--mut);margin-top:1px}
+.pr bdi{font-variant-numeric:tabular-nums}
+.prow{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+.prow .pr{margin:0;min-width:0}
+.big .prow .pr .po{font-size:15px;margin-top:2px}
+.pus{display:inline-flex;flex:none;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.pus button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:32px;transition:background .18s,color .18s}
+.pus button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pus button:focus-visible{outline:2px solid var(--g2);outline-offset:1px}
+.pbox{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}
+.puq{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-weight:600;font-size:15px}
+.seg2{display:inline-flex;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.f .seg2 label{position:relative;display:block;gap:0}
+.f .seg2 input{position:absolute;inset:0;opacity:0;margin:0;min-height:0;width:100%;height:100%;cursor:pointer}
+.seg2 span{display:block;padding:7px 14px;border-radius:999px;font-size:14px;font-weight:500;color:var(--mut);white-space:nowrap;transition:background .18s,color .18s}
+.seg2 input:checked+span{background:var(--ink);color:var(--bg)}
+.seg2 input:focus-visible+span{outline:2px solid var(--g2);outline-offset:1px}
+.pprev{margin:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;font-size:14px;color:var(--mut);unicode-bidi:isolate}
+.pprev span{unicode-bidi:isolate}
+.pprev.on{color:var(--ink)}
+.pprev .me{font-weight:700}
+.pprev i{font-style:normal;color:var(--mut)}
+.phint{font-weight:400;font-size:12px;color:var(--mut)}
+.ad .pr{min-width:0;max-width:100%}
+.ad .pr .pm,.ad .pr .po{white-space:normal;overflow:visible}
+.pr bdi{white-space:nowrap}
+.pr .pm .u{font-size:.74em;font-weight:500;unicode-bidi:isolate}
+.poff .pprice:has(s){display:flex;flex-direction:column;align-items:flex-end;line-height:1.25}
+.poff .pprice s{font-weight:500;font-size:13px;color:var(--mut)}
+.poff .pprice b{color:var(--g2);font-weight:800;font-size:14px}
+.poff .pon1{flex:1 1 45%}.poff .pprice{flex:0 1 auto;text-align:end}
 /* A chat message that is still being sent */
 .bub.sending{opacity:.6}
 /* Keep room for the ads while they load, so the footer does not jump */

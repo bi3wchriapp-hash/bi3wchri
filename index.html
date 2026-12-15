@@ -40,6 +40,7 @@
 
 <section class="wrap" id="catPage">
   <div class="chead" id="chead" hidden></div>
+  <aside class="pslot" id="promo" hidden></aside>
   <div class="bar">
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
@@ -54,7 +55,7 @@
 
 <main class="wrap grid" id="grid" aria-live="polite"></main>
 
-<footer><div class="wrap"><div><b>SoukMR · بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div></div></footer>
+<footer><div class="wrap"><div><b>SoukMR · بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div><button type="button" class="flink" id="footAdv" data-t="advBiz" hidden></button></div></footer>
 
 <dialog id="dlgAd"><div class="dh"><h2 data-t="detail"></h2><button class="x" data-close aria-label="close">×</button></div><div class="db big" id="adBody"></div></dialog>
 <dialog id="dlgPost"><div class="dh"><h2 id="postH"></h2><button class="x" data-close aria-label="close">×</button></div>
@@ -66,9 +67,18 @@
   </div>
   <label><span data-t="f_sector"></span><select name="sec" id="fsect"></select></label>
   <div class="two" id="xf"></div>
-  <div class="two">
-    <label><span data-t="f_price"></span><input name="p" type="number" inputmode="numeric" min="0"></label>
-    <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+  <div class="pbox">
+    <div class="puq"><span id="puQ" data-t="puQ"></span>
+      <div class="seg2" role="radiogroup" aria-labelledby="puQ">
+        <label><input type="radio" name="pu" value="new" checked><span data-t="puNew"></span></label>
+        <label><input type="radio" name="pu" value="old"><span data-t="puOld"></span></label>
+      </div>
+    </div>
+    <div class="two">
+      <label><span id="pLab" data-t="f_pNew"></span><input name="p" id="fprice" type="number" inputmode="numeric" min="0" step="any"></label>
+      <label class="chk"><input type="checkbox" name="neg"><span data-t="f_neg"></span></label>
+    </div>
+    <p class="pprev" id="pprev" aria-live="polite"></p>
   </div>
   <label><span data-t="f_desc"></span><textarea name="d" maxlength="1500"></textarea></label>
   <label><span data-t="f_photos"></span><input type="file" accept="image/*" id="fphoto" multiple></label>
@@ -120,6 +130,7 @@
   <button class="btn pri" id="accSave"></button>
   <div class="amlinks" id="amLinks" hidden><button type="button" class="lnk" id="amForgot" data-t="forgot"></button><button type="button" class="lnk" id="amSwitch"></button></div>
   <button type="button" class="btn call upf" id="accMine" data-t="mine"></button>
+  <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
   <a class="plink" href="/privacy.html" target="_blank" rel="noopener" data-t="privacyL"></a>
@@ -127,6 +138,13 @@
 <dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="cb" id="chatBody"></div>
 <form class="cf" id="chatForm" hidden><input id="chatIn" maxlength="1000" autocomplete="off" dir="auto"><button data-t="send"></button></form></dialog>
+<dialog id="dlgPromo"><div class="dh"><h2 id="promoH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="promoForm" novalidate>
+  <div id="promoBody" class="pdlg"></div>
+  <p class="err" id="promoErr"></p>
+  <button class="btn pri" id="promoSend"></button>
+  <p class="pmail" id="promoMail"></p>
+</form></div></dialog>
 <dialog id="dlgRep"><div class="dh"><h2 data-t="repT"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><form class="f" id="rform" novalidate>
   <p id="repAd" style="margin:0;font-weight:700"></p>
