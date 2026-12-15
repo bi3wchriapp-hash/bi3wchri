@@ -36,15 +36,17 @@
 
 <nav class="wrap cats" id="cats" aria-label="Catégories"></nav>
 
-<section class="wrap">
+<section class="wrap" id="catPage">
+  <div class="chead" id="chead" hidden></div>
   <div class="bar">
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
-    <select id="xflt" hidden></select>
+    <button type="button" class="fbtn" id="fbtn" hidden aria-expanded="false" aria-controls="xpanel"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="filters"></span><b id="fcount" hidden></b></button>
     <input id="pmin" type="number" inputmode="numeric" min="0">
     <input id="pmax" type="number" inputmode="numeric" min="0">
     <select id="sort"></select>
   </div>
+  <div class="xpanel" id="xpanel" hidden></div>
   <p class="live" id="live"></p>
 </section>
 
