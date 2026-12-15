@@ -60,6 +60,25 @@ const xOk=(a,skip)=>{const x=a.x||{};for(const k in F.xf){if(k===skip)continue;c
   else if(av!==v)return false}
   return true};
 const xCount=()=>Object.values(F.xf).filter(v=>v!==''&&v!=null).length+(F.min!==''||F.max!==''?1:0);
+// ── likes and star ratings ──
+const HEART='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>';
+const STAR='<path d="M12 2.6l2.9 6 6.5.8-4.8 4.5 1.2 6.5L12 17.2l-5.8 3.2 1.2-6.5-4.8-4.5 6.5-.8z"/>';
+const fmt1=v=>Number(v).toLocaleString(lang==='ar'?'fr-FR':LOCALE[lang]||'fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1});
+const starRow=avg=>'<span class="srow" aria-hidden="true"><svg viewBox="0 0 120 24">'+[0,1,2,3,4].map(i=>'<g transform="translate('+i*24+')">'+STAR+'</g>').join('')+'</svg><span style="width:'+Math.round(Math.max(0,Math.min(5,avg))/5*100)+'%"><svg viewBox="0 0 120 24">'+[0,1,2,3,4].map(i=>'<g transform="translate('+i*24+')">'+STAR+'</g>').join('')+'</svg></span></span>';
+// Public average of one person, cached for a minute. Missing → fetched, then every [data-rt] of that person is filled in.
+const rateCache=new Map();
+function rateInfo(u){if(!live||!u||u==='anon'||!backend.ratingOf)return null;const c=rateCache.get(u);
+  if(!c||(!c.busy&&c.ts<Date.now()-6e4)){rateCache.set(u,{...(c||{}),busy:1});backend.ratingOf(u).then(r=>({...r,ts:Date.now()}),()=>({err:1,ts:Date.now()})).then(r=>{rateCache.set(u,r);
+    document.querySelectorAll('[data-rt]').forEach(e=>{if(e.dataset.rt===u)e.outerHTML=rateHtml(u,e.dataset.sz)})})}
+  return c&&c.ts?c:null}
+function rateHtml(u,sz=''){const r=rateInfo(u);const at=' data-rt="'+esc(u)+'" data-sz="'+sz+'"';
+  if(!r)return '<span class="rt"'+at+'></span>';if(r.err)return '';
+  if(!r.n)return sz==='c'?'<span class="rt"'+at+'></span>':'<span class="rt none"'+at+'>'+starRow(0)+esc(t('noRatings'))+'</span>';
+  const lab=fmt1(r.avg)+' / 5 · '+t('ratingsN')(r.n);
+  return sz==='c'?'<span class="rt c"'+at+' title="'+esc(lab)+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+STAR+'</svg><b>'+esc(fmt1(r.avg))+'</b> ('+r.n+')</span>'
+    :'<span class="rt"'+at+' aria-label="'+esc(lab)+'">'+starRow(r.avg)+'<b>'+esc(fmt1(r.avg))+'</b><span>'+esc(t('ratingsN')(r.n))+'</span></span>'}
+const likesOn=()=>live&&!!backend.hasLikes;
+const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
 let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 
 const SUN='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
@@ -131,12 +150,12 @@ function render(){
   L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
-  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>';
+  $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
   const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
-  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+'" data-f="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'+pic(a,1)+'<div class="b"><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+favs.has(a.id)+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
@@ -148,21 +167,67 @@ function openAd(id){
   const IC_WA='<svg width="25" height="25" viewBox="0 0 24 24"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-2z" fill="currentColor"/></svg>';
   const IC_TEL='<svg width="24" height="24" viewBox="0 0 24 24"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
   const chatAttr=' data-chat="'+esc(a.id)+'"';
-  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
-  +'<div class="acts"><button class="ia'+(lk?' liked':'')+'" data-ff="'+esc(a.id)+'" aria-label="'+t('favs')+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
+  $('#adBody').innerHTML='<div class="phd"><span class="ring"><span class="av">'+ini+'</span></span><span><b>'+esc(a.n)+'</b>'+VB+(live&&!a.sample?rateHtml(a.by,'c'):'')+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
+  +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<p class="pr">'+esc(price(a))+'</p><h3>'+esc(a.t)+'</h3><div class="facts"><span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
   +(own?'':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
-  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small></span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
+  +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
+  +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
   +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
   +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
   +(own||a.sample?'':'<button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>');
-  $('#dlgAd').showModal();
+  adOpen=a.id;if(!$('#dlgAd').open)$('#dlgAd').showModal();
+  fillRate();
 }
+// ── my stars for the seller of the open ad ──
+let adOpen=null,myRate={stars:0,can:false},pendingLike=null,pendingAd=null;
+const rateBoxHtml=(name,st)=>{const k=st.stars||0,dis=!st.can&&!k;
+  const note=st.loading?'':!prof?t('rateSignIn'):k?t('rateYours')(t('starN')(k)):st.can?t('rateTap'):t('rateAfterChat')(name);
+  return '<b>'+esc(t('rateT')(name))+'</b><div class="sin'+(dis?' off':'')+'" role="radiogroup" aria-label="'+esc(t('rateT')(name))+'">'+[1,2,3,4,5].map(i=>'<button type="button" role="radio" class="'+(i<=k?'on':'')+'" data-star="'+i+'" aria-checked="'+(i===k)+'" aria-label="'+esc(t('starN')(i))+'"'+(st.loading?' disabled':'')+'><svg viewBox="0 0 24 24" aria-hidden="true">'+STAR+'</svg></button>').join('')+'</div>'
+    +'<small>'+esc(note)+'</small>'+(k&&!st.loading?'<button type="button" class="unrate" data-unrate>'+esc(t('rateRemove'))+'</button>':'')};
+async function fillRate(){const box=$('#adBody [data-rate]');if(!box)return;const u=box.dataset.rate,n=box.dataset.rn,id=adOpen;
+  if(!prof){myRate={stars:0,can:false};box.innerHTML=rateBoxHtml(n,myRate);return}
+  box.innerHTML=rateBoxHtml(n,{loading:1,stars:0,can:true});
+  let st;try{st=await backend.myRating(u)}catch(x){box.remove();return}
+  if(adOpen!==id||!box.isConnected)return;myRate=st;box.innerHTML=rateBoxHtml(n,st)}
+async function rateClick(k){const box=$('#adBody [data-rate]');if(!box)return;const u=box.dataset.rate,n=box.dataset.rn;
+  if(!prof){pendingAd=adOpen;$('#dlgAd').close();toast(t('rateSignIn'));openAcc();return}
+  if(k===myRate.stars)return;
+  if(k&&!myRate.can){toast(t('rateAfterChat')(n));return}
+  const old=myRate;myRate={...old,stars:k};box.innerHTML=rateBoxHtml(n,myRate);
+  try{await backend.rate(u,k);rateCache.delete(u);document.querySelectorAll('[data-rt]').forEach(e=>{if(e.dataset.rt===u)e.outerHTML=rateHtml(u,e.dataset.sz)});toast(t(k?'rated':'rateRemoved'))}
+  catch(x){myRate=old;if(box.isConnected)box.innerHTML=rateBoxHtml(n,old);toast(errT(x,'e_save'))}}
+// ── likes: a like is a favourite the seller can count. Needs an account on the live site. ──
+function setLiked(id,on){if(on===favs.has(id))return;on?favs.add(id):favs.delete(id);ls.set('bwc_favs',[...favs]);
+  if(likesOn())for(const a of [...baseAds,...extraAds.values()])if(a.id===id)a.lk=Math.max(0,(a.lk||0)+(on?1:-1));
+  render();if(adOpen===id&&$('#dlgAd').open){const b=$('#adBody [data-ff]');if(b){b.classList.toggle('liked',on);b.setAttribute('aria-pressed',on)}const l=$('#adBody .lks');const a=ads.find(x=>x.id===id);if(l&&a)l.innerHTML=likeLine(a)}}
+async function toggleLike(id){const a=ads.find(x=>x.id===id);
+  if(!likesOn()||!a||a.sample){setLiked(id,!favs.has(id));return}
+  if(a.by===me){toast(t('ownLike'));return}
+  if(!prof){pendingLike=id;toast(t('likeNeedAcc'));openAcc();return}
+  const on=!favs.has(id);setLiked(id,on);
+  try{await backend.like(id,on)}catch(x){setLiked(id,!on);toast(errT(x,'e_save'))}}
+// My likes come from the server. The first time an account signs in on this phone, hearts saved before are added to it.
+let likesFor=null,likesP=null;
+function loadLikes(){if(!likesOn()||me==='anon')return Promise.resolve();if(likesFor===me&&likesP)return likesP;likesFor=me;return likesP=fetchLikes(me)}
+async function fetchLikes(u){
+  let srv;try{srv=new Set(await backend.myLikes())}catch(x){if(likesFor===u){likesFor=null;likesP=null}return}
+  const synced=ls.get('bwc_favsync',[]);
+  if(!synced.includes(u)){const add=[...favs].filter(id=>!srv.has(id)&&!/^s\d+$/.test(id)).slice(0,100);
+    const res=await Promise.allSettled(add.map(id=>backend.like(id,true)));res.forEach((r,i)=>{if(r.status==='fulfilled')srv.add(add[i])});
+    ls.set('bwc_favsync',[...synced,u].slice(-20))}
+  if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();backend.reloadAds&&backend.reloadAds()}
+function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
+// After signing in: finish what the person wanted to do.
+async function afterSignIn(){await loadLikes();
+  if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
+  if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
+  else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
 function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
 
 async function boot(){
@@ -174,7 +239,8 @@ async function boot(){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
     if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox()});
+    backend.onAuth(async u=>{me=u||'anon';if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();if(u)loadLikes();else if(likesFor)clearLikes()});
+    loadLikes();
     backend.watchInbox(L=>{inbox=L;badge();if($('#dlgChat').open)renderChat()});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
   }else{
@@ -261,7 +327,7 @@ function openAcc(){
   f.ph.disabled=f.cc.disabled=live&&signedIn;
   f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
-  $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#dlgAcc').showModal();
+  $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#dlgAcc').showModal();
 }
 $('#amSwitch').addEventListener('click',()=>{setAm(am==='in'?'up':'in');$('#aform').pw.value=''});
 $('#amForgot').addEventListener('click',()=>{setAm('reset');$('#aform').pw.value=''});
@@ -269,7 +335,7 @@ $('#pwEye').addEventListener('click',()=>{const i=$('#apw'),show=i.type==='passw
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
 $('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value)});
 $('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value)});
-$('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#live').textContent=t(live?'live':'local');accLabels()});
+$('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
   const anon=live&&me==='anon';
@@ -279,7 +345,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
     if(anon){
       if(!p.ph){er.textContent=t('phoneReq');return}
       const pw=f.pw.value;
-      const welcome=(old,msg)=>{prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(msg));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}};
+      const welcome=(old,msg)=>{prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(msg));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn()};
       const verified=()=>{codeStep=false;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.ph.disabled=f.cc.disabled=true;$('#accOut').hidden=false;accLabels()};
       if(am==='in'){
         if(!pw){er.textContent=t('e_login');f.pw.focus();return}
@@ -299,7 +365,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
       const pw=f.pw.value;if(pw.length<6){er.textContent=t('e_pw');f.pw.focus();return}
       try{await backend.setPassword(pw)}catch(x){er.textContent=t('e_pwSet');return}
       needPw=false;f.pw.value='';
-      if(pendOld){const o=pendOld;pendOld=null;prof=o;if(o.lang&&o.lang!==lang){lang=o.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(am==='reset'?'pwSaved':'welcomeBack'));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}return}
+      if(pendOld){const o=pendOld;pendOld=null;prof=o;if(o.lang&&o.lang!==lang){lang=o.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(am==='reset'?'pwSaved':'welcomeBack'));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn();return}
       if(!p.n){accLabels();er.textContent=t('e_name');f.n.focus();return}
       accLabels();
     }else if(live&&f.pw.value){
@@ -314,13 +380,14 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
     applyLang();$('#dlgAcc').close();toast(t(isNew?'created':pwChanged?'pwSaved':'profSaved'));
   }finally{btn.disabled=false}
   if(pending){pending=false;openPost()}
-  if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}});
-$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];badge();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
+  if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}
+  afterSignIn()});
+$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
-  prof=null;if(live){me='anon';inbox=[];badge()}
+  prof=null;if(live){me='anon';inbox=[];badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
-$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null}});
+$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
@@ -329,15 +396,18 @@ $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:''
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
 $('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
-$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);render();return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
+$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleLike(f.dataset.f);return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
+$('#dlgAd').addEventListener('close',()=>{adOpen=null});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('#adBody').addEventListener('scroll',e=>{const g=e.target;if(!g.classList||!g.classList.contains('gt'))return;const i=Math.round(Math.abs(g.scrollLeft)/g.clientWidth)+1;g.parentNode.querySelector('.gn').textContent=i+'/'+g.children.length},true);
 $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
   const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
-  const ff=e.target.closest('[data-ff]');if(ff){const id=ff.dataset.ff;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);ff.classList.toggle('liked',favs.has(id));render();return}
+  const ff=e.target.closest('[data-ff]');if(ff){toggleLike(ff.dataset.ff);return}
+  const st=e.target.closest('[data-star]');if(st){rateClick(+st.dataset.star);return}
+  if(e.target.closest('[data-unrate]')){rateClick(0);return}
   const sn=e.target.closest('[data-num]');if(sn){sn.previousElementSibling.textContent=sn.dataset.num;sn.remove();return}
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
   const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
