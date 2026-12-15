@@ -584,7 +584,7 @@ footer{background:transparent}
 .pus button{border:0;background:transparent;color:var(--mut);font:inherit;font-size:13px;font-weight:500;padding:6px 14px;border-radius:999px;cursor:pointer;min-height:32px;transition:background .18s,color .18s}
 .pus button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pus button:focus-visible{outline:2px solid var(--g2);outline-offset:1px}
-.pbox{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px}
+#pform .pbox{display:grid;gap:10px;border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:0}
 .puq{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;font-weight:600;font-size:15px}
 .seg2{display:inline-flex;padding:3px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
 .f .seg2 label{position:relative;display:block;gap:0}
