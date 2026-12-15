@@ -129,6 +129,14 @@ export function createSupabaseBackend(url, key) {
       return id;
     },
 
+    // Show (cc + number) or hide (empty number) the phone on all of this user's ads.
+    async setMyAdsPhone(cc, phone) {
+      if (!uid) return;
+      const { error } = await sb.from('ads').update(cc ? { cc, phone } : { phone: '' }).eq('user_id', uid);
+      if (error) throw error;
+      api.reloadAds && api.reloadAds();
+    },
+
     async deleteAd(id) {
       const { data: old } = await sb.from('ads').select('photos').eq('id', id).maybeSingle();
       const { error } = await sb.from('ads').delete().eq('id', id);

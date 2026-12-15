@@ -192,3 +192,6 @@ form.f{display:grid;gap:14px}
 .seller .num{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .shownum{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:99px;padding:6px 14px;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
 .plink{display:block;text-align:center;color:var(--mut);font-size:13px;margin-top:6px}
+.phc{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:grid;gap:2px}.phc legend{padding:0 4px;font-weight:700}
+.hint{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:4px}
+.f label[hidden]{display:none}

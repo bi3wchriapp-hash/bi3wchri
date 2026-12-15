@@ -30,6 +30,7 @@ export function createLocalBackend() {
       push();
       return rec.id;
     },
+    async setMyAdsPhone(cc, phone) { ls.set('bwc_local', localAds().map(a => a.by === uid ? { ...a, ...(cc ? { cc } : {}), ph: phone } : a)); push() },
     async deleteAd(id) { ls.set('bwc_local', localAds().filter(a => a.id !== id)); push() },
     async report(rep) { const L = ls.get('bwc_reports', []); L.push(rep); ls.set('bwc_reports', L) },
     watchInbox() {},
