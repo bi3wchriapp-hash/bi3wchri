@@ -50,9 +50,9 @@ export const XF = {
   deal: {ar: 'نوع العرض', fr: 'Type d’offre', en: 'Offer type', o: [['sale', 'للبيع', 'À vendre', 'For sale'], ['rent', 'للإيجار', 'À louer', 'For rent']]},
   ptype: {ar: 'نوع العقار', fr: 'Type de bien', en: 'Property type', o: [['house', 'منزل', 'Maison', 'House'], ['villa', 'فيلا', 'Villa', 'Villa'], ['apt', 'شقة', 'Appartement', 'Apartment'],
     ['room', 'غرفة', 'Chambre', 'Room'], ['land', 'قطعة أرض', 'Terrain', 'Land / plot'], ['shop', 'محل تجاري', 'Boutique / local', 'Shop / commercial'], ['office', 'مكتب', 'Bureau', 'Office'], OTHER]},
-  rooms: {n: 1, rng: 1, min: 0, max: 99, ar: 'عدد الغرف', fr: 'Pièces', en: 'Rooms', f: (v, lang) => v + ' ' + (ROOMS[lang] || ROOMS.fr)},
+  rooms: {n: 1, rng: 1, min: 0, max: 99, when: v => !['land', 'shop'].includes(v.ptype), ar: 'عدد الغرف', fr: 'Pièces', en: 'Rooms', f: (v, lang) => v + ' ' + (ROOMS[lang] || ROOMS.fr)},
   area: {n: 1, rng: 1, max: 10000000, ar: 'المساحة (م²)', fr: 'Surface (m²)', en: 'Size (m²)', f: (v, lang) => nf(v) + (lang === 'ar' ? ' م²' : ' m²')},
-  furn: {ar: 'الأثاث', fr: 'Ameublement', en: 'Furnishing', o: [['yes', 'مفروش', 'Meublé', 'Furnished'], ['no', 'غير مفروش', 'Non meublé', 'Unfurnished']]},
+  furn: {when: v => !v.ptype || ['house', 'villa', 'apt', 'room', 'office'].includes(v.ptype), ar: 'الأثاث', fr: 'Ameublement', en: 'Furnishing', o: [['yes', 'مفروش', 'Meublé', 'Furnished'], ['no', 'غير مفروش', 'Non meublé', 'Unfurnished']]},
   // phones
   brand: {ar: 'الماركة', fr: 'Marque', en: 'Brand', o: [['apple', 'آبل (آيفون)', 'Apple (iPhone)', 'Apple (iPhone)'], ['samsung', 'سامسونج', 'Samsung', 'Samsung'], ['huawei', 'هواوي', 'Huawei', 'Huawei'],
     ['xiaomi', 'شاومي', 'Xiaomi / Redmi', 'Xiaomi / Redmi'], ['tecno', 'تكنو', 'Tecno', 'Tecno'], ['infinix', 'إنفينكس', 'Infinix', 'Infinix'], ['oppo', 'أوبو', 'Oppo', 'Oppo'],
@@ -65,7 +65,17 @@ export const XF = {
     ['tablet', 'جهاز لوحي', 'Tablette', 'Tablet'], ['tv', 'تلفاز', 'Télévision', 'TV'], ['console', 'جهاز ألعاب', 'Console de jeux', 'Game console'],
     ['audio', 'صوتيات وسماعات', 'Audio & casques', 'Audio & headphones'], ['camera', 'كاميرا', 'Appareil photo', 'Camera'], ['watch', 'ساعة ذكية', 'Montre connectée', 'Smartwatch'],
     ['printer', 'طابعة', 'Imprimante', 'Printer'], ['sat', 'رسيفر وأطباق', 'Démodulateur & parabole', 'Satellite receiver & dish'], ['access', 'إكسسوارات', 'Accessoires', 'Accessories'], OTHER]},
-  ebrand: {ar: 'الماركة', fr: 'Marque', en: 'Brand', o: [['apple', 'آبل (ماك، آيباد)', 'Apple (Mac, iPad)', 'Apple (Mac, iPad)'], ['samsung', 'سامسونج', 'Samsung', 'Samsung'], ['hp', 'إتش بي', 'HP', 'HP'],
+  ebrand: {ar: 'الماركة', fr: 'Marque', en: 'Brand',
+    dep: {on: 'etype', by: {
+      laptop: ['apple', 'hp', 'dell', 'lenovo', 'asus', 'acer', 'microsoft', 'samsung', 'other'],
+      desktop: ['apple', 'hp', 'dell', 'lenovo', 'asus', 'acer', 'other'],
+      tablet: ['apple', 'samsung', 'lenovo', 'microsoft', 'other'],
+      tv: ['samsung', 'lg', 'sony', 'tcl', 'other'],
+      console: ['sony', 'microsoft', 'nintendo', 'other'],
+      camera: ['canon', 'sony', 'other'],
+      watch: ['apple', 'samsung', 'other'],
+      printer: ['hp', 'canon', 'other']}},
+    o: [['apple', 'آبل (ماك، آيباد)', 'Apple (Mac, iPad)', 'Apple (Mac, iPad)'], ['samsung', 'سامسونج', 'Samsung', 'Samsung'], ['hp', 'إتش بي', 'HP', 'HP'],
     ['dell', 'ديل', 'Dell', 'Dell'], ['lenovo', 'لينوفو', 'Lenovo', 'Lenovo'], ['sony', 'سوني (بلايستيشن)', 'Sony (PlayStation)', 'Sony (PlayStation)'], ['lg', 'إل جي', 'LG', 'LG'],
     ['asus', 'أسوس', 'Asus', 'Asus'], ['acer', 'أيسر', 'Acer', 'Acer'], ['microsoft', 'مايكروسوفت (إكس بوكس)', 'Microsoft (Xbox)', 'Microsoft (Xbox)'], ['nintendo', 'نينتندو', 'Nintendo', 'Nintendo'],
     ['canon', 'كانون', 'Canon', 'Canon'], ['tcl', 'تي سي إل', 'TCL', 'TCL'], OTHER]},
@@ -76,14 +86,17 @@ export const XF = {
     ['kitchen', 'أواني المطبخ', 'Ustensiles de cuisine', 'Kitchenware'], ['decor', 'ديكور', 'Décoration', 'Decoration'], OTHER]},
   // fashion
   gender: {ar: 'لمن؟', fr: 'Pour', en: 'For', o: [['women', 'نساء', 'Femme', 'Women'], ['men', 'رجال', 'Homme', 'Men'], ['kids', 'أطفال', 'Enfant', 'Kids'], ['unisex', 'للجميع', 'Unisexe', 'Unisex']]},
-  ftype: {ar: 'النوع', fr: 'Type', en: 'Type', o: [['melhfa', 'ملاحف', 'Melhfa', 'Melhfa'], ['daraa', 'دراعة', 'Daraa / boubou', 'Daraa / boubou'], ['suit', 'بدلات', 'Costumes', 'Suits'],
+  ftype: {ar: 'النوع', fr: 'Type', en: 'Type',
+    dep: {on: 'gender', ok: {melhfa: ['women', 'kids'], daraa: ['men', 'kids'], dress: ['women', 'kids'], suit: ['men', 'women', 'kids']}},
+    o: [['melhfa', 'ملاحف', 'Melhfa', 'Melhfa'], ['daraa', 'دراعة', 'Daraa / boubou', 'Daraa / boubou'], ['suit', 'بدلات', 'Costumes', 'Suits'],
     ['shirt', 'قمصان وتيشيرتات', 'Chemises & t-shirts', 'Shirts & T-shirts'], ['pants', 'سراويل وجينز', 'Pantalons & jeans', 'Trousers & jeans'], ['dress', 'فساتين', 'Robes', 'Dresses'],
     ['jacket', 'جاكيتات', 'Vestes & manteaux', 'Jackets & coats'], ['sport', 'ملابس رياضية', 'Sport', 'Sportswear'], ['shoes', 'أحذية', 'Chaussures', 'Shoes'], ['bag', 'حقائب', 'Sacs', 'Bags'],
     ['watch', 'ساعات ومجوهرات', 'Montres & bijoux', 'Watches & jewellery'], ['perfume', 'عطور', 'Parfums', 'Perfumes'], ['access', 'إكسسوارات', 'Accessoires', 'Accessories'], OTHER]},
   fbrand: {ar: 'الماركة', fr: 'Marque', en: 'Brand', o: [['adidas', 'أديداس', 'Adidas', 'Adidas'], ['nike', 'نايكي', 'Nike', 'Nike'], ['puma', 'بوما', 'Puma', 'Puma'], ['zara', 'زارا', 'Zara', 'Zara'],
     ['hm', 'إتش آند إم', 'H&M', 'H&M'], ['lacoste', 'لاكوست', 'Lacoste', 'Lacoste'], ['newbalance', 'نيو بالانس', 'New Balance', 'New Balance'], ['shein', 'شي إن', 'Shein', 'Shein'],
     ['gucci', 'غوتشي', 'Gucci', 'Gucci'], ['lv', 'لويس فويتون', 'Louis Vuitton', 'Louis Vuitton'], ['dior', 'ديور', 'Dior', 'Dior'], ['local', 'صناعة محلية', 'Fait main / local', 'Handmade / local'], OTHER]},
-  size: {ar: 'المقاس', fr: 'Taille', en: 'Size', txt: 1, max: 12, sug: () => ['XS', 'S', 'M', 'L', 'XL', 'XXL', '36', '38', '40', '42', '44', '46']},
+  size: {ar: 'المقاس', fr: 'Taille', en: 'Size', txt: 1, max: 12, when: v => !['bag', 'watch', 'perfume'].includes(v.ftype),
+    sug: (c, v) => v.ftype === 'shoes' ? ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'] : v.gender === 'kids' ? ['2-3', '4-5', '6-7', '8-9', '10-11', '12-13', '14-15'] : ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL']},
   // animals
   atype: {ar: 'النوع', fr: 'Espèce', en: 'Animal', o: [['camel', 'إبل', 'Chameaux', 'Camels'], ['goat', 'ماعز', 'Chèvres', 'Goats'], ['sheep', 'غنم', 'Moutons', 'Sheep'], ['cow', 'أبقار', 'Vaches', 'Cattle'],
     ['horse', 'خيول', 'Chevaux', 'Horses'], ['donkey', 'حمير', 'Ânes', 'Donkeys'], ['poultry', 'دواجن', 'Volailles', 'Poultry'], ['birds', 'طيور', 'Oiseaux', 'Birds'], ['dog', 'كلاب', 'Chiens', 'Dogs'],
@@ -116,7 +129,7 @@ export const CATX = {
   phones: ['brand', 'model', 'storage', 'cond'],
   electronics: ['etype', 'ebrand', 'cond'],
   house: ['htype', 'cond'],
-  fashion: ['ftype', 'gender', 'fbrand', 'size', 'cond'],
+  fashion: ['gender', 'ftype', 'fbrand', 'size', 'cond'],
   animals: ['atype', 'sex', 'count'],
   jobs: ['jkind', 'sector', 'contract'],
   services: ['stype'],
@@ -137,17 +150,32 @@ export const MAIN = {
 // A second row of chips for the most asked choice (e.g. rent or buy, automatic or manual).
 export const SECOND = { cars: 'gear', realestate: 'deal', fashion: 'gender', jobs: 'jkind' };
 
+// Options of field k that fit the other chosen values (e.g. no melhfa for men, no Nintendo TVs).
+export function optsFor(k, v) {
+  const d = XF[k], dep = d.dep, w = dep && v[dep.on];
+  if (!w) return d.o;
+  if (dep.ok) return d.o.filter(o => !dep.ok[o[0]] || dep.ok[o[0]].includes(w));
+  const list = dep.by[w];
+  return list ? d.o.filter(o => list.includes(o[0])) : d.o;
+}
+// Is field k useful for these values? (no rooms for land, no size for perfume)
+export const shown = (k, v) => !XF[k].when || XF[k].when(v);
+// Field keys that other fields depend on.
+export const DEPS = new Set(Object.values(XF).flatMap(d => (d.dep ? [d.dep.on] : [])).concat(['ptype', 'ftype', 'gender', 'make', 'brand']));
+
 // Clean the values of a posted ad. Returns {x} or {err: fieldKey}.
 export function cleanX(c, get) {
-  const x = {};
+  const x = {}, raw = {};
+  for (const k of CATX[c] || []) raw[k] = String(get(k) ?? '').trim();
   for (const k of CATX[c] || []) {
+    if (!shown(k, raw)) continue;
     const d = XF[k]; let v = get(k);
     if (v == null) continue; v = String(v).trim(); if (v === '') continue;
     if (d.n) {
       const nv = Math.round(+v);
       if (!isFinite(nv) || nv < (d.min ?? 0) || (d.max && nv > d.max)) return { err: k };
       x[k] = nv;
-    } else if (d.o) { if (d.o.some(o => o[0] === v)) x[k] = v }
+    } else if (d.o) { if (optsFor(k, raw).some(o => o[0] === v)) x[k] = v }
     else x[k] = v.slice(0, d.max || 40);
   }
   return { x };

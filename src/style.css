@@ -254,8 +254,8 @@ form.f{display:grid;gap:14px}
 .dt div{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
 .dt dt{color:var(--mut)}.dt dd{margin:0;font-weight:700;text-align:end}
 @media(max-width:520px){.dt{grid-template-columns:1fr}}
-.enter{animation:enter .32s cubic-bezier(.2,.7,.2,1)}
-@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.enter{animation:enter .2s ease-out}
+@keyframes enter{from{opacity:.4;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
 @media(max-width:760px){
   .cban{border-radius:18px;padding:12px 14px 14px}
@@ -275,3 +275,4 @@ form.f{display:grid;gap:14px}
   .ctl i{display:none}
   .ctl h2{font-size:26px}
 }
+@media(max-width:760px){.seg{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-inline:-14px;padding-inline:14px}.seg::-webkit-scrollbar{display:none}.seg .chip{flex:none}}
