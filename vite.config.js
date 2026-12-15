@@ -7,8 +7,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-192.png'],
       manifest: {
-        name: 'بيع و شري · Bi3 w Chri',
-        short_name: 'Bi3 w Chri',
+        name: 'SoukMR · بيع و شري',
+        short_name: 'SoukMR',
         description: 'Petites annonces en Mauritanie · سوق الإعلانات المبوبة في موريتانيا',
         lang: 'ar',
         dir: 'rtl',

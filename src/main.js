@@ -1,4 +1,4 @@
-// Bi3 w Chri · app logic. Data comes from Supabase when VITE_SUPABASE_URL/ANON_KEY are set,
+// SoukMR (Bi3 w Chri) · app logic. Data comes from Supabase when VITE_SUPABASE_URL/ANON_KEY are set,
 // otherwise from this browser only (preview mode with demo ads).
 import './style.css';
 import { ic, CATS, CITIES, sects, XF, CATX, xKey, T, SAMPLES } from './data.js';
