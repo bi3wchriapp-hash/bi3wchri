@@ -4,8 +4,8 @@
    PICTURE: the listing board itself, right under the search bar.
    COLOUR and TYPE: charcoal ground, bright brand green for actions, white prices; Tajawal throughout.
    LAYOUT: green header with search, category strip, filters, then the grid of ads; modals for detail and posting. */
-:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--card:#151917;--ink:#f4f6f5;--mut:#8b9590;--line:#252b28;--g:#0b0d0c;--g2:#22c55e;--gold:#22c55e;--red:#ff4d5e;--field:#1b201d;--on:#04140a;--grad:linear-gradient(45deg,#facc15,#22c55e 45%,#14b8a6 75%,#3b82f6);--grad2:linear-gradient(90deg,#22c55e,#14b8a6)}
-:root[data-mode=light]{color-scheme:light;--bg:#f5f7f6;--card:#ffffff;--ink:#101513;--mut:#5f6b65;--line:#dfe5e2;--field:#eef2f0;--g2:#15803d;--gold:#16a34a;--red:#e11d48}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark;--bg:#0b0d0c;--card:#151917;--ink:#f4f6f5;--mut:#8b9590;--line:#252b28;--g:#0b0d0c;--g2:#22c55e;--gold:#22c55e;--red:#ff4d5e;--field:#1b201d;--on:#04140a;--grad:linear-gradient(45deg,#facc15,#22c55e 45%,#14b8a6 75%,#3b82f6);--grad2:linear-gradient(90deg,#22c55e,#14b8a6);--wm-s:#facc15;--wm-m:#3ee27a}
+:root[data-mode=light]{color-scheme:light;--wm-s:#ca8a04;--wm-m:#0f9f6e;--bg:#f5f7f6;--card:#ffffff;--ink:#101513;--mut:#5f6b65;--line:#dfe5e2;--field:#eef2f0;--g2:#15803d;--gold:#16a34a;--red:#e11d48}
 :root[data-mode=light] .search input,:root[data-mode=light] .search select{border-color:var(--line);background:var(--card)}
 :root[data-mode=light] .wel{background:radial-gradient(ellipse at 50% 30%,#c9f0d7,var(--bg) 65%)}
 :root[data-mode=light] .wel .wl{border-color:var(--line);color:var(--ink)}
@@ -27,8 +27,12 @@ header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:40;bo
 
 .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:14px}
 .logo{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);margin-inline-end:auto}
-.logo b{font:800 28px/1.15 Tajawal,sans-serif;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
-.logo small{display:block;font:700 15px/1.2 Tajawal,sans-serif;opacity:.9}
+.logo .lg-ic{width:46px;height:46px;flex:none;border-radius:12px;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+.logo>span{display:flex;flex-direction:column;align-items:center}
+.logo .wm{display:block;height:23px;width:auto;margin-bottom:3px}
+.wm .wm-s{fill:var(--wm-s)}.wm .wm-o{fill:var(--ink)}.wm .wm-m{fill:var(--wm-m)}
+.logo small{display:block;font:700 15px/1.2 Tajawal,sans-serif;opacity:.8}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .hb{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600;display:inline-flex;align-items:center;gap:6px}
 .hb.on{background:var(--field);border-color:var(--g2)}
 .post{background:var(--grad2);color:var(--on);border:0;font-weight:800}
@@ -36,7 +40,7 @@ header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:40;bo
 .search input,.search select{min-height:52px;border-radius:999px;border:1.5px solid rgba(255,255,255,.12);padding:0 16px;font-size:16px;background:var(--field);color:var(--ink)}
 .search input::placeholder{color:var(--mut)}
 .search button{min-height:52px;border-radius:999px;border:0;padding:0 26px;background:var(--grad2);color:var(--on);font-weight:800}
-@media(max-width:600px){.search{grid-template-columns:1fr 1fr}.search input{grid-column:1/-1}.logo b{font-size:25px}}
+@media(max-width:600px){.search{grid-template-columns:1fr 1fr}.search input{grid-column:1/-1}.logo .wm{height:20px}.logo .lg-ic{width:42px;height:42px}}
 .cats{display:flex;gap:10px;overflow-x:auto;padding-block:18px 6px;scroll-snap-type:x proximity}
 .cat{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;width:92px;padding:10px 4px;border-radius:16px;border:1.5px solid transparent;background:none;font-size:13px;font-weight:600;color:var(--ink)}
 .cat i{width:68px;height:68px;border-radius:50%;display:grid;place-items:center;color:#fff;border:2.5px solid transparent;background:radial-gradient(circle at 30% 25%,color-mix(in srgb,var(--cc) 60%,#fff),var(--cc) 55%,color-mix(in srgb,var(--cc) 55%,#000)) padding-box,var(--grad) border-box;box-shadow:inset 0 0 0 3px var(--bg)}
@@ -152,8 +156,8 @@ form.f{display:grid;gap:14px}
 }
 .wel{position:fixed;inset:0;z-index:80;background:radial-gradient(ellipse at 50% 30%,#103d24,var(--bg) 65%);color:var(--ink);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px 24px calc(32px + env(safe-area-inset-bottom));overflow:auto}
 .wel.on{display:flex}
-.wel svg.lg{width:110px;height:110px;margin-bottom:10px;filter:drop-shadow(0 10px 20px rgba(0,0,0,.25))}
-.wel h2{font:800 clamp(40px,10vw,60px)/1.15 Tajawal,sans-serif;margin:0;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.wel svg.lg{width:110px;height:110px;margin-bottom:16px;border-radius:26px;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 12px 28px rgba(0,0,0,.35)}
+.wel h2{margin:0 0 10px;line-height:0}.wel h2 .wm{height:clamp(34px,8.5vw,48px);width:auto}
 .wel h3{font-size:clamp(20px,4vw,26px);margin:6px 0 4px}
 .wel p{max-width:34ch;opacity:.9;margin:0 0 28px;font-size:17px}
 .wel .btn{width:min(340px,100%);min-height:54px;font-size:17px}
