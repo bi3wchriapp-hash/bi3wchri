@@ -74,8 +74,10 @@ export function createSupabaseBackend(url, key) {
 
     async deleteAccount() {
       if (!uid) return;
-      const { data: files } = await sb.storage.from(BUCKET).list(uid, { limit: 1000 });
-      if (files?.length) await sb.storage.from(BUCKET).remove(files.map(f => uid + '/' + f.name));
+      // Storage can't list folders for app users, so collect the photo paths from the user's own ads.
+      const { data: mine } = await sb.from('ads').select('photos').eq('user_id', uid);
+      const files = (mine || []).flatMap(r => r.photos || []);
+      if (files.length) await sb.storage.from(BUCKET).remove(files);
       const { error } = await sb.rpc('delete_me');
       if (error) throw error;
       await sb.auth.signOut({ scope: 'local' }); // the user no longer exists on the server
