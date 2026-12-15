@@ -33,7 +33,13 @@ Without Supabase keys the app runs in **preview mode**: your ads stay in your br
 
 ## Put it online
 
-Any static host works. With Vercel, Netlify or Cloudflare Pages:
+The site runs on **Cloudflare Workers** (free). The repo's `wrangler.jsonc` tells Cloudflare to serve the built `dist/` folder.
+In the Worker's **Settings › Build**: build command `npm run build`, deploy command `npx wrangler deploy`, and build variables
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Every push to `main` deploys automatically.
+
+Other static hosts work too:
+
+With Vercel, Netlify or Cloudflare Pages:
 
 - Build command: `npm run build`
 - Output folder: `dist`
