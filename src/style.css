@@ -181,7 +181,7 @@ form.f{display:grid;gap:14px}
 .bub{max-width:78%;padding:8px 12px 6px;border-radius:18px;margin:3px 0;width:fit-content;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
 .bub small{display:block;font-size:11px;opacity:.7;text-align:end}
 .bub.me{margin-inline-start:auto;background:var(--grad2);color:var(--on);border-end-end-radius:6px}
-.bub.th{background:var(--field);border-end-start-radius:6px}
+.bub.them{background:var(--field);border-end-start-radius:6px}
 .cf{display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
 .cf input{flex:1;min-height:48px;border-radius:999px;border:1px solid var(--line);background:var(--field);padding:0 16px;font-size:16px}
 .cf button{min-height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--grad2);color:var(--on);font-weight:800}
@@ -280,3 +280,13 @@ form.f{display:grid;gap:14px}
 .eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;border-radius:10px}.eye[aria-pressed=true]{color:var(--g2)}
 .amlinks{display:flex;flex-direction:column;align-items:center;gap:0}
 .lnk{background:none;border:0;color:var(--g2);font:inherit;font-size:15px;font-weight:700;padding:10px 8px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+
+/* Read receipts: 1 tick sent, 2 ticks delivered, 2 coloured ticks seen */
+.tk{display:inline-flex;width:17px;height:12px;flex:none;vertical-align:-1px;margin-inline-end:4px}
+.tk svg{width:100%;height:100%}
+.cl small .tk{color:var(--mut)}.cl small .tk.rd{color:var(--seen)}
+:root{--seen:#4fb6ff}:root[data-mode=light]{--seen:#1a73e8}
+.bub small.st{display:flex;align-items:center;justify-content:flex-end;gap:4px;opacity:1}
+.bub small.st .t,.bub small.st .tk:not(.rd){opacity:.7}.bub small.st .tk{margin:0}
+.bub.me small.st .tk.rd{color:#0b3fd6}
+.toast.tap{pointer-events:auto;cursor:pointer}
