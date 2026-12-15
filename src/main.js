@@ -10,6 +10,7 @@ import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
 import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
 import { registerSW } from 'virtual:pwa-register';
+import * as taste from './taste.js';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL, SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const backend = SB_URL && SB_KEY ? createSupabaseBackend(SB_URL, SB_KEY) : createLocalBackend();
@@ -23,6 +24,7 @@ let lang=ls.get('bwc_lang','ar');if(!T[lang])lang='ar';let ads=[],me='anon',load
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
+if(taste.known())F.sort='fy'; // someone we know: open on "For you"
 const t=k=>T[lang]?.[k]??T[FALLBACK[lang]]?.[k]??T.fr[k];
 const nm=o=>o[lang]??NAMES[o.fr]?.[lang]??(FALLBACK[lang]==='en'?o.en:null)??o.fr;
 const errT=(x,k)=>t(x&&x.code==='P0001'?'e_limit':k);
@@ -104,7 +106,8 @@ function applyLang(){
   fillSect();renderPanel();
   const accL=t(!prof&&live&&me==='anon'?'login':'acc');$('#tabAccT').textContent=accL;$('#accBtnT').textContent=prof?.n||accL;
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(nm(c))+'</option>').join('');
-  $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
+  if(F.sort==='fy'&&!taste.on())F.sort='new';
+  $('#sort').innerHTML=(taste.on()?['fy','new','low','high']:['new','low','high']).map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
   applyMode();render();
 }
@@ -143,6 +146,31 @@ function emptyHtml(){
   const c=cat(F.cat),filtered=xCount()||F.q.trim()||F.city||F.min!==''||F.max!=='';
   return '<div class="empty ecat" style="--cc:'+c.c+';'+stage(c.k)+'"><i>'+art(c.k)+'</i><b>'+esc(filtered?t('noMatch'):t('emptyCat')(nm(c)))+'</b><span>'+esc(filtered?t('noMatch2'):t('emptyCat2'))+'</span>'
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
+// One ad tile (home grid, category pages and the "For you" rows).
+const card=a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>';
+// Home only: "For you" (ads not opened yet that fit what this visitor looks at) and "Recently viewed".
+// The order is worked out once per visit of a page, so liking or opening an ad never makes the list jump.
+let gridSnap=null,rowSnap=null;const snapNow=()=>({sc:taste.scorer(),seen:new Set(taste.seen()),known:taste.known()});
+let sortPicked=false; // the visitor chose an order themselves: keep it
+const resnap=()=>{gridSnap=rowSnap=null;if(!sortPicked&&F.sort==='new'&&taste.known()){F.sort='fy';const s=$('#sort');if(s&&[...s.options].some(o=>o.value==='fy'))s.value='fy'}};
+const homeView=()=>!F.cat&&!F.view&&!F.q.trim()&&F.min===''&&F.max==='';
+const ARR=d=>'<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(d<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7')+'" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const strip=(id,h,sub,L,extra)=>'<section class="prow" aria-labelledby="'+id+'"><div class="phd2"><div><h2 id="'+id+'">'+esc(h)+'</h2>'+(sub?'<small>'+esc(sub)+'</small>':'')+'</div>'+(extra||'')
+  +'<span class="sarr"><button type="button" class="sa" data-sa="-1" aria-label="'+esc(t('prevA'))+'">'+ARR(-1)+'</button><button type="button" class="sa" data-sa="1" aria-label="'+esc(t('nextA'))+'">'+ARR(1)+'</button></span></div>'
+  +'<div class="strip">'+L.map(card).join('')+'</div></section>';
+function renderPerso(base){const el=$('#perso');
+  if(!loaded||!homeView()||!taste.on()){el.hidden=true;el.innerHTML='';return}
+  const byId=new Map(base.map(a=>[a.id,a]));
+  const rv=taste.seen().map(id=>byId.get(id)).filter(Boolean).slice(0,12);
+  let fy=[];
+  const S=rowSnap||(rowSnap=snapNow());
+  if(S.known){const {sc,seen:rs}=S,per={},n=Date.now();
+    fy=base.filter(a=>a.by!==me&&!rs.has(a.id)&&!favs.has(a.id)).map(a=>[sc(a)+0.1*Math.exp(-(n-a.ts)/(10*864e5)),a]).filter(x=>x[0]>=0.3).sort((x,y)=>y[0]-x[0]).map(x=>x[1])
+      .filter(a=>(per[a.c]=(per[a.c]||0)+1)<=6).slice(0,10)}
+  const keep=[...el.querySelectorAll('.strip')].map(s=>s.scrollLeft);
+  const html=(fy.length>=2?strip('fyH',t('fyT'),t('fyS'),fy):'')+(rv.length?strip('rvH',t('rvT'),'',rv,'<button type="button" class="lnk hclr" data-hclr>'+esc(t('histClear'))+'</button>'):'');
+  el.hidden=!html;el.innerHTML=html;el.querySelectorAll('.strip').forEach((s,i)=>{if(keep[i])s.scrollLeft=keep[i]})}
+function clearHistory(){taste.clear();resnap();if(F.sort==='fy')F.sort='new';applyLang();toast(t('histCleared'))}
 function render(){
   const q=F.q.trim().toLowerCase();
   const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
@@ -150,7 +178,9 @@ function render(){
   renderHead(base);
   const pv=a=>a.p==null?Infinity:+a.p;
   const hv=a=>a.p==null?-1:+a.p;
-  L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):(a,b)=>b.ts-a.ts);
+  // "For you": what fits this visitor best, with a push for new ads so fresh things still come up.
+  let fyv;if(F.sort==='fy'){const {sc,seen:sn}=gridSnap||(gridSnap=snapNow()),n=Date.now();fyv=new Map(L.map(a=>[a.id,sc(a)+0.3*Math.exp(-(n-a.ts)/(10*864e5))-(sn.has(a.id)?0.05:0)]))}
+  L.sort(F.sort==='low'?(a,b)=>pv(a)-pv(b):F.sort==='high'?(a,b)=>hv(b)-hv(a):fyv?(a,b)=>fyv.get(b.id)-fyv.get(a.id)||b.ts-a.ts:(a,b)=>b.ts-a.ts);
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
   $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
@@ -158,10 +188,12 @@ function render(){
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
-  $('#grid').innerHTML=L.length?L.map(a=>'<article class="ad" tabindex="0" data-id="'+esc(a.id)+'">'+(a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1)+'<div class="b"><span class="pr">'+esc(price(a))+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>').join(''):emptyHtml();
+  renderPerso(base);
+  $('#grid').innerHTML=L.length?L.map(a=>card(a)).join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
+  if(a.by!==me&&adOpen!==id)taste.viewed(a);
   const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
   const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
   const VB=live&&!a.sample?' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>':'';
@@ -183,9 +215,16 @@ function openAd(id){
   +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
+  +'<div class="sim" hidden></div>'
   +(own||a.sample?'':'<button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>');
   adOpen=a.id;if(!$('#dlgAd').open)$('#dlgAd').showModal();
-  fillRate();
+  fillRate();fillSim(a)}
+// "Similar ads" under an open ad. On the live site, that category's newest ads are loaded once so there is enough to compare.
+const simLoaded=new Set();
+function fillSim(a){const box=$('#adBody .sim');if(!box)return;
+  const L=taste.similar(a,ads.filter(x=>!hid.has(x.id)));
+  box.hidden=!L.length;box.innerHTML=L.length?'<div class="phd2"><h4 class="dth">'+esc(t('simT'))+'</h4><span class="sarr"><button type="button" class="sa" data-sa="-1" aria-label="'+esc(t('prevA'))+'">'+ARR(-1)+'</button><button type="button" class="sa" data-sa="1" aria-label="'+esc(t('nextA'))+'">'+ARR(1)+'</button></span></div><div class="strip">'+L.map(card).join('')+'</div>':'';
+  if(live&&backend.fetchCat&&!simLoaded.has(a.c)){simLoaded.add(a.c);const c=a.c;backend.fetchCat(c).then(R=>{let n=0;for(const x of R)if(!extraAds.has(x.id)){extraAds.set(x.id,x);n++}if(!n)return;mergeAds();if(adOpen===a.id)fillSim(ads.find(x=>x.id===a.id)||a)}).catch(()=>simLoaded.delete(c))}
 }
 // ── my stars for the seller of the open ad ──
 let adOpen=null,myRate={stars:0,can:false},pendingLike=null,pendingAd=null;
@@ -208,12 +247,12 @@ async function rateClick(k){const box=$('#adBody [data-rate]');if(!box)return;co
 // ── likes: a like is a favourite the seller can count. Needs an account on the live site. ──
 function setLiked(id,on){if(on===favs.has(id))return;on?favs.add(id):favs.delete(id);ls.set('bwc_favs',[...favs]);
   if(likesOn())for(const a of [...baseAds,...extraAds.values()])if(a.id===id)a.lk=Math.max(0,(a.lk||0)+(on?1:-1));
-  popFav=on?id:'';render();popFav='';if(adOpen===id&&$('#dlgAd').open){const b=$('#adBody [data-ff]');if(b){b.classList.toggle('liked',on);b.setAttribute('aria-pressed',on)}const l=$('#adBody .lks');const a=ads.find(x=>x.id===id);if(l&&a)l.innerHTML=likeLine(a)}}
+  popFav=on?id:'';render();popFav='';document.querySelectorAll('#adBody [data-f]').forEach(b=>{if(b.dataset.f===id){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}});if(adOpen===id&&$('#dlgAd').open){const b=$('#adBody [data-ff]');if(b){b.classList.toggle('liked',on);b.setAttribute('aria-pressed',on)}const l=$('#adBody .lks');const a=ads.find(x=>x.id===id);if(l&&a)l.innerHTML=likeLine(a)}}
 async function toggleLike(id){const a=ads.find(x=>x.id===id);
-  if(!likesOn()||!a||a.sample){setLiked(id,!favs.has(id));return}
+  if(!likesOn()||!a||a.sample){if(a&&!favs.has(id)&&a.by!==me)taste.ad(a,5);setLiked(id,!favs.has(id));return}
   if(a.by===me){toast(t('ownLike'));return}
   if(!prof){pendingLike=id;toast(t('likeNeedAcc'));openAcc();return}
-  const on=!favs.has(id);setLiked(id,on);
+  const on=!favs.has(id);setLiked(id,on);if(on)taste.ad(a,5);
   try{await backend.like(id,on)}catch(x){setLiked(id,!on);toast(errT(x,'e_save'))}}
 // My likes come from the server. The first time an account signs in on this phone, hearts saved before are added to it.
 let likesFor=null,likesP=null;
@@ -264,8 +303,8 @@ function shortcut(){
   act();
 }
 
-$('#sform').addEventListener('submit',e=>{e.preventDefault();F.q=$('#q').value;if(F.city!==$('#city').value){F.city=$('#city').value;F.sect='';fillSect()}F.view='';render();$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
-$('#city').addEventListener('change',()=>{F.city=$('#city').value;F.sect='';fillSect();render()});
+$('#sform').addEventListener('submit',e=>{e.preventDefault();F.q=$('#q').value;taste.search(F.q);if(F.city!==$('#city').value){F.city=$('#city').value;taste.place(F.city);F.sect='';fillSect()}F.view='';gridSnap=null;render();$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#city').addEventListener('change',()=>{F.city=$('#city').value;taste.place(F.city);F.sect='';fillSect();render()});
 $('#sect').addEventListener('change',e=>{F.sect=e.target.value;render()});
 // ── category pages: web address, back button, smooth change ──
 const routeCat=()=>{const h=location.hash.replace(/^#\/?/,'');const i=h.indexOf('?');const c=i<0?h:h.slice(0,i);return {c:CATS.some(x=>x.k===c)?c:'',p:new URLSearchParams(i<0?'':h.slice(i+1))}};
@@ -278,7 +317,7 @@ function mergeAds(){const ids=new Set(baseAds.map(a=>a.id));ads=baseAds.concat([
 // The home feed holds the newest ads; a category page also loads that category's own newest ads from the server.
 function fetchCat(){if(!live||!F.cat||!backend.fetchCat)return;const c=F.cat;
   backend.fetchCat(c).then(L=>{for(const a of L)extraAds.set(a.id,a);mergeAds();if(F.cat===c)render()}).catch(()=>{})}
-function showCat(scroll){
+function showCat(scroll){resnap();
   document.querySelectorAll('.cat').forEach(x=>{const on=x.dataset.c===F.cat;x.classList.toggle('on',on);x.setAttribute('aria-pressed',on?'true':'false');if(on){const st=x.parentNode,r=x.getBoundingClientRect(),s=st.getBoundingClientRect();st.scrollBy({left:(r.left+r.width/2)-(s.left+s.width/2),behavior:inVT?'instant':'smooth'})}});
   if(!F.cat){const st=$('#cats');st.scrollTo({left:0,behavior:inVT?'instant':'smooth'})}
   $('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');renderPanel();render();
@@ -286,7 +325,7 @@ function showCat(scroll){
   if(scroll){const hd=document.querySelector('header'),off=getComputedStyle(hd).position==='sticky'?hd.offsetHeight:0;
     const el=off?$('#cats'):(F.cat?$('#catPage'):$('#cats'));const top=el.getBoundingClientRect().top+window.scrollY-off-(off?0:8);if(off?window.scrollY>top+4:Math.abs(window.scrollY-top)>4)window.scrollTo({top,behavior:'instant'})}
   fetchCat()}
-function setCat(c,push=true){F.cat=c;F.xf={};F.view='';F.seller='';F.sellerN='';writeRoute(push);showCat(true)}
+function setCat(c,push=true){if(c&&c!==F.cat)taste.category(c);F.cat=c;F.xf={};F.view='';F.seller='';F.sellerN='';writeRoute(push);showCat(true)}
 // Connected switch: the tapped category tile grows into the page header (and shrinks back on the way out).
 function morph(next,update){
   const prev=onCatPage()?F.cat:'';
@@ -305,7 +344,7 @@ window.addEventListener('popstate',()=>{const r=routeCat();morph(r.c,()=>{readRo
 // Drop choices that no longer fit (e.g. melhfa after choosing Men, rooms after choosing land).
 function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
   if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
-const setXF=(k,v)=>{if(v===''||v==null)delete F.xf[k];else F.xf[k]=v;pruneXF();writeRoute(false);render();if(DEPS.has(k)&&!$('#xpanel').hidden){const a=document.activeElement?.dataset?.xf;renderPanel();if(a){const el=$('#xpanel [data-xf="'+a+'"]');el&&el.focus({preventScroll:true})}}};
+const setXF=(k,v)=>{if(v===''||v==null)delete F.xf[k];else{F.xf[k]=v;if(!k.includes('|'))taste.filter(F.cat,k,v)}pruneXF();writeRoute(false);render();if(DEPS.has(k)&&!$('#xpanel').hidden){const a=document.activeElement?.dataset?.xf;renderPanel();if(a){const el=$('#xpanel [data-xf="'+a+'"]');el&&el.focus({preventScroll:true})}}};
 function resetFilters(){F.xf={};Object.assign(F,{q:'',city:'',sect:'',min:'',max:''});$('#q').value='';$('#city').value='';$('#pmin').value='';$('#pmax').value='';fillSect();writeRoute(false);renderPanel();render()}
 $('#fbtn').addEventListener('click',()=>{const p=$('#xpanel'),open=p.hidden;p.hidden=!open;$('#fbtn').setAttribute('aria-expanded',open?'true':'false');if(open){renderPanel();render();const f=p.querySelector('select,input');f&&f.focus({preventScroll:true})}});
 $('#xpanel').addEventListener('input',e=>{const k=e.target.dataset.xf;if(k){setXF(k,String(e.target.value).trim());return}
@@ -334,6 +373,7 @@ function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#afor
   $('#pwRow').hidden=!live||(anon&&am!=='in');const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):needPw?'pwNew':'pwChange';pl.textContent=t(pl.dataset.t);
   f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';$('#accOut').hidden=!(live&&signedIn)||needPw;
   $('#pwEye').setAttribute('aria-label',t(f.pw.type==='password'?'pwShow':'pwHide'));
+  $('#pbox').hidden=needPw||codeStep||(anon&&am!=='in');$('#aperso').value=taste.on()?'1':'';
   $('#amLinks').hidden=!anon;$('#amForgot').hidden=am!=='in';$('#amSwitch').textContent=t(am==='in'?'toUp':'toIn');
 }
 function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
@@ -403,23 +443,35 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
 $('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
-  prof=null;if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
+  prof=null;taste.clear();resnap();if(F.sort==='fy')F.sort='new';if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 $('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
-$('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
+$('#sort').addEventListener('change',e=>{F.sort=e.target.value;sortPicked=true;gridSnap=null;render()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;goCat(F.cat===b.dataset.c?'':b.dataset.c)});
-$('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
+$('#home').addEventListener('click',e=>{e.preventDefault();resnap();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
 $('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
-$('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleLike(f.dataset.f);return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
-$('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
-$('#dlgAd').addEventListener('close',()=>{adOpen=null});
+const scrollStrip=b=>{const s=b.closest('.prow,.sim').querySelector('.strip');s.scrollBy({left:(+b.dataset.sa)*(document.documentElement.dir==='rtl'?-1:1)*s.clientWidth*.8,behavior:'smooth'})};
+for(const g of [$('#grid'),$('#perso')]){
+  g.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleLike(f.dataset.f);return}
+    const sa=e.target.closest('[data-sa]');if(sa){scrollStrip(sa);return}
+    if(e.target.closest('[data-hclr]')){clearHistory();return}
+    const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
+  g.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)})}
+$('#dlgAd').addEventListener('close',()=>{adOpen=null;rowSnap=null;if(!$('#perso').hidden||homeView())render()});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
 $('#adBody').addEventListener('scroll',e=>{const g=e.target;if(!g.classList||!g.classList.contains('gt'))return;const i=Math.round(Math.abs(g.scrollLeft)/g.clientWidth)+1;g.parentNode.querySelector('.gn').textContent=i+'/'+g.children.length},true);
-$('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
+$('#adBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id){openAd(e.target.dataset.id);$('#dlgAd').scrollTop=0}});
+$('#adBody').addEventListener('click',async e=>{
+  const sf=e.target.closest('[data-f]');if(sf){toggleLike(sf.dataset.f);return}
+  const sa=e.target.closest('[data-sa]');if(sa){scrollStrip(sa);return}
+  const sc=e.target.closest('.sim [data-id]');if(sc){openAd(sc.dataset.id);$('#dlgAd').scrollTop=0;return}
+  const cur=ads.find(x=>x.id===adOpen);
+  if(cur&&cur.by!==me&&e.target.closest('[data-chat],a[href^="https://wa.me"],a[href^="tel:"],[data-num],[data-copy]'))taste.ad(cur,e.target.closest('[data-num],[data-copy]')?2:6);
+  const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
   const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
@@ -517,6 +569,8 @@ $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=
   inp.value='';
   try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
   catch(err){inp.value=x;toast(errT(err,'e_send'))}});
+$('#aperso').addEventListener('change',e=>{taste.setOn(!!e.target.value);resnap();if(!taste.on()&&F.sort==='fy')F.sort='new';applyLang()});
+$('#histClr').addEventListener('click',clearHistory);
 $('#accMine').addEventListener('click',()=>{$('#dlgAcc').close();setView('mine')});
 let repId=null;
 function openRep(id){const a=ads.find(x=>x.id===id);if(!a)return;if(live&&!prof){toast(t('needAcc'));openAcc();return}repId=id;const f=$('#rform');f.reset();$('#rerr').textContent='';$('#repAd').textContent=a.t;

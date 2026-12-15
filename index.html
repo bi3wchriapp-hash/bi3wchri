@@ -38,6 +38,8 @@
 
 <nav class="wrap cats" id="cats" aria-label="Catégories"></nav>
 
+<div class="wrap perso" id="perso" hidden></div>
+
 <section class="wrap" id="catPage">
   <div class="chead" id="chead" hidden></div>
   <div class="bar">
@@ -122,6 +124,7 @@
   <button type="button" class="btn call upf" id="accMine" data-t="mine"></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
+  <div class="pbox" id="pbox"><label><span data-t="persoT"></span><select id="aperso"><option value="1" data-t="persoOn"></option><option value="" data-t="persoOff"></option></select><small class="hint" data-t="persoNote"></small></label><button type="button" class="lnk" id="histClr" data-t="histClearL"></button></div>
   <a class="plink" href="/privacy.html" target="_blank" rel="noopener" data-t="privacyL"></a>
 </form></div></dialog>
 <dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>

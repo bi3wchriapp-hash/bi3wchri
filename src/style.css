@@ -504,3 +504,29 @@ footer{background:transparent}
 .sin.off button{opacity:.55}
 .unrate{justify-self:start;border:0;background:none;color:var(--red);font-weight:700;min-height:40px;padding:0;text-decoration:underline}
 #arate .rt{margin-top:2px}
+/* "For you", "Recently viewed" and "Similar ads": rows of ads that slide sideways */
+.perso{padding-top:14px}
+.prow{padding:10px 0 14px}
+.prow+.prow{border-top:1px solid var(--line);margin-top:4px}
+.phd2{display:flex;align-items:flex-end;gap:10px;margin-bottom:10px}
+.phd2>div{margin-inline-end:auto}
+.phd2 h2{margin:0;font:400 clamp(24px,2.6vw,30px)/1.15 var(--serif)}
+:lang(ar) .phd2 h2{font-weight:700;font-size:clamp(21px,2.4vw,26px);line-height:1.4}
+.phd2 small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.phd2 .hclr{padding:6px 4px;min-height:40px;font-size:14px;color:var(--mut)}
+.sim .phd2{margin:18px 0 8px}.sim .phd2 .dth{margin:0;margin-inline-end:auto}
+.sarr{display:none;gap:6px}
+@media(hover:hover) and (min-width:761px){.sarr{display:flex}}
+.sa{width:40px;height:40px;border-radius:50%;border:0;background:var(--field);color:var(--ink);display:grid;place-items:center}
+.sa:hover{background:var(--line)}
+[dir=rtl] .sa svg{transform:scaleX(-1)}
+.strip{display:grid;grid-auto-flow:column;grid-auto-columns:clamp(150px,40vw,210px);gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding-inline:max(4vw,14px);padding-bottom:6px;scrollbar-width:none;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar{display:none}
+.strip .ad{scroll-snap-align:start}
+.strip .ad .pr{font-size:16px}.strip .ad .tt{font-size:14px}.strip .ad .xs,.strip .ad .mt>span:last-child{display:none}
+.strip .ad .mt{font-size:12px}
+.sim .strip{grid-auto-columns:clamp(140px,38vw,180px)}
+@media(max-width:600px){.perso{margin-inline:0;padding-inline:0}.perso .phd2{padding-inline:14px}.perso .strip{padding-inline:14px;gap:12px}}
+.pbox{display:flex;flex-direction:column;gap:2px;padding:12px 0 0;border-top:1px solid var(--line)}
+.pbox .lnk{align-self:flex-start;padding-inline:0}
+.strip .ad .loc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
