@@ -221,10 +221,10 @@ function loadLikes(){if(!likesOn()||me==='anon')return Promise.resolve();if(like
 async function fetchLikes(u){
   let srv;try{srv=new Set(await backend.myLikes())}catch(x){if(likesFor===u){likesFor=null;likesP=null}return}
   const synced=ls.get('bwc_favsync',[]);
-  if(!synced.includes(u)){const add=[...favs].filter(id=>!srv.has(id)&&!/^s\d+$/.test(id)).slice(0,100);
-    const res=await Promise.allSettled(add.map(id=>backend.like(id,true)));res.forEach((r,i)=>{if(r.status==='fulfilled')srv.add(add[i])});
+  let up=0;if(!synced.includes(u)){const add=[...favs].filter(id=>!srv.has(id)&&!/^s\d+$/.test(id)).slice(0,100);
+    const res=await Promise.allSettled(add.map(id=>backend.like(id,true)));res.forEach((r,i)=>{if(r.status==='fulfilled'){srv.add(add[i]);up++}});
     ls.set('bwc_favsync',[...synced,u].slice(-20))}
-  if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();backend.reloadAds&&backend.reloadAds()}
+  if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();if(up&&backend.reloadAds)backend.reloadAds()}
 function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
 // After signing in: finish what the person wanted to do.
 async function afterSignIn(){await loadLikes();
