@@ -606,3 +606,7 @@ footer{background:transparent}
 .poff .pprice s{font-weight:500;font-size:13px;color:var(--mut)}
 .poff .pprice b{color:var(--g2);font-weight:800;font-size:14px}
 .poff .pon1{flex:1 1 45%}.poff .pprice{flex:0 1 auto;text-align:end}
+/* A chat message that is still being sent */
+.bub.sending{opacity:.6}
+/* Keep room for the ads while they load, so the footer does not jump */
+.grid:empty{min-height:70vh}

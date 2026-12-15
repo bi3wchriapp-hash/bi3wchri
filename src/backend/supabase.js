@@ -315,7 +315,8 @@ export function createSupabaseBackend(url, key) {
       }
       const { error } = await sb.from('messages').insert({ conversation_id: key, body: text, sender_name: fromName || myName });
       if (error) throw error;
-      api.reloadInbox && api.reloadInbox();
+      // Wait for the refreshed list so the sent message is on screen before we return.
+      try { api.reloadInbox && await api.reloadInbox() } catch {}
       return key;
     },
   };
