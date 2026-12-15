@@ -40,7 +40,7 @@ const priceShort=a=>!hasP(a)?t('talk'):(PU==='old'?fmtN(a.p*10)+' '+t('oldU'):fm
 const priceHTML=(a,c)=>{if(!hasP(a))return esc(t('talk'));const N=[fmtN(a.p),t(c?'newC':'newU')],O=[fmtN(a.p*10),t(c?'oldC':'oldU')],[m,s2]=PU==='old'?[O,N]:[N,O];
   return '<span class="pm"><bdi>'+m[0]+'</bdi> <span class="u">'+esc(m[1])+'</span></span><span class="po">≈ <bdi>'+s2[0]+'</bdi> '+esc(s2[1])+'</span>'};
 const puSwitch=()=>'<span class="pus" role="group" aria-label="'+esc(t('puAria'))+'"><button type="button" data-pu="new" aria-pressed="'+(PU==='new')+'">'+esc(t('puNewS'))+'</button><button type="button" data-pu="old" aria-pressed="'+(PU==='old')+'">'+esc(t('puOldS'))+'</button></span>';
-function setPU(u){PU=u==='old'?'old':'new';ls.set('bwc_pu',PU);document.querySelectorAll('[data-pid]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pid);if(a)e.innerHTML=priceHTML(a,e.dataset.pc)});document.querySelectorAll('.pus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pu===PU)));document.querySelectorAll('.pp[data-pp]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pp);if(a)e.textContent=priceShort(a)})}
+function setPU(u){PU=u==='old'?'old':'new';ls.set('bwc_pu',PU);document.querySelectorAll('[data-pid]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pid);if(a)e.innerHTML=priceHTML(a,e.dataset.pc)});document.querySelectorAll('.pus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pu===PU)));document.querySelectorAll('.pp[data-pp]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pp);if(a)e.textContent=priceShort(a)});ofPU()}
 const puHint=()=>t('pfIn')+' 1\u00a0'+t('newU').replace(/ /g,'\u00a0')+' = 10\u00a0'+t('oldU').replace(/ /g,'\u00a0');
 // Post form: the seller says which ouguiya they typed; we always store new ouguiya (MRU).
 function syncPU(){const f=$('#pform');if(!f)return;const old=f.pu.value==='old',lab=$('#pLab');lab.dataset.t=old?'f_pOld':'f_pNew';lab.textContent=t(lab.dataset.t);
@@ -97,7 +97,8 @@ function rateHtml(u,sz=''){const r=rateInfo(u);const at=' data-rt="'+esc(u)+'" d
     :'<span class="rt"'+at+' aria-label="'+esc(lab)+'">'+starRow(r.avg)+'<b>'+esc(fmt1(r.avg))+'</b><span>'+esc(t('ratingsN')(r.n))+'</span></span>'}
 const likesOn=()=>live&&!!backend.hasLikes;
 const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
-let toastT;const toast=m=>{const e=$('#toast');e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+let toastT;// An open dialog sits above the page, so the message goes inside the top one to stay visible.
+const toast=m=>{const e=$('#toast'),d=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(e.parentNode!==d)d.append(e);e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 // ── paid promotion: featured ads ("À la une"), business banners, requests (migration 011) ──
 // Prices and banners come from the database; payment happens outside the app (Bankily, Masrvi, Sedad).
 let PROMO=null,myReqs=[],promoCtx=null,pendingPromo=null,bannerKey='',bannerPick={};const seenB=new Set(),PSEED=Math.random();
@@ -268,7 +269,7 @@ function openAd(id){
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div><h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
   +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
@@ -501,7 +502,7 @@ $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' 
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
   prof=null;if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
-$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendingLike=null;pendingAd=null;pendingPromo=null}});
+$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null}});
 $('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
 $('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;render()});
@@ -520,6 +521,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
+  const oa=e.target.closest('[data-ofad]');if(oa){$('#dlgAd').close();startChat(oa.dataset.ofad,true);return}
   const ff=e.target.closest('[data-ff]');if(ff){toggleLike(ff.dataset.ff);return}
   const st=e.target.closest('[data-star]');if(st){rateClick(+st.dataset.star);return}
   if(e.target.closest('[data-unrate]')){rateClick(0);return}
@@ -576,7 +578,7 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new 
 let inbox=[],chatView=null,pendingChat=null,seen=ls.get('bwc_seen',{}),known=null;
 // A message for me arrived while I'm not looking at that conversation: show who wrote, tap to open it.
 function newMsgAlert(x){const v=chatView;if($('#dlgChat').open&&v&&v!=='list'&&v.key===x.chat&&document.visibilityState==='visible')return;
-  const e=$('#toast');toast(t('newMsg')(String(x.fn||x.wn||'').trim()||'…',String(x.x).slice(0,60)));clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on','tap');e.onclick=null},6000);
+  const e=$('#toast');toast(t('newMsg')(String(x.fn||x.wn||'').trim()||'…',String(msgText(x)).slice(0,60)));clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on','tap');e.onclick=null},6000);
   e.classList.add('tap');e.onclick=()=>{e.classList.remove('on','tap');e.onclick=null;chatView={key:x.chat,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()};
   try{if(navigator.vibrate&&navigator.userActivation?.hasBeenActive)navigator.vibrate(60)}catch(_){}}
 function chatList(){const m=new Map();
@@ -589,29 +591,34 @@ const tick=x=>x.rc?'<span class="tk'+(x.rd?' rd':x.dl?' dl':'')+'" role="img" ar
 const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(LOCALE[lang]||'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(LOCALE[lang]||'fr-FR',{day:'numeric',month:'short'})};
 let chatShown='';
 function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scrollHeight-b.scrollTop-b.clientHeight<40;
-  if(chatView==='list'){chatShown='';$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
+  if(chatView==='list'){chatShown='';closeOf();$('#ofOpen').hidden=true;$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
-    const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(c.last.x)+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
+    const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(msgText(c.last))+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
   const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
   const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
+  if(ofMode&&ofMode.v!==v)closeOf();const ofs=ofState(M),oo=$('#ofOpen');oo.hidden=!(ofOn()&&v.ad&&!String(v.w).startsWith('demo-'));oo.setAttribute('aria-label',t('ofBtn'));oo.title=t('ofBtn');
   b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
+    +(ofs.deal?'<div class="ofag"><span>🤝 '+esc(t('ofAgreed'))+'</span><span class="ofp">'+priceHTML({p:ofs.deal.p})+'</span></div>':'')
     +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
-    +M.map(x=>'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');
+    +M.map(x=>x.oa&&x.of?ofMsg(x,a):'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');
   if(M.length){seen[v.key]=M[M.length-1].ts;ls.set('bwc_seen',seen);badge()}
   if(v.key&&backend.markRead&&document.visibilityState==='visible'){const U=M.filter(x=>x.f!==me&&x.rc&&!x.rd);if(U.length){U.forEach(x=>{x.rd=x.dl=true});badge();backend.markRead(v.key)}}
   // Stay where the person is reading when only the ticks changed; jump to the end for new messages.
   const shown=v.key+':'+M.length;b.scrollTop=shown===chatShown&&!atEnd?keep:b.scrollHeight;chatShown=shown}
 function openInbox(){chatView='list';renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}
-function startChat(id){const a=ads.find(x=>x.id===id);if(!a)return;
-  if(!prof){pendingChat=id;toast(t('needAcc'));openAcc();return}
+function startChat(id,of){const a=ads.find(x=>x.id===id);if(!a)return;
+  if(!prof){pendingChat=id;pendOfr=!!of;toast(t('needAcc'));openAcc();return}
+  if(pendOfr){of=true;pendOfr=false}
   if(!backend.hasChat){toast(t('chatOff'));return}
   const ex=inbox.find(m=>m.ad===a.id&&m.w===a.by);
-  chatView={key:ex?ex.chat:null,w:a.by,wn:a.n,ad:a.id,adT:a.t};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal();setTimeout(()=>$('#chatIn').focus(),50)}
+  chatView={key:ex?ex.chat:null,w:a.by,wn:a.n,ad:a.id,adT:a.t};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal();
+  if(of&&a.by!==me)openOf({});else setTimeout(()=>$('#chatIn').focus(),50)}
 $('#msgBtn').addEventListener('click',openInbox);$('#tabMsg').addEventListener('click',openInbox);
 $('#chatBack').addEventListener('click',()=>{chatView='list';renderChat()});
 // Coming back to the app with a conversation open counts as seeing its new messages.
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&$('#dlgChat').open&&chatView&&chatView!=='list')renderChat()});
-$('#chatBody').addEventListener('click',e=>{const c=e.target.closest('[data-k]');if(c){const x=chatList().find(y=>y.key===c.dataset.k);if(x){chatView={key:x.key,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat()}return}
+$('#chatBody').addEventListener('click',e=>{const ob=e.target.closest('[data-of]');if(ob){ofAct(ob);return}
+  const c=e.target.closest('[data-k]');if(c){const x=chatList().find(y=>y.key===c.dataset.k);if(x){chatView={key:x.key,w:x.w,wn:x.wn,ad:x.ad,adT:x.adT};renderChat()}return}
   const r=e.target.closest('[data-ad]');if(r&&ads.some(a=>a.id===r.dataset.ad)){$('#dlgChat').close();openAd(r.dataset.ad)}});
 $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=$('#chatIn');const x=inp.value.trim();const v=chatView;if(!x||!v||v==='list'||!backend.hasChat||!prof)return;
   inp.value='';
@@ -620,6 +627,70 @@ $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=
   const sm=document.createElement('small');sm.className='st';sm.textContent=tm(Date.now());tmp.append(sm);b.append(tmp);b.scrollTop=b.scrollHeight;
   try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
   catch(err){tmp.remove();inp.value=x;toast(errT(err,'e_send'))}});
+// ── Price offers in chat (migration 013): propose a price, accept, refuse, other price, refuse for good ──
+// The database decides who may do what; this only draws the cards and buttons.
+let ofAsk=null,ofBusy=0,ofMode=null,pendOfr=false;
+const TAGI='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4a1 1 0 0 1 1-1h8.5L21 11.5 12.5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg>';
+function ofOn(){return live&&!!backend.hasOffers}
+// The newest offer of a chat, the one waiting (if any), the agreed price, and whether my offers were refused for good.
+function ofState(M){let last=null,deal=null;for(const x of M){const o=x.of;if(!o)continue;if(!last||o.id>last.id)last=o;if(o.st==='accepted'&&(!deal||o.id>deal.id))deal=o}
+  return {last,pend:last&&last.st==='pending'?last:null,deal,shut:!!(last&&last.st==='closed'&&last.f===me)}}
+// One line for the chat list and the new-message alert.
+function msgText(x){if(!x.oa||!x.of)return x.x;const p=priceShort({p:x.of.p});
+  return x.oa==='offer'?t('ofPv')(p):x.oa==='counter'?t('ofPvC')(p):x.oa==='accept'?'🤝 '+t('ofDeal')+' · '+p:x.oa==='refuse'?'❌ '+t('ofEvRef')+' · '+p:x.oa==='close'?'⛔ '+t('ofEvFin')+' · '+p:'↩ '+t('ofEvWd')+' · '+p}
+function ofMsg(x,a){const o=x.of,mine=x.f===me,who=esc(mine?t('you'):(x.fn||'')),when=esc(tm(x.ts)),dis=ofBusy?' disabled':'',oid=' data-oid="'+o.id+'"';
+  if(x.oa==='accept')return '<div class="ofd" role="group"><span class="ofdl">🤝 '+esc(t('ofDeal'))+'</span><span class="ofp">'+priceHTML({p:o.p})+'</span><small>'+who+' · '+when+'</small></div>';
+  if(x.oa!=='offer'&&x.oa!=='counter'){const k=x.oa==='refuse'?['❌','ofEvRef']:x.oa==='close'?['⛔','ofEvFin']:['↩','ofEvWd'];
+    return '<p class="ofs">'+k[0]+' '+esc(t(k[1]))+' · <bdi>'+esc(priceShort({p:o.p}))+'</bdi><small>'+who+' · '+when+'</small>'+(x.oa==='close'&&o.f===me?'<b>'+esc(t('ofFinYou'))+'</b>':'')+'</p>'}
+  const st=o.st;let h='<div class="ofc '+(mine?'me':'them')+' st-'+st+'"><div class="ofh"><span class="ofl">'+TAGI+esc(t(x.oa==='counter'?'ofCT':'ofT'))+'</span><span class="ofst">'+esc(t('ofSt_'+st))+'</span></div>'
+    +'<div class="ofp">'+priceHTML({p:o.p})+'</div>'+(st==='pending'&&a&&hasP(a)?'<small class="ofa">'+esc(t('ofAdP')(priceShort(a)))+'</small>':'');
+  if(st==='pending'){
+    if(ofAsk&&ofAsk.id===o.id)h+='<div class="ofq"><p>'+esc(ofAsk.act==='accept'?t('ofAccQ')(priceShort({p:o.p})):t('ofFinQ'))+'</p><div class="ofbt"><button type="button" class="btn '+(ofAsk.act==='accept'?'ok':'del')+'" data-of="yes"'+oid+dis+'>'+esc(t('ofYes'))+'</button><button type="button" class="btn sec" data-of="no"'+oid+dis+'>'+esc(t('ofNo'))+'</button></div></div>';
+    else if(o.to===me)h+='<div class="ofbt"><button type="button" class="btn ok" data-of="accept"'+oid+dis+'>'+esc(t('ofAcc'))+'</button><button type="button" class="btn sec" data-of="counter"'+oid+dis+'>'+esc(t('ofOther'))+'</button><button type="button" class="btn sec" data-of="refuse"'+oid+dis+'>'+esc(t('ofRef'))+'</button></div><button type="button" class="offin" data-of="close"'+oid+dis+'>'+esc(t('ofFin'))+'</button>';
+    else h+='<div class="ofw"><span>'+esc(t('ofWait'))+'</span><button type="button" class="ofwd" data-of="withdraw"'+oid+dis+'>'+esc(t('ofWd'))+'</button></div>'}
+  return h+(mine&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+when+'</span>'+tick(x)+'</small>':'<small class="st">'+when+'</small>')+'</div>'}
+function ofErr(x){const k={offer_price:'e_ofPrice',offer_closed:'e_ofClosed',offer_limit_chat:'e_ofLimC',offer_limit_day:'e_ofLimD',offer_ad_gone:'e_ofGone',offer_done:'e_ofDone',offer_own_ad:'e_ofOwn'}[x&&x.offer];
+  if(k)return t(k);if(x&&x.offer==='offer_pending'){const v=chatView,s=v&&v!=='list'?ofState(inbox.filter(y=>y.chat===v.key)):{};return t(s.pend&&s.pend.f===me?'e_ofMine':'e_ofTheirs')}
+  return errT(x,'e_send')}
+async function ofAct(b){if(ofBusy||!prof)return;const id=+b.dataset.oid,act=b.dataset.of;
+  if(act==='no'){ofAsk=null;renderChat();return}
+  if(act==='accept'||act==='close'){ofAsk={id,act};renderChat();return}
+  if(act==='counter'){const x=inbox.find(y=>y.of&&y.of.id===id);openOf({counter:id,their:x?x.of.p:0});return}
+  const real=act==='yes'?(ofAsk&&ofAsk.id===id?ofAsk.act:null):act;ofAsk=null;if(!real)return;
+  ofBusy=id;renderChat();
+  try{await backend.answerOffer(id,real,null,prof.n)}catch(x){toast(ofErr(x));backend.reloadInbox&&backend.reloadInbox()}finally{ofBusy=0;if($('#dlgChat').open)renderChat()}}
+// The small form above the message box: type a price in new or old ouguiya, see the other unit, send.
+function openOf(m){const v=chatView;if(!v||v==='list'||!ofOn())return;if(!prof){toast(t('needAcc'));openAcc();return}
+  if(!m.counter){const s=ofState(inbox.filter(y=>y.chat===v.key));
+    if(s.pend){toast(t(s.pend.f===me?'e_ofMine':'e_ofTheirs'));const c=$('#chatBody .ofc.st-pending');if(c)c.scrollIntoView({block:'center',behavior:'smooth'});return}
+    if(s.shut){toast(t('e_ofClosed'));return}}
+  ofAsk=null;ofMode={v,...m};drawOf();$('#ofBox').hidden=false;setTimeout(()=>{const i=$('#ofIn');if(i)i.focus()},50)}
+function closeOf(){ofMode=null;const f=$('#ofBox');if(!f.hidden||f.innerHTML){f.hidden=true;f.innerHTML=''}}
+function drawOf(){const m=ofMode,a=ads.find(x=>x.id===m.v.ad),f=$('#ofBox'),old=$('#ofIn')?$('#ofIn').value:'';
+  f.innerHTML='<div class="ofh2"><b>'+TAGI+esc(t(m.counter?'ofNewT':'ofBtn'))+'</b><button type="button" class="x" data-ofc aria-label="'+esc(t('ofX'))+'">×</button></div>'
+    +(m.counter?'<small class="ofa">'+esc(t('ofTheir')(priceShort({p:m.their})))+'</small>':a&&hasP(a)?'<small class="ofa">'+esc(t('ofAdP')(priceShort(a)))+'</small>':'')
+    +'<div class="ofr"><input id="ofIn" type="number" inputmode="numeric" min="1" step="1" max="999999999999" dir="ltr" aria-label="'+esc(t('ofYour'))+'" placeholder="'+esc(t('ofYour'))+'" value="'+esc(old)+'">'+puSwitch()+'</div>'
+    +'<p class="pprev" id="ofV" aria-live="polite"></p><p class="ofe" id="ofE" role="alert"></p>'
+    +'<button class="btn ofgo">'+esc(t('ofSend'))+'</button><small class="ofn">'+esc(t('ofNote'))+'</small>';
+  ofPrev()}
+// The typed price in new ouguiya (what we store): null = empty, 0 = not valid.
+function ofVal(){const i=$('#ofIn');if(!i)return null;const raw=i.value.trim(),v=+raw;if(raw==='')return null;if(!isFinite(v))return 0;const m=Math.round(PU==='old'?v/10:v);return m>=1&&m<=1e11?m:0}
+function ofPrev(){const pv=$('#ofV');if(!pv)return;const m=ofVal(),old=PU==='old';
+  if(!m){pv.classList.remove('on');pv.textContent=puHint();return}
+  const N='<span'+(old?'':' class="me"')+'><bdi>'+fmtN(m)+'</bdi> '+esc(t('newU'))+'</span>',O='<span'+(old?' class="me"':'')+'><bdi>'+fmtN(m*10)+'</bdi> '+esc(t('oldU'))+'</span>';
+  pv.classList.add('on');pv.innerHTML=old?O+'<i>=</i>'+N:N+'<i>=</i>'+O}
+function ofPU(){if(ofMode&&!$('#ofBox').hidden)ofPrev();if($('#dlgChat').open&&chatView&&chatView!=='list')renderChat()}
+$('#ofOpen').addEventListener('click',()=>{if(ofMode&&!ofMode.counter){closeOf();return}openOf({})});
+$('#ofBox').addEventListener('click',e=>{if(e.target.closest('[data-ofc]'))closeOf()});
+$('#ofBox').addEventListener('input',()=>{ofPrev();$('#ofE').textContent=''});
+$('#ofBox').addEventListener('submit',async e=>{e.preventDefault();const m=ofMode;if(!m||ofBusy||!prof)return;const p=ofVal();
+  if(!p){$('#ofE').textContent=t('e_ofPrice');$('#ofIn').focus();return}
+  const btn=e.target.querySelector('.ofgo');btn.disabled=true;ofBusy=-1;
+  try{if(m.counter)await backend.answerOffer(m.counter,'counter',p,prof.n);else m.v.key=await backend.makeOffer(m.v,p,prof.n);
+    if(ofMode===m)closeOf()}
+  catch(x){if(ofMode===m)$('#ofE').textContent=ofErr(x);backend.reloadInbox&&backend.reloadInbox()}
+  finally{ofBusy=0;btn.disabled=false;if($('#dlgChat').open&&chatView===m.v)renderChat()}});
+$('#dlgChat').addEventListener('close',()=>{closeOf();ofAsk=null});
 $('#accMine').addEventListener('click',()=>{$('#dlgAcc').close();setView('mine')});
 let repId=null;
 function openRep(id){const a=ads.find(x=>x.id===id);if(!a)return;if(live&&!prof){toast(t('needAcc'));openAcc();return}repId=id;const f=$('#rform');f.reset();$('#rerr').textContent='';$('#repAd').textContent=a.t;
