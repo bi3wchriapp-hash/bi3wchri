@@ -1,4 +1,4 @@
--- 010 · Let people really delete their own ad photos.
+-- 012 · Let people really delete their own ad photos.
 -- Supabase Storage only deletes a file when the person may also SELECT (see) it.
 -- Without this rule, deleting an ad, removing a photo while editing, or deleting the account
 -- silently left the photos in storage. People can only see the rows of files in their own folder;
