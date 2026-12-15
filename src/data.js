@@ -61,3 +61,33 @@ Object.assign(T.fr,{code:'Code de vérification (SMS)',sendCode:'Recevoir le cod
 Object.assign(T, T_EXTRA);
 for (const l in T_CATS) T[l] = Object.assign(T[l] || {}, T_CATS[l]);
 for (const l in T_CHAT) T[l] = Object.assign(T[l] || {}, T_CHAT[l]);
+
+// Likes and star ratings (French is also the fallback for Pulaar and Wolof).
+const arN=(n,one,two,few,many)=>n===1?one:n===2?two:n>=3&&n<=10?n+' '+few:n+' '+many;
+const RATE={
+ar:{like:'أعجبني',likesLine:n=>n===1?'شخص واحد أعجبه هذا الإعلان':n===2?'شخصان أعجبهما هذا الإعلان':arN(n,'','','أشخاص أعجبهم هذا الإعلان','شخصًا أعجبهم هذا الإعلان'),noLikes:'لا توجد إعجابات بعد',
+  likeNeedAcc:'سجّل الدخول ليعرف البائع أن الإعلان أعجبك',ownLike:'هذا إعلانك، لا يمكنك الإعجاب به',noRatings:'لا تقييمات بعد',ratingsN:n=>arN(n,'تقييم واحد','تقييمان','تقييمات','تقييمًا'),
+  rateT:n=>'قيّم '+n,starN:k=>k===1?'نجمة واحدة':k===2?'نجمتان':k+' نجوم',rateSignIn:'سجّل الدخول لتقييم هذا الشخص',
+  rateAfterChat:n=>'يمكنك تقييم '+n+' بعد محادثة بينكما (يكتب كل واحد منكما رسالة على الأقل).',rateTap:'اضغط على النجوم لتقييم تجربتك',
+  rateYours:s=>'تقييمك: '+s+'. اضغط على النجوم لتغييره.',rateRemove:'حذف تقييمي',rated:'شكرًا! تم حفظ تقييمك',rateRemoved:'تم حذف تقييمك',myRating:'تقييمي'},
+fr:{like:'J’aime',likesLine:n=>n===1?'1 personne aime cette annonce':n+' personnes aiment cette annonce',noLikes:'Pas encore de j’aime',
+  likeNeedAcc:'Connectez-vous pour que le vendeur voie que son annonce vous plaît',ownLike:'C’est votre annonce, vous ne pouvez pas l’aimer',noRatings:'Pas encore d’avis',ratingsN:n=>n+' avis',
+  rateT:n=>'Notez '+n,starN:k=>k+(k>1?' étoiles':' étoile'),rateSignIn:'Connectez-vous pour noter cette personne',
+  rateAfterChat:n=>'Vous pourrez noter '+n+' après avoir discuté ensemble (chacun a écrit au moins un message).',rateTap:'Touchez les étoiles pour noter votre expérience',
+  rateYours:s=>'Votre note : '+s+'. Touchez les étoiles pour la modifier.',rateRemove:'Retirer ma note',rated:'Merci ! Votre note est enregistrée',rateRemoved:'Votre note a été retirée',myRating:'Ma note'},
+en:{like:'Like',likesLine:n=>n===1?'1 person likes this ad':n+' people like this ad',noLikes:'No likes yet',
+  likeNeedAcc:'Sign in so the seller can see you like this ad',ownLike:'This is your ad, you can’t like it',noRatings:'No ratings yet',ratingsN:n=>n===1?'1 rating':n+' ratings',
+  rateT:n=>'Rate '+n,starN:k=>k+(k>1?' stars':' star'),rateSignIn:'Sign in to rate this person',
+  rateAfterChat:n=>'You can rate '+n+' after you have chatted (you each wrote at least one message).',rateTap:'Tap the stars to rate your experience',
+  rateYours:s=>'Your rating: '+s+'. Tap the stars to change it.',rateRemove:'Remove my rating',rated:'Thanks! Your rating is saved',rateRemoved:'Your rating was removed',myRating:'My rating'},
+de:{like:'Gefällt mir',likesLine:n=>n===1?'1 Person gefällt diese Anzeige':n+' Personen gefällt diese Anzeige',noLikes:'Noch keine Likes',
+  likeNeedAcc:'Melde dich an, damit der Verkäufer sieht, dass dir die Anzeige gefällt',ownLike:'Das ist deine Anzeige, du kannst sie nicht liken',noRatings:'Noch keine Bewertungen',ratingsN:n=>n===1?'1 Bewertung':n+' Bewertungen',
+  rateT:n=>n+' bewerten',starN:k=>k+(k>1?' Sterne':' Stern'),rateSignIn:'Melde dich an, um diese Person zu bewerten',
+  rateAfterChat:n=>'Du kannst '+n+' bewerten, nachdem ihr gechattet habt (jeder hat mindestens eine Nachricht geschrieben).',rateTap:'Tippe auf die Sterne, um deine Erfahrung zu bewerten',
+  rateYours:s=>'Deine Bewertung: '+s+'. Tippe auf die Sterne, um sie zu ändern.',rateRemove:'Meine Bewertung entfernen',rated:'Danke! Deine Bewertung ist gespeichert',rateRemoved:'Deine Bewertung wurde entfernt',myRating:'Meine Bewertung'},
+es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+n+' personas les gusta este anuncio',noLikes:'Aún no hay me gusta',
+  likeNeedAcc:'Inicia sesión para que el vendedor vea que te gusta su anuncio',ownLike:'Es tu anuncio, no puedes darle me gusta',noRatings:'Aún sin valoraciones',ratingsN:n=>n===1?'1 valoración':n+' valoraciones',
+  rateT:n=>'Valora a '+n,starN:k=>k+(k>1?' estrellas':' estrella'),rateSignIn:'Inicia sesión para valorar a esta persona',
+  rateAfterChat:n=>'Podrás valorar a '+n+' después de chatear (cada uno escribió al menos un mensaje).',rateTap:'Toca las estrellas para valorar tu experiencia',
+  rateYours:s=>'Tu valoración: '+s+'. Toca las estrellas para cambiarla.',rateRemove:'Quitar mi valoración',rated:'¡Gracias! Tu valoración se ha guardado',rateRemoved:'Tu valoración se ha quitado',myRating:'Mi valoración'}};
+for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);

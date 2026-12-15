@@ -472,3 +472,35 @@ footer{background:transparent}
 .bub.me small.st .tk.rd{color:#0b3fd6}
 .toast.tap{pointer-events:auto;cursor:pointer}
 :root[data-mode=light] .bub.me small.st .tk.rd{color:#7cc4ff}
+
+/* ── Likes and star ratings ── */
+:root{--star:#f5b301;--star0:color-mix(in srgb,var(--mut) 38%,transparent)}
+:root[data-mode=light]{--star:#e29a00}
+.fav.n{width:auto!important;min-width:36px;padding-inline:4px 6px;display:inline-flex;align-items:center;gap:3px}
+.fav small{font-size:14px;font-weight:800;color:#fff;line-height:1}
+.ia.own{color:var(--red);cursor:default}.ia.own:hover{background:none}
+.big .lks{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:15px;font-weight:700;color:var(--ink)}
+.big .lks:empty{display:none}.big .lks svg{color:var(--red);flex:none}
+.rt,.bar h1 .rt{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--mut);margin:0;vertical-align:middle;white-space:nowrap}
+.rt:empty{display:none}
+.rt b{color:var(--ink);font-weight:800}
+.rt .srow{position:relative;display:inline-block;width:86px;height:17px;flex:none;margin:0}
+.rt .srow svg{display:block;width:86px;height:17px;fill:var(--star0)}
+.rt .srow>span{position:absolute;top:0;inset-inline-start:0;height:100%;overflow:hidden;display:block;margin:0}
+.rt .srow>span svg{fill:var(--star)}
+[dir=rtl] .rt .srow svg{transform:scaleX(-1)}
+.rt.c{margin-inline-start:8px;gap:3px;font-size:13px;padding:1px 8px 1px 6px;border-radius:99px;background:color-mix(in srgb,var(--star) 16%,transparent);color:var(--ink)}
+.rt.c svg{width:14px;height:14px;fill:var(--star)}
+.bar h1 .rt{display:flex;margin-top:6px}.bar h1 .rt>span:not(.srow){display:inline;margin:0}.bar h1 .rt .srow{display:inline-block;margin:0}.bar h1 .rt .srow>span{display:block;margin:0}
+.rate{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.rate b{font-size:16px}
+.rate small{color:var(--mut);font-size:14px;line-height:1.45}
+.sin{display:flex;gap:2px;margin-inline-start:-6px}
+.sin button{width:46px;height:46px;border:0;background:none;padding:6px;border-radius:50%;display:grid;place-items:center;transition:transform .12s}
+.sin button svg{width:32px;height:32px;fill:var(--star0);transition:fill .12s}
+.sin button.on svg{fill:var(--star)}
+.sin:not(.off) button:hover svg,.sin:not(.off) button:has(~ button:hover) svg{fill:var(--star)}
+.sin:not(.off) button:active{transform:scale(.88)}
+.sin.off button{opacity:.55}
+.unrate{justify-self:start;border:0;background:none;color:var(--red);font-weight:700;min-height:40px;padding:0;text-decoration:underline}
+#arate .rt{margin-top:2px}

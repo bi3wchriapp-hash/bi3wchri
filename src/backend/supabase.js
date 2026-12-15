@@ -18,7 +18,7 @@ export function createSupabaseBackend(url, key) {
       id: r.id, t: r.title, c: r.cat, city: r.city, sec: r.sec, p: r.price, neg: r.neg ? 1 : 0, d: r.descr,
       x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone, by: r.user_id,
       ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
-      img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active',
+      img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active', lk: r.like_count || 0,
     };
   };
 
@@ -176,6 +176,48 @@ export function createSupabaseBackend(url, key) {
     async report(rep) {
       const { error } = await sb.from('reports').insert({ ad_id: rep.ad, reason: rep.r, note: rep.note || '' });
       if (error && error.code === '23505') { const e = new Error('duplicate'); e.dup = true; throw e }
+      if (error) throw error;
+    },
+
+    // ── Likes (a like is a favourite that the seller and others can count) ──
+    hasLikes: true,
+    // Ids of the ads I liked.
+    async myLikes() {
+      if (!uid) return [];
+      const { data, error } = await sb.from('ad_likes').select('ad_id').eq('user_id', uid).order('created_at', { ascending: false }).limit(1000);
+      if (error) throw error;
+      return data.map(r => r.ad_id);
+    },
+    async like(id, on) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = on ? await sb.from('ad_likes').insert({ ad_id: id }) : await sb.from('ad_likes').delete().eq('ad_id', id).eq('user_id', uid);
+      if (error && error.code !== '23505') throw error; // 23505 = already liked
+    },
+
+    // ── Star ratings ──
+    // Public summary of one person: {avg, n}
+    async ratingOf(who) {
+      const { data, error } = await sb.from('user_ratings').select('avg,n').eq('user_id', who).maybeSingle();
+      if (error) throw error;
+      return { avg: data ? Number(data.avg) : 0, n: data ? data.n : 0 };
+    },
+    // The stars I gave this person (0 = none) and whether I may rate them (we both wrote in a chat).
+    async myRating(who) {
+      if (!uid || who === uid) return { stars: 0, can: false };
+      const [r, c] = await Promise.all([
+        sb.from('ratings').select('stars').eq('user_id', who).eq('rater_id', uid).maybeSingle(),
+        sb.rpc('can_rate', { target: who }),
+      ]);
+      if (r.error) throw r.error;
+      if (c.error) throw c.error;
+      return { stars: r.data ? r.data.stars : 0, can: !!c.data };
+    },
+    // stars 1-5 saves or changes my rating; 0 removes it.
+    async rate(who, stars) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = stars
+        ? await sb.from('ratings').upsert({ user_id: who, rater_id: uid, stars }, { onConflict: 'user_id,rater_id' })
+        : await sb.from('ratings').delete().eq('user_id', who).eq('rater_id', uid);
       if (error) throw error;
     },
 
