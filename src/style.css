@@ -143,6 +143,7 @@ form.f{display:grid;gap:14px}
 .wel .btn{width:min(340px,100%);min-height:54px;font-size:17px}
 .wel .go{background:var(--grad2);color:var(--on);border-radius:999px}
 .wel .later{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;margin-top:10px}
+.lsel{appearance:none;-webkit-appearance:none;cursor:pointer;padding-inline:16px 34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' fill='none' stroke='%23f4f6f5' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:16px;background-position:right 12px center}[dir=rtl] .lsel{background-position:left 12px center}.lsel option{background:var(--card);color:var(--ink)}
 .wel .wl{position:absolute;top:16px;inset-inline-end:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);background:none;color:#fff;font-weight:600}
 
 .danger{background:none;border:0;color:var(--red);font-weight:700;min-height:44px;text-decoration:underline}

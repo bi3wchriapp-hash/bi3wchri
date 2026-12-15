@@ -1,7 +1,7 @@
 # بيع و شري · Bi3 w Chri
 
 A classifieds marketplace for Mauritania: cars, real estate, phones, livestock, jobs and services, priced in MRU.
-The app is in Arabic (right-to-left) and French, works on phones and computers, and can be installed on a phone's home screen.
+The app is in Arabic (right-to-left), French and English, works on phones and computers, and can be installed on a phone's home screen.
 
 ## What it does
 
@@ -53,7 +53,7 @@ Ads expire 60 days after posting (`expires_at`).
 | --- | --- |
 | `index.html` | Page structure and dialogs |
 | `src/style.css` | Design (dark, photo-first) |
-| `src/data.js` | Categories, cities, extra fields, Arabic and French texts, demo ads |
+| `src/data.js` | Categories, cities, extra fields, Arabic, French and English texts, demo ads |
 | `src/main.js` | App logic |
 | `src/backend/supabase.js` | Live data: sign-in, ads, photos, chat, reports |
 | `src/backend/local.js` | Preview data kept in the browser |

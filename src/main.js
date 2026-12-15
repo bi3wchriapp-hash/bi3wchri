@@ -18,12 +18,13 @@ let lang=ls.get('bwc_lang','ar'),ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
-const t=k=>T[lang][k];
+const t=k=>T[lang][k]??T.fr[k];
+const L3=x=>(lang==='ar'?x[1]:lang==='en'&&x[3]?x[3]:x[2]);
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
-const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(lang==='ar'?c[1]:c[2]):''};
-const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(lang==='ar'?x[1]:x[2]):''};
+const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
+const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
 const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
-const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(lang==='ar'?s[1]:s[2])+'</option>').join('');
+const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
 const price=a=>a.p==null||a.p===''?t('talk'):Number(a.p).toLocaleString('fr-FR')+' '+t('cur');
 const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return t('now');if(m<60)return t('ago')(m,'m');const h=Math.round(m/60);if(h<24)return t('ago')(h,'h');return t('ago')(Math.round(h/24),'d')};
 const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},'33':{re:/^[1-9]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},'1':{re:/^[2-9]\d{9}$/,ex:'(555) 123-4567',f:p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')}};
@@ -36,16 +37,16 @@ const okImg=v=>typeof v==='string'&&(v.startsWith('data:image/')||v.startsWith('
 const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
 const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':'<svg viewBox="0 0 24 24">'+ic[c.i]+'</svg>';return '<div class="ph" style="--cc:'+c.c+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
 const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
-const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=d.o.find(z=>z[0]===v);return o?(lang==='ar'?o[1]:o[2]):''}return d.f(v,lang)};
+const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=d.o.find(z=>z[0]===v);return o?(L3(o)):''}return d.f(v,lang)};
 const xFacts=a=>(CATX[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k])).filter(Boolean);
 let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  $('#langBtn').textContent=$('#welLang').textContent=lang==='ar'?'Français':'العربية';
+  $('#langBtn').value=$('#welLang').value=lang;
   $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
-  const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(lang==='ar'?c[1]:c[2])+'</option>').join('');
+  const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
   fillSect();fillX();
@@ -56,7 +57,7 @@ function applyLang(){
   render();
 }
 function fillX(){const s=$('#xflt'),k=xKey(F.cat);s.hidden=!k;if(!k){F.x='';return}
-  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('');s.value=F.x}
+  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(L3(o))+'</option>').join('');s.value=F.x}
 function fillSect(){
   const s=$('#sect');s.hidden=!F.city;if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
 }
@@ -125,7 +126,7 @@ function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
 const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
 $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
-$('#welLang').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
+$('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 let codeStep=false;
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
@@ -173,7 +174,7 @@ $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';applyLang()});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
-$('#langBtn').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
+$('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 $('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);render();return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
@@ -189,7 +190,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   if(live&&!confirm(t('del')+' ?'))return;
   try{await backend.deleteAd(id);$('#dlgAd').close();toast(t('deleted'))}catch(err){toast(t('e_save'))}});
 let editing=null;
-function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
+function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
 $('#fcat').addEventListener('change',e=>{const old={};$('#xf').querySelectorAll('[name^=x_]').forEach(i=>old[i.name.slice(2)]=i.value);renderXF(e.target.value,old)});
 function openPost(ad){if(!prof){pending=true;toast(t('needAcc'));openAcc();return}
   const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
@@ -225,7 +226,7 @@ function chatList(){const m=new Map();
   for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
   return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&x.ts>(seen[c.key]||0));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
 function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
-const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':'fr-FR',{day:'numeric',month:'short'})};
+const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{day:'numeric',month:'short'})};
 function renderChat(){const b=$('#chatBody');
   if(chatView==='list'){$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!backend.hasChat){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}

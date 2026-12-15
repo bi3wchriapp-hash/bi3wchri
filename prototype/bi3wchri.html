@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0b0d0c">
 <title>بيع و شري · Bi3 w Chri</title>
-<meta name="claude:search" content="Bi3 w Chri is a classifieds marketplace for Mauritania where people post and browse ads for cars, real estate, phones, livestock, jobs and services, with prices in ouguiya. It works in Arabic and French, with search, category and city filters, favorites, and a form to post an ad with a photo. It has a photo-first, Instagram-style dark look with story-style category circles, square photo tiles and gradient buttons, similar to a local small-ads site. Buyers can message sellers in an in-app chat.">
+<meta name="claude:search" content="Bi3 w Chri is a classifieds marketplace for Mauritania where people post and browse ads for cars, real estate, phones, livestock, jobs and services, with prices in ouguiya. It works in Arabic, French and English, with search, category and city filters, favorites, and a form to post an ad with a photo. It has a photo-first, Instagram-style dark look with story-style category circles, square photo tiles and gradient buttons, similar to a local small-ads site. Buyers can message sellers in an in-app chat.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@ header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:40;bo
     <button class="hb" id="mineBtn" data-t="mine"></button>
     <button class="hb" id="msgBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" fill="currentColor"/></svg><span data-t="msgs"></span><b class="badge" hidden></b></button>
     <button class="hb" id="favBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
-    <button class="hb" id="langBtn">Français</button>
+    <select class="hb lsel" id="langBtn" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
     <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span></button>
     <button class="hb post" id="postBtn">+ <span data-t="post"></span></button>
   </div>
@@ -243,12 +243,13 @@ form.f{display:grid;gap:14px}
 .wel .btn{width:min(340px,100%);min-height:54px;font-size:17px}
 .wel .go{background:var(--grad2);color:var(--on);border-radius:999px}
 .wel .later{background:transparent;color:var(--ink);border:1px solid var(--line);border-radius:999px;margin-top:10px}
+.lsel{appearance:none;-webkit-appearance:none;cursor:pointer;padding-inline:16px 34px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18' fill='none' stroke='%23f4f6f5' stroke-width='1.8'/%3E%3C/svg%3E");background-repeat:no-repeat;background-size:16px;background-position:right 12px center}[dir=rtl] .lsel{background-position:left 12px center}.lsel option{background:var(--card);color:var(--ink)}
 .wel .wl{position:absolute;top:16px;inset-inline-end:16px;min-height:44px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.4);background:none;color:#fff;font-weight:600}
 
 .danger{background:none;border:0;color:var(--red);font-weight:700;min-height:44px;text-decoration:underline}
 </style>
 <div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT">
-  <button class="wl" id="welLang">Français</button>
+  <select class="wl lsel" id="welLang" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select>
   <svg class="lg" viewBox="0 0 46 46" aria-hidden="true"><rect x="3" y="9" width="40" height="32" rx="10" fill="#22c55e"/><path d="M14 13a9 9 0 0 1 18 0" fill="none" stroke="#22c55e" stroke-width="3.5" stroke-linecap="round"/><path d="M15 25l6 6 11-12" fill="none" stroke="#04140a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <h2>بيع و شري</h2>
   <h3 id="welT" data-t="w_t"></h3>
@@ -266,7 +267,7 @@ form.f{display:grid;gap:14px}
     <label><span data-t="f_city"></span><select name="city" id="acity"></select></label>
     <label><span data-t="f_sector"></span><select name="sec" id="asect"></select></label>
   </div>
-  <label><span data-t="lang"></span><select id="alang"><option value="ar">العربية</option><option value="fr">Français</option></select></label>
+  <label><span data-t="lang"></span><select id="alang"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option></select></label>
   <p class="err" id="aerr"></p>
   <button class="btn pri" id="accSave"></button>
   <button type="button" class="btn call" id="accMine" data-t="mine"></button>
@@ -325,37 +326,38 @@ tool:'<path d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5a4 4 0 0 0
 gear:'<circle cx="12" cy="12" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 box:'<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'};
 const CATS=[
-{k:'cars',ar:'سيارات',fr:'Voitures',c:'#00653a',i:'cars'},
-{k:'realestate',ar:'عقارات',fr:'Immobilier',c:'#a8661b',i:'home'},
-{k:'phones',ar:'هواتف',fr:'Téléphones',c:'#1d5fa8',i:'phone'},
-{k:'electronics',ar:'إلكترونيات',fr:'Électronique',c:'#4a4f9c',i:'elec'},
-{k:'house',ar:'أثاث ومنزل',fr:'Maison & meubles',c:'#8c5a3c',i:'sofa'},
-{k:'fashion',ar:'ملابس وأزياء',fr:'Mode',c:'#b0306b',i:'wear'},
-{k:'animals',ar:'مواشي وحيوانات',fr:'Bétail & animaux',c:'#c2861a',i:'camel'},
-{k:'jobs',ar:'وظائف',fr:'Emploi',c:'#2f6f73',i:'job'},
-{k:'services',ar:'خدمات',fr:'Services',c:'#6b4fa0',i:'tool'},
-{k:'parts',ar:'قطع غيار',fr:'Pièces auto',c:'#56606b',i:'gear'},
-{k:'other',ar:'أخرى',fr:'Divers',c:'#7a6a4f',i:'box'}];
+{k:'cars',ar:'سيارات',fr:'Voitures',en:'Cars',c:'#00653a',i:'cars'},
+{k:'realestate',ar:'عقارات',fr:'Immobilier',en:'Real estate',c:'#a8661b',i:'home'},
+{k:'phones',ar:'هواتف',fr:'Téléphones',en:'Phones',c:'#1d5fa8',i:'phone'},
+{k:'electronics',ar:'إلكترونيات',fr:'Électronique',en:'Electronics',c:'#4a4f9c',i:'elec'},
+{k:'house',ar:'أثاث ومنزل',fr:'Maison & meubles',en:'Home & furniture',c:'#8c5a3c',i:'sofa'},
+{k:'fashion',ar:'ملابس وأزياء',fr:'Mode',en:'Fashion',c:'#b0306b',i:'wear'},
+{k:'animals',ar:'مواشي وحيوانات',fr:'Bétail & animaux',en:'Livestock & animals',c:'#c2861a',i:'camel'},
+{k:'jobs',ar:'وظائف',fr:'Emploi',en:'Jobs',c:'#2f6f73',i:'job'},
+{k:'services',ar:'خدمات',fr:'Services',en:'Services',c:'#6b4fa0',i:'tool'},
+{k:'parts',ar:'قطع غيار',fr:'Pièces auto',en:'Car parts',c:'#56606b',i:'gear'},
+{k:'other',ar:'أخرى',fr:'Divers',en:'Other',c:'#7a6a4f',i:'box'}];
 const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit']];
 const SECT={
 nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett']],
-ndb:[['centre','وسط المدينة','Centre-ville'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
-zouerate:[['centre','وسط المدينة','Centre-ville'],['tazadit','تازاديت','Tazadit'],['snim','حي اسنيم','Cité SNIM']]};
-const sects=c=>SECT[c]||[['centre','وسط المدينة','Centre-ville']];
+ndb:[['centre','وسط المدينة','Centre-ville','City centre'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
+zouerate:[['centre','وسط المدينة','Centre-ville','City centre'],['tazadit','تازاديت','Tazadit'],['snim','حي اسنيم','Cité SNIM','SNIM estate']]};
+const sects=c=>SECT[c]||[['centre','وسط المدينة','Centre-ville','City centre']];
 const XF={
-year:{n:1,min:1960,max:2027,ar:'سنة الصنع',fr:'Année',f:v=>String(v)},
-km:{n:1,ar:'الكيلومترات',fr:'Kilométrage',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' كم':' km')},
-fuel:{o:[['diesel','ديزل','Diesel'],['petrol','بنزين','Essence'],['hybrid','هجين','Hybride'],['elec','كهربائي','Électrique']],ar:'الوقود',fr:'Carburant'},
-gear:{o:[['man','عادي','Manuelle'],['auto','أوتوماتيك','Automatique']],ar:'ناقل الحركة',fr:'Boîte'},
-deal:{o:[['sale','للبيع','À vendre'],['rent','للإيجار','À louer']],ar:'نوع العرض',fr:'Type d’offre'},
-rooms:{n:1,min:0,max:99,ar:'عدد الغرف',fr:'Pièces',f:v=>v+(lang==='ar'?' غرف':' pièces')},
-area:{n:1,ar:'المساحة (م²)',fr:'Surface (m²)',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' م²':' m²')},
-cond:{o:[['new','جديد','Neuf'],['used','مستعمل','Occasion']],ar:'الحالة',fr:'État'}};
+year:{n:1,min:1960,max:2027,ar:'سنة الصنع',fr:'Année',en:'Year',f:v=>String(v)},
+km:{n:1,ar:'الكيلومترات',fr:'Kilométrage',en:'Mileage',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' كم':' km')},
+fuel:{o:[['diesel','ديزل','Diesel','Diesel'],['petrol','بنزين','Essence','Petrol'],['hybrid','هجين','Hybride','Hybrid'],['elec','كهربائي','Électrique','Electric']],ar:'الوقود',fr:'Carburant',en:'Fuel'},
+gear:{o:[['man','عادي','Manuelle','Manual'],['auto','أوتوماتيك','Automatique','Automatic']],ar:'ناقل الحركة',fr:'Boîte',en:'Gearbox'},
+deal:{o:[['sale','للبيع','À vendre','For sale'],['rent','للإيجار','À louer','For rent']],ar:'نوع العرض',fr:'Type d’offre',en:'Offer type'},
+rooms:{n:1,min:0,max:99,ar:'عدد الغرف',fr:'Pièces',en:'Rooms',f:v=>v+(lang==='ar'?' غرف':(lang==='fr'?' pièces':' rooms'))},
+area:{n:1,ar:'المساحة (م²)',fr:'Surface (m²)',en:'Size (m²)',f:v=>Number(v).toLocaleString('fr-FR')+(lang==='ar'?' م²':' m²')},
+cond:{o:[['new','جديد','Neuf','New'],['used','مستعمل','Occasion','Used']],ar:'الحالة',fr:'État',en:'Condition'}};
 const CATX={cars:['year','km','fuel','gear'],realestate:['deal','rooms','area'],phones:['cond'],electronics:['cond'],house:['cond'],fashion:['cond'],parts:['cond']};
 const xKey=c=>(CATX[c]||[]).find(k=>XF[k].o);
 const T={
 ar:{edit:'تعديل',editT:'تعديل الإعلان',saveEd:'حفظ التعديلات',updated:'تم تحديث إعلانك',report:'الإبلاغ عن هذا الإعلان',repT:'الإبلاغ عن إعلان',r_scam:'احتيال أو نصب',r_sold:'تم بيعه أو غير متوفر',r_cat:'فئة أو سعر خاطئ',r_bad:'محتوى مسيء أو ممنوع',r_other:'سبب آخر',r_note:'تفاصيل (اختياري)',r_send:'إرسال البلاغ',r_pick:'اختر سببًا.',reported:'شكرًا، تم إرسال البلاغ وإخفاء الإعلان عنك',f_photos:'صور (حتى 5، الأولى هي الغلاف)',maxPh:'5 صور كحد أقصى',cover:'الغلاف',anyx:'الكل',e_year:'سنة غير صحيحة.',privNote:'لا تشارك كلمات السر أو معلومات بنكية في الرسائل.',you:'أنت',msgs:'الرسائل',msg:'راسل البائع',noChats:'لا توجد محادثات بعد. افتح إعلانًا واضغط «راسل البائع».',typeMsg:'اكتب رسالة…',send:'إرسال',showPh:'إظهار رقمي في الإعلان',onlyChat:'يفضّل البائع التواصل عبر الرسائل.',chatOff:'المراسلة تعمل في التطبيق المنشور فقط.',demoChat:'هذا إعلان مثال، لن يرد أحد على الرسائل.',e_send:'تعذّر الإرسال، حاول مرة أخرى.',about:'بخصوص: ',copied:'تم نسخ الرقم',w_t:'مرحبًا بك في بيع و شري',w_s:'بيع وشراء في حيّك: نواكشوط، نواذيبو، ازويرات وكل موريتانيا.',w_create:'إنشاء حساب',w_browse:'تصفح أولًا',signup:'إنشاء حساب',signupBtn:'إنشاء حسابي',created:'تم إنشاء حسابك، مرحبًا!',delAcc:'حذف حسابي',accDel:'تم حذف الحساب',home:'الرئيسية',sell:'بيع',acc:'حسابي',sector:'الحي',alls:'كل الأحياء',f_sector:'الحي',acc_t:'حسابي',acc_note:'احفظ معلوماتك مرة واحدة، وستُملأ تلقائيًا في كل إعلان.',saveProf:'حفظ',profSaved:'تم حفظ الحساب',lang:'اللغة',myCount:n=>n+' إعلان منشور',sellerAds:'كل إعلانات البائع',sellerT:n=>'إعلانات '+n,needAcc:'أنشئ حسابك أولًا',mine:'إعلاناتي',favs:'المفضلة',post:'أضف إعلان',find:'بحث',q:'ماذا تبحث عنه؟ سيارة، هاتف، منزل…',allc:'كل المدن',all:'كل الإعلانات',min:'السعر من',max:'إلى',s_new:'الأحدث',s_low:'الأرخص',s_high:'الأغلى',count:n=>n+' إعلان',live:'إعلانات مباشرة، يراها كل من يفتح الموقع',local:'وضع المعاينة: إعلاناتك محفوظة على هذا الجهاز فقط',loading:'جاري التحميل…',none:'لا توجد إعلانات',none2:'جرّب كلمة أخرى أو مدينة أخرى، أو أضف أول إعلان.',sample:'مثال',cur:'أوقية',talk:'السعر قابل للنقاش',neg:'قابل للنقاش',detail:'تفاصيل الإعلان',newad:'إعلان جديد',f_title:'عنوان الإعلان',f_cat:'الفئة',f_city:'المدينة',f_price:'السعر (أوقية جديدة)',f_neg:'قابل للنقاش',f_desc:'الوصف',f_photo:'صورة (اختياري)',f_name:'اسمك',f_phone:'رقم الهاتف (اختياري)',publish:'نشر الإعلان',e_title:'اكتب عنوانًا من 4 أحرف على الأقل.',e_phone:'رقم غير صحيح لهذا البلد. موريتانيا: 8 أرقام (2/3/4)، فرنسا: 06 12 34 56 78، أمريكا: 10 أرقام.',e_name:'اكتب اسمك.',e_save:'تعذّر النشر، حاول مرة أخرى.',ok:'تم نشر إعلانك',deleted:'تم حذف الإعلان',wa:'واتساب',call:'اتصال',del:'حذف إعلاني',seller:'البائع',ago:(n,u)=>'منذ '+n+' '+({m:'دقيقة',h:'ساعة',d:'يوم'})[u],now:'الآن',foot:'سوق الإعلانات المبوبة في موريتانيا',safety:'نصيحة: قابل البائع في مكان عام وافحص السلعة قبل الدفع.',favsT:'إعلاناتي المفضلة',mineT:'إعلاناتي',waMsg:'السلام عليكم، رأيت إعلانك على بيع و شري: '},
-fr:{edit:'Modifier',editT:'Modifier l’annonce',saveEd:'Enregistrer les modifications',updated:'Votre annonce est mise à jour',report:'Signaler cette annonce',repT:'Signaler une annonce',r_scam:'Arnaque ou fraude',r_sold:'Déjà vendu ou indisponible',r_cat:'Mauvaise catégorie ou prix',r_bad:'Contenu choquant ou interdit',r_other:'Autre raison',r_note:'Détails (facultatif)',r_send:'Envoyer le signalement',r_pick:'Choisissez une raison.',reported:'Merci, signalement envoyé. L’annonce est masquée pour vous.',f_photos:'Photos (jusqu’à 5, la 1re est la couverture)',maxPh:'5 photos maximum',cover:'Couverture',anyx:'Tous',e_year:'Année invalide.',privNote:'Ne partagez jamais de mot de passe ou d’infos bancaires dans les messages.',you:'Vous',msgs:'Messages',msg:'Envoyer un message',noChats:'Pas encore de conversation. Ouvrez une annonce et touchez « Envoyer un message ».',typeMsg:'Écrire un message…',send:'Envoyer',showPh:'Afficher mon numéro dans l’annonce',onlyChat:'Ce vendeur préfère être contacté par message.',chatOff:'La messagerie fonctionne uniquement dans l’app publiée.',demoChat:'Annonce d’exemple : personne ne répondra.',e_send:'Envoi impossible, réessayez.',about:'Annonce : ',copied:'Numéro copié',w_t:'Bienvenue sur Bi3 w Chri',w_s:'Achetez et vendez dans votre quartier : Nouakchott, Nouadhibou, Zouérate et toute la Mauritanie.',w_create:'Créer un compte',w_browse:'Parcourir d’abord',signup:'Créer un compte',signupBtn:'Créer mon compte',created:'Compte créé, bienvenue !',delAcc:'Supprimer mon compte',accDel:'Compte supprimé',home:'Accueil',sell:'Vendre',acc:'Compte',sector:'Quartier',alls:'Tous les quartiers',f_sector:'Quartier',acc_t:'Mon compte',acc_note:'Enregistrez vos infos une fois, elles seront remplies dans chaque annonce.',saveProf:'Enregistrer',profSaved:'Compte enregistré',lang:'Langue',myCount:n=>n+' annonce'+(n>1?'s':'')+' en ligne',sellerAds:'Toutes ses annonces',sellerT:n=>'Annonces de '+n,needAcc:'Créez d’abord votre compte',mine:'Mes annonces',favs:'Favoris',post:'Déposer une annonce',find:'Rechercher',q:'Que cherchez-vous ? voiture, téléphone, maison…',allc:'Toutes les villes',all:'Toutes les annonces',min:'Prix min',max:'Prix max',s_new:'Plus récentes',s_low:'Moins chères',s_high:'Plus chères',count:n=>n+' annonce'+(n>1?'s':''),live:'Annonces en direct, visibles par tous les visiteurs',local:'Mode aperçu : vos annonces restent sur cet appareil',loading:'Chargement…',none:'Aucune annonce',none2:'Essayez un autre mot ou une autre ville, ou déposez la première annonce.',sample:'exemple',cur:'MRU',talk:'Prix à discuter',neg:'Négociable',detail:"Détail de l'annonce",newad:'Nouvelle annonce',f_title:"Titre de l'annonce",f_cat:'Catégorie',f_city:'Ville',f_price:'Prix (MRU)',f_neg:'Négociable',f_desc:'Description',f_photo:'Photo (facultatif)',f_name:'Votre nom',f_phone:'Téléphone (facultatif)',publish:"Publier l'annonce",e_title:'Écrivez un titre d’au moins 4 caractères.',e_phone:'Numéro invalide pour ce pays. Mauritanie : 8 chiffres (2/3/4), France : 06 12 34 56 78, USA : 10 chiffres.',e_name:'Écrivez votre nom.',e_save:'Publication impossible, réessayez.',ok:'Votre annonce est publiée',deleted:'Annonce supprimée',wa:'WhatsApp',call:'Appeler',del:'Supprimer mon annonce',seller:'Vendeur',ago:(n,u)=>'il y a '+n+' '+({m:'min',h:'h',d:'j'})[u],now:"à l'instant",foot:'Les petites annonces de Mauritanie',safety:'Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.',favsT:'Mes favoris',mineT:'Mes annonces',waMsg:'Bonjour, j’ai vu votre annonce sur Bi3 w Chri : '}};
+fr:{edit:'Modifier',editT:'Modifier l’annonce',saveEd:'Enregistrer les modifications',updated:'Votre annonce est mise à jour',report:'Signaler cette annonce',repT:'Signaler une annonce',r_scam:'Arnaque ou fraude',r_sold:'Déjà vendu ou indisponible',r_cat:'Mauvaise catégorie ou prix',r_bad:'Contenu choquant ou interdit',r_other:'Autre raison',r_note:'Détails (facultatif)',r_send:'Envoyer le signalement',r_pick:'Choisissez une raison.',reported:'Merci, signalement envoyé. L’annonce est masquée pour vous.',f_photos:'Photos (jusqu’à 5, la 1re est la couverture)',maxPh:'5 photos maximum',cover:'Couverture',anyx:'Tous',e_year:'Année invalide.',privNote:'Ne partagez jamais de mot de passe ou d’infos bancaires dans les messages.',you:'Vous',msgs:'Messages',msg:'Envoyer un message',noChats:'Pas encore de conversation. Ouvrez une annonce et touchez « Envoyer un message ».',typeMsg:'Écrire un message…',send:'Envoyer',showPh:'Afficher mon numéro dans l’annonce',onlyChat:'Ce vendeur préfère être contacté par message.',chatOff:'La messagerie fonctionne uniquement dans l’app publiée.',demoChat:'Annonce d’exemple : personne ne répondra.',e_send:'Envoi impossible, réessayez.',about:'Annonce : ',copied:'Numéro copié',w_t:'Bienvenue sur Bi3 w Chri',w_s:'Achetez et vendez dans votre quartier : Nouakchott, Nouadhibou, Zouérate et toute la Mauritanie.',w_create:'Créer un compte',w_browse:'Parcourir d’abord',signup:'Créer un compte',signupBtn:'Créer mon compte',created:'Compte créé, bienvenue !',delAcc:'Supprimer mon compte',accDel:'Compte supprimé',home:'Accueil',sell:'Vendre',acc:'Compte',sector:'Quartier',alls:'Tous les quartiers',f_sector:'Quartier',acc_t:'Mon compte',acc_note:'Enregistrez vos infos une fois, elles seront remplies dans chaque annonce.',saveProf:'Enregistrer',profSaved:'Compte enregistré',lang:'Langue',myCount:n=>n+' annonce'+(n>1?'s':'')+' en ligne',sellerAds:'Toutes ses annonces',sellerT:n=>'Annonces de '+n,needAcc:'Créez d’abord votre compte',mine:'Mes annonces',favs:'Favoris',post:'Déposer une annonce',find:'Rechercher',q:'Que cherchez-vous ? voiture, téléphone, maison…',allc:'Toutes les villes',all:'Toutes les annonces',min:'Prix min',max:'Prix max',s_new:'Plus récentes',s_low:'Moins chères',s_high:'Plus chères',count:n=>n+' annonce'+(n>1?'s':''),live:'Annonces en direct, visibles par tous les visiteurs',local:'Mode aperçu : vos annonces restent sur cet appareil',loading:'Chargement…',none:'Aucune annonce',none2:'Essayez un autre mot ou une autre ville, ou déposez la première annonce.',sample:'exemple',cur:'MRU',talk:'Prix à discuter',neg:'Négociable',detail:"Détail de l'annonce",newad:'Nouvelle annonce',f_title:"Titre de l'annonce",f_cat:'Catégorie',f_city:'Ville',f_price:'Prix (MRU)',f_neg:'Négociable',f_desc:'Description',f_photo:'Photo (facultatif)',f_name:'Votre nom',f_phone:'Téléphone (facultatif)',publish:"Publier l'annonce",e_title:'Écrivez un titre d’au moins 4 caractères.',e_phone:'Numéro invalide pour ce pays. Mauritanie : 8 chiffres (2/3/4), France : 06 12 34 56 78, USA : 10 chiffres.',e_name:'Écrivez votre nom.',e_save:'Publication impossible, réessayez.',ok:'Votre annonce est publiée',deleted:'Annonce supprimée',wa:'WhatsApp',call:'Appeler',del:'Supprimer mon annonce',seller:'Vendeur',ago:(n,u)=>'il y a '+n+' '+({m:'min',h:'h',d:'j'})[u],now:"à l'instant",foot:'Les petites annonces de Mauritanie',safety:'Conseil : rencontrez le vendeur dans un lieu public et vérifiez l’article avant de payer.',favsT:'Mes favoris',mineT:'Mes annonces',waMsg:'Bonjour, j’ai vu votre annonce sur Bi3 w Chri : '},
+en:{edit:'Edit',editT:'Edit ad',saveEd:'Save changes',updated:'Your ad has been updated',report:'Report this ad',repT:'Report an ad',r_scam:'Scam or fraud',r_sold:'Already sold or unavailable',r_cat:'Wrong category or price',r_bad:'Offensive or prohibited content',r_other:'Other reason',r_note:'Details (optional)',r_send:'Send report',r_pick:'Choose a reason.',reported:'Thanks, report sent. The ad is now hidden for you.',f_photos:'Photos (up to 5, the first is the cover)',maxPh:'5 photos maximum',cover:'Cover',anyx:'All',e_year:'Invalid year.',privNote:'Never share passwords or bank details in messages.',you:'You',msgs:'Messages',msg:'Message seller',noChats:'No conversations yet. Open an ad and tap “Message seller”.',typeMsg:'Write a message…',send:'Send',showPh:'Show my number in the ad',onlyChat:'This seller prefers to be contacted by message.',chatOff:'Messaging only works in the online version.',demoChat:'Sample ad: nobody will reply.',e_send:'Could not send, try again.',about:'About: ',copied:'Number copied',w_t:'Welcome to Bi3 w Chri',w_s:'Buy and sell in your neighbourhood: Nouakchott, Nouadhibou, Zouérate and all of Mauritania.',w_create:'Create an account',w_browse:'Browse first',signup:'Create an account',signupBtn:'Create my account',created:'Account created, welcome!',delAcc:'Delete my account',accDel:'Account deleted',home:'Home',sell:'Sell',acc:'Account',sector:'Neighbourhood',alls:'All neighbourhoods',f_sector:'Neighbourhood',acc_t:'My account',acc_note:'Save your details once and they are filled in on every ad.',saveProf:'Save',profSaved:'Account saved',lang:'Language',myCount:n=>n+' ad'+(n==1?'':'s')+' online',sellerAds:'All their ads',sellerT:n=>'Ads by '+n,needAcc:'Create your account first',mine:'My ads',favs:'Favourites',post:'Post an ad',find:'Search',q:'What are you looking for? car, phone, house…',allc:'All cities',all:'All ads',min:'Min price',max:'Max price',s_new:'Newest',s_low:'Cheapest',s_high:'Most expensive',count:n=>n+' ad'+(n==1?'':'s'),live:'Live ads, visible to every visitor',local:'Preview mode: your ads stay on this device',loading:'Loading…',none:'No ads',none2:'Try another word or city, or post the first ad.',sample:'sample',cur:'MRU',talk:'Price on request',neg:'Negotiable',detail:'Ad details',newad:'New ad',f_title:'Ad title',f_cat:'Category',f_city:'City',f_price:'Price (MRU)',f_neg:'Negotiable',f_desc:'Description',f_photo:'Photo (optional)',f_name:'Your name',f_phone:'Phone (optional)',publish:'Publish ad',e_title:'Write a title of at least 4 characters.',e_phone:'Invalid number for this country. Mauritania: 8 digits (2/3/4), France: 06 12 34 56 78, USA: 10 digits.',e_name:'Write your name.',e_save:'Could not publish, try again.',ok:'Your ad is published',deleted:'Ad deleted',wa:'WhatsApp',call:'Call',del:'Delete my ad',seller:'Seller',ago:(n,u)=>n+' '+({m:'min',h:'h',d:'d'})[u]+' ago',now:'just now',foot:'Classified ads in Mauritania',safety:'Tip: meet the seller in a public place and check the item before paying.',favsT:'My favourites',mineT:'My ads',waMsg:'Hello, I saw your ad on Bi3 w Chri: ',code:'Verification code (SMS)',sendCode:'Get the code',verify:'Verify and create account',codeSent:'Code sent to your phone',e_code:'Wrong or expired code.',e_sms:'Could not send the SMS. Check the number and try again.',phoneReq:'A phone number is needed to create an account.',signOut:'Sign out',signedOut:'Signed out',phoneLocked:'Your verified number',reportDup:'You already reported this ad',e_load:'Could not load ads. Check your connection.'}};
 const SAMPLES=[
 {t:'تويوتا هيلكس 2016 ديزل، حالة ممتازة',c:'cars',x:{year:2016,km:185000,fuel:'diesel',gear:'man'},p:1450000,city:'nkc',n:'محمد',ph:'36000000',d:'سيارة نظيفة، 4x4، صيانة منتظمة. الأوراق كاملة.'},
 {t:'Mercedes C 220 CDI 2008, boîte auto',c:'cars',x:{year:2008,km:240000,fuel:'diesel',gear:'auto'},p:520000,neg:1,city:'ndb',n:'Sidi',ph:'46000000',d:'Climatisation OK, pneus neufs, dédouanée.'},
@@ -381,12 +383,13 @@ if(!me){me='l'+Math.random().toString(36).slice(2,10);ls.set('bwc_me',me)}
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=ls.get('bwc_prof',null);
-const t=k=>T[lang][k];
+const t=k=>T[lang][k]??T.fr[k];
+const L3=x=>(lang==='ar'?x[1]:lang==='en'&&x[3]?x[3]:x[2]);
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
-const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(lang==='ar'?c[1]:c[2]):''};
-const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(lang==='ar'?x[1]:x[2]):''};
+const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
+const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
 const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
-const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(lang==='ar'?s[1]:s[2])+'</option>').join('');
+const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
 const price=a=>a.p==null||a.p===''?t('talk'):Number(a.p).toLocaleString('fr-FR')+' '+t('cur');
 const ago=ts=>{const m=Math.max(0,Math.round((Date.now()-ts)/6e4));if(m<1)return t('now');if(m<60)return t('ago')(m,'m');const h=Math.round(m/60);if(h<24)return t('ago')(h,'h');return t('ago')(Math.round(h/24),'d')};
 const PH={'222':{re:/^[234]\d{7}$/,ex:'2X XX XX XX',f:p=>p.replace(/(\d{2})(?=\d)/g,'$1 ')},'33':{re:/^[1-9]\d{8}$/,ex:'06 12 34 56 78',f:p=>p.replace(/^(\d)(\d{2})(\d{2})(\d{2})(\d{2})$/,'$1 $2 $3 $4 $5')},'1':{re:/^[2-9]\d{9}$/,ex:'(555) 123-4567',f:p=>p.replace(/^(\d{3})(\d{3})(\d{4})$/,'($1) $2-$3')}};
@@ -399,16 +402,16 @@ const okImg=v=>typeof v==='string'&&v.startsWith('data:image/');
 const imgsOf=a=>[a.img,...(Array.isArray(a.more)?a.more:[])].filter(okImg).slice(0,5);
 const pic=(a,pp)=>{const c=cat(a.c),I=imgsOf(a);const img=I.length?'<img src="'+esc(I[0])+'" alt="" loading="lazy">':'<svg viewBox="0 0 24 24">'+ic[c.i]+'</svg>';return '<div class="ph" style="--cc:'+c.c+'">'+img+(pp?'<span class="pp">'+esc(price(a))+'</span>'+(I.length>1?'<span class="pc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3v13H4z" fill="currentColor"/></svg>'+I.length+'</span>':''):'')+'</div>'};
 const gal=a=>{const I=imgsOf(a);if(I.length<2)return pic(a);return '<div class="gal"><div class="gt">'+I.map(s=>'<div class="ph"><img src="'+esc(s)+'" alt=""></div>').join('')+'</div><span class="gn">1/'+I.length+'</span><button class="gb pv" data-g="-1" aria-label="prev">‹</button><button class="gb nx" data-g="1" aria-label="next">›</button></div>'};
-const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=d.o.find(z=>z[0]===v);return o?(lang==='ar'?o[1]:o[2]):''}return d.f(v)};
+const xLabel=(k,v)=>{const d=XF[k];if(v==null||v==='')return '';if(d.o){const o=d.o.find(z=>z[0]===v);return o?(L3(o)):''}return d.f(v)};
 const xFacts=a=>(CATX[a.c]||[]).map(k=>xLabel(k,a.x&&a.x[k])).filter(Boolean);
 let toastT;const toast=m=>{const e=$('#toast');e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
 
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
-  $('#langBtn').textContent=$('#welLang').textContent=lang==='ar'?'Français':'العربية';
+  $('#langBtn').value=$('#welLang').value=lang;
   $('#q').placeholder=t('q');$('#pmin').placeholder=t('min');$('#pmax').placeholder=t('max');
-  const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(lang==='ar'?c[1]:c[2])+'</option>').join('');
+  const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
   fillSect();fillX();
@@ -419,7 +422,7 @@ function applyLang(){
   render();
 }
 function fillX(){const s=$('#xflt'),k=xKey(F.cat);s.hidden=!k;if(!k){F.x='';return}
-  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('');s.value=F.x}
+  s.innerHTML='<option value="">'+esc(XF[k][lang])+': '+t('anyx')+'</option>'+XF[k].o.map(o=>'<option value="'+o[0]+'">'+esc(L3(o))+'</option>').join('');s.value=F.x}
 function fillSect(){
   const s=$('#sect');s.hidden=!F.city;if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
 }
@@ -484,7 +487,7 @@ function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
 const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
 $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
-$('#welLang').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
+$('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
   $('#accH').textContent=t(prof?'acc_t':'signup');$('#accSave').textContent=t(prof?'saveProf':'signupBtn');$('#accDel').hidden=!prof;
@@ -514,7 +517,7 @@ $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('#home').addEventListener('click',e=>{e.preventDefault();Object.assign(F,{q:'',cat:'',city:'',sect:'',x:'',min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';applyLang()});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
-$('#langBtn').addEventListener('click',()=>{lang=lang==='ar'?'fr':'ar';ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
+$('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(db?'live':'local')});
 $('#grid').addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();const id=f.dataset.f;favs.has(id)?favs.delete(id):favs.add(id);ls.set('bwc_favs',[...favs]);render();return}const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
 $('#grid').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset.id)openAd(e.target.dataset.id)});
 document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>b.closest('dialog').close()));
@@ -529,7 +532,7 @@ $('#adBody').addEventListener('click',async e=>{const gb=e.target.closest('[data
   const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
   try{if(db)await db.collection('ads').doc(id).delete();else{ls.set('bwc_local',localAds().filter(a=>a.id!==id));setAds(ads.filter(a=>a.id!==id))}$('#dlgAd').close();toast(t('deleted'))}catch(err){toast(t('e_save'))}});
 let editing=null;
-function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(lang==='ar'?o[1]:o[2])+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
+function renderXF(c,v){v=v||{};$('#xf').innerHTML=(CATX[c]||[]).map(k=>{const d=XF[k],val=v[k]??'';return '<label><span>'+esc(d[lang])+'</span>'+(d.o?'<select name="x_'+k+'"><option value="">—</option>'+d.o.map(o=>'<option value="'+o[0]+'"'+(o[0]===val?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select>':'<input name="x_'+k+'" type="number" inputmode="numeric" min="'+(d.min??0)+'"'+(d.max?' max="'+d.max+'"':'')+' value="'+esc(val)+'">')+'</label>'}).join('')}
 $('#fcat').addEventListener('change',e=>{const old={};$('#xf').querySelectorAll('[name^=x_]').forEach(i=>old[i.name.slice(2)]=i.value);renderXF(e.target.value,old)});
 function openPost(ad){if(!prof){pending=true;toast(t('needAcc'));openAcc();return}
   const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
@@ -568,7 +571,7 @@ function chatList(){const m=new Map();
   for(const x of inbox){const c=m.get(x.chat)||{key:x.chat,ad:x.ad,adT:x.adT,w:x.w,wn:x.wn,msgs:[]};c.msgs.push(x);if(x.f!==me&&x.fn)c.wn=x.fn;m.set(x.chat,c)}
   return [...m.values()].map(c=>{c.msgs.sort((a,b)=>a.ts-b.ts);c.last=c.msgs[c.msgs.length-1];c.un=c.msgs.some(x=>x.f!==me&&x.ts>(seen[c.key]||0));return c}).sort((a,b)=>b.last.ts-a.last.ts)}
 function badge(){const n=chatList().filter(c=>c.un).length;document.querySelectorAll('.badge').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n})}
-const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':'fr-FR',{day:'numeric',month:'short'})};
+const tm=ts=>{const d=new Date(ts),n=new Date();return d.toDateString()===n.toDateString()?d.toLocaleTimeString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString(lang==='ar'?'ar-MR':lang==='en'?'en-GB':'fr-FR',{day:'numeric',month:'short'})};
 function renderChat(){const b=$('#chatBody');
   if(chatView==='list'){$('#chatBack').hidden=true;$('#chatForm').hidden=true;$('#chatH').textContent=t('msgs');
     if(!db){b.innerHTML='<p class="cnote">'+t('chatOff')+'</p>';return}
