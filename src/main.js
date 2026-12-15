@@ -67,7 +67,7 @@ function applyLang(){
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
   fillSect();fillX();
-  $('#tabAccT').textContent=t('acc');$('#accBtnT').textContent=prof?.n||t('acc');
+  const accL=t(!prof&&live&&me==='anon'?'login':'acc');$('#tabAccT').textContent=accL;$('#accBtnT').textContent=prof?.n||accL;
   $('#fcat').innerHTML=CATS.map(c=>'<option value="'+c.k+'">'+esc(c[lang])+'</option>').join('');
   $('#sort').innerHTML=['new','low','high'].map(s=>'<option value="'+s+'">'+t('s_'+s)+'</option>').join('');$('#sort').value=F.sort;
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'"><i style="--cc:'+c.c+'"><svg viewBox="0 0 24 24">'+ic[c.i]+'</svg></i>'+esc(c[lang])+'</button>').join('');
@@ -148,7 +148,7 @@ $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
 $('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 let codeStep=false;
-function accLabels(){const signedIn=!live||me!=='anon';$('#accH').textContent=t(prof?'acc_t':'signup');$('#accSave').textContent=t(prof?'saveProf':codeStep?'verify':signedIn?'signupBtn':'sendCode')}
+function accLabels(){const signedIn=!live||me!=='anon';$('#accH').textContent=t(prof?'acc_t':'signup');$('#accSave').textContent=t(prof?'saveProf':codeStep?'verify':signedIn?'signupBtn':'sendCode');const n=$('#accNote');n.dataset.t=signedIn?'acc_note':'loginNote';n.textContent=t(n.dataset.t);const l=$('#aPhL');l.dataset.t=signedIn?'f_phone':'phoneNum';l.textContent=t(l.dataset.t);$('#aSum').hidden=!prof}
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
   codeStep=false;$('#codeRow').hidden=true;f.code.value='';
@@ -165,7 +165,8 @@ $('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.va
 $('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#live').textContent=t(live?'live':'local');accLabels()});
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
-  if(!p.n){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
+  const anon=live&&me==='anon';
+  if(!p.n&&!anon){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
   const btn=$('#accSave');btn.disabled=true;
   try{
     if(live&&me==='anon'){
@@ -174,6 +175,11 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
         codeStep=true;$('#codeRow').hidden=false;btn.textContent=t('verify');f.code.focus();toast(t('codeSent'));return}
       const code=String(f.code.value).replace(/\D/g,'');
       try{me=await backend.verifyCode(p.cc,p.ph,code)}catch(x){er.textContent=t('e_code');return}
+      codeStep=false;$('#codeRow').hidden=true;f.code.value='';
+      let old=null;try{old=await backend.getProfile()}catch(x){}
+      if(old){prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t('welcomeBack'));return}
+      f.ph.disabled=f.cc.disabled=true;$('#accOut').hidden=false;accLabels();
+      if(!p.n){er.textContent=t('e_name');f.n.focus();return}
     }
     const isNew=!prof;
     try{await backend.saveProfile(p)}catch(x){er.textContent=t('e_save');return}

@@ -1,3 +1,4 @@
+[hidden]{display:none!important}
 /* VOICE: lively, trustworthy local souk — busy but tidy.
    IDEA: a market stall board in Nouakchott: each ad is a tag pinned on sand-coloured cloth.
    PICTURE: the listing board itself, right under the search bar.
@@ -129,6 +130,10 @@ form.f{display:grid;gap:14px}
 @media(max-width:760px){
   header{position:relative}
   .top .hb{display:none}
+  .top .hb.lsel{display:inline-flex;font-size:14px;padding-inline:10px 30px!important;max-width:118px}
+  [dir=rtl] .top .hb.lsel{background-position:left 10px center}
+  .top .hb.lsel{background-position:right 10px center}
+  .toast{bottom:calc(88px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 32px);text-align:center}
   .top{padding-block:10px}
   .search{padding-bottom:16px}
   body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
@@ -195,3 +200,4 @@ form.f{display:grid;gap:14px}
 .phc{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0;display:grid;gap:2px}.phc legend{padding:0 4px;font-weight:700}
 .hint{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:4px}
 .f label[hidden]{display:none}
+.sl[hidden]{display:none}
