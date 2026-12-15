@@ -27,7 +27,7 @@ let prof=live?null:ls.get('bwc_prof',null);
 if(taste.known())F.sort='fy'; // someone we know: open on "For you"
 const t=k=>T[lang]?.[k]??T[FALLBACK[lang]]?.[k]??T.fr[k];
 const nm=o=>o[lang]??NAMES[o.fr]?.[lang]??(FALLBACK[lang]==='en'?o.en:null)??o.fr;
-const errT=(x,k)=>t(x&&x.code==='P0001'?'e_limit':k);
+const errT=(x,k)=>{const m=String(x&&x.message||'');return t(/name_reserved/.test(m)?'e_nameRes':/phone_not_yours/.test(m)?'e_phOwn':/phone_not_verified/.test(m)?'e_phVer':x&&x.code==='P0001'?'e_limit':k)};
 const L3=x=>(lang==='ar'?x[1]:lang==='fr'?x[2]:lang==='en'?(x[3]||x[2]):(NAMES[x[2]]?.[lang]||(FALLBACK[lang]==='en'&&x[3])||x[2]));
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
@@ -290,6 +290,9 @@ function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
   if(a.by!==me&&adOpen!==id)taste.viewed(a);
   const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
+  // Live ads come without the phone number: a signed-in member fetches it (limited per day), a visitor is asked to sign in.
+  const phWait=live&&!a.sample&&a.hp&&!hasPh&&!!backend.adPhone,signed=!!(backend.uid&&backend.uid()),phSign=phWait&&!signed;
+  if(phWait&&signed&&!a.phTry){a.phTry=1;backend.adPhone(a.id).then(r=>{if(r){a.ph=r.ph;a.cc=r.cc}else a.hp=false;if(adOpen===a.id&&$('#dlgAd').open)openAd(a.id)},e=>{a.phErr=e&&e.phone==='phone_limit'?'phLimit':'onlyChat';if(adOpen===a.id&&$('#dlgAd').open)openAd(a.id)})}
   const ini=esc(String(a.n||'?').trim().charAt(0)),lk=favs.has(a.id);
   const VB=live&&!a.sample?' <span class="vb" title="'+t('verifiedT')+'"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.6 2.2 3.4-.4.9 3.3 3 1.7-1.3 3.2 1.3 3.2-3 1.7-.9 3.3-3.4-.4L12 22l-2.6-2.2-3.4.4-.9-3.3-3-1.7L3.4 12 2.1 8.8l3-1.7.9-3.3 3.4.4z" fill="currentColor"/><path d="M8 12.5l2.6 2.5L16 9.5" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'+t('verified')+'</span>':'';
   const masked=fmtPh(cc,ph).replace(/\d(?=(?:\D*\d){0,5}\D*$)/g,'•');
@@ -306,7 +309,11 @@ function openAd(id){
   +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
-  +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
+  +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>'
+    :phSign?'<div class="num"><span dir="ltr">+'+esc(cc)+' •• •• •• ••</span><button type="button" class="shownum" data-numsign>'+esc(t('signNum'))+'</button></div>'
+    :phWait&&a.phErr?'<small style="color:var(--mut)">'+esc(t(a.phErr))+'</small>'
+    :phWait?'<div class="num"><span dir="ltr">+'+esc(cc)+' •• •• •• ••</span></div>'
+    :'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
   +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
@@ -529,7 +536,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
       f.pw.value='';pwChanged=true;
     }
     const isNew=!prof;
-    try{await backend.saveProfile(p)}catch(x){er.textContent=t('e_save');return}
+    try{await backend.saveProfile(p)}catch(x){er.textContent=errT(x,'e_save');return}
     prof=p;
     const show=!!f.showph.value;if(show!==ls.get('bwc_showph',true)){ls.set('bwc_showph',show);if(!isNew&&backend.setMyAdsPhone){try{await backend.setMyAdsPhone(show?p.cc:null,show?p.ph:'')}catch(x){}}}
     applyLang();$('#dlgAcc').close();toast(t(isNew?'created':pwChanged?'pwSaved':'profSaved'));
@@ -577,6 +584,7 @@ $('#adBody').addEventListener('click',async e=>{
   const ff=e.target.closest('[data-ff]');if(ff){toggleLike(ff.dataset.ff);return}
   const st=e.target.closest('[data-star]');if(st){rateClick(+st.dataset.star);return}
   if(e.target.closest('[data-unrate]')){rateClick(0);return}
+  if(e.target.closest('[data-numsign]')){$('#dlgAd').close();toast(t('needAcc'));openAcc();return}
   const sn=e.target.closest('[data-num]');if(sn){sn.previousElementSibling.textContent=sn.dataset.num;sn.remove();return}
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
   const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
@@ -596,9 +604,9 @@ function openPost(ad,preCat){if(!prof){pending=true;toast(t('needAcc'));openAcc(
   const f=$('#pform');$('#perr').textContent='';f.reset();editing=ad&&ad.by===me?ad:null;
   $('#postH').textContent=t(editing?'editT':'newad');$('#postSave').textContent=t(editing?'saveEd':'publish');
   const src=editing||prof;
-  f.n.value=src.n||prof.n;f.cc.value=ccOf(src);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=src.ph||'';f.city.value=src.city||prof.city||'nkc';
+  f.n.value=src.n||prof.n;f.cc.value=ccOf(src);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=src.ph||(editing&&editing.hp?prof.ph:'')||'';f.city.value=src.city||prof.city||'nkc';
   $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;
-  const show=editing?!!editing.ph:ls.get('bwc_showph',true);$('#fsp').checked=show;$('#fsh').checked=!show;syncPh();
+  const show=editing?!!(editing.ph||editing.hp):ls.get('bwc_showph',true);$('#fsp').checked=show;$('#fsh').checked=!show;syncPh();
   if(!editing&&preCat)f.c.value=preCat;
   f.pu.value=editing?'new':ls.get('bwc_pin','new')==='old'?'old':'new';
   if(editing){f.t.value=editing.t;f.c.value=editing.c;f.p.value=editing.p??'';f.neg.checked=!!editing.neg;f.d.value=editing.d||''}
