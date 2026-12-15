@@ -12,8 +12,12 @@ export default defineConfig({
         description: 'Petites annonces en Mauritanie · سوق الإعلانات المبوبة في موريتانيا',
         lang: 'ar',
         dir: 'rtl',
+        id: '/',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
+        orientation: 'portrait',
+        categories: ['shopping', 'business', 'lifestyle'],
         background_color: '#0b0d0c',
         theme_color: '#0b0d0c',
         icons: [
