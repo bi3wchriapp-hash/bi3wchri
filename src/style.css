@@ -504,3 +504,8 @@ footer{background:transparent}
 .sin.off button{opacity:.55}
 .unrate{justify-self:start;border:0;background:none;color:var(--red);font-weight:700;min-height:40px;padding:0;text-decoration:underline}
 #arate .rt{margin-top:2px}
+
+/* A chat message that is still being sent */
+.bub.sending{opacity:.6}
+/* Keep room for the ads while they load, so the footer does not jump */
+.grid:empty{min-height:70vh}

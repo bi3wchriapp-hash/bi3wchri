@@ -7,7 +7,7 @@ export const LANGS = [
   ['ar', 'العربية'], ['fr', 'Français'], ['en', 'English'], ['de', 'Deutsch'],
   ['es', 'Español'], ['ff', 'Pulaar'], ['wo', 'Wolof']
 ];
-export const LOCALE = { ar: 'ar-MR', fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', ff: 'fr-FR', wo: 'fr-FR' };
+export const LOCALE = { ar: 'ar-MR-u-nu-latn', fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES', ff: 'fr-FR', wo: 'fr-FR' };
 export const FALLBACK = { de: 'en', es: 'en', ff: 'fr', wo: 'fr' };
 
 // Names used by categories, extra fields and place names, keyed by their French text.
