@@ -1,5 +1,5 @@
 // Categories, cities, extra fields, translations and demo ads.
-import { T_EXTRA, T_CATS } from './i18n-extra.js';
+import { T_EXTRA, T_CATS, T_CHAT } from './i18n-extra.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
 home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -58,3 +58,4 @@ Object.assign(T.fr,{code:'Code de vérification (SMS)',sendCode:'Recevoir le cod
 
 Object.assign(T, T_EXTRA);
 for (const l in T_CATS) T[l] = Object.assign(T[l] || {}, T_CATS[l]);
+for (const l in T_CHAT) T[l] = Object.assign(T[l] || {}, T_CHAT[l]);

@@ -181,3 +181,12 @@ Object.assign(NAMES, {
   'Pneus & jantes': { de: 'Reifen & Felgen', es: 'Neumáticos y llantas' }, 'Électricité & batteries': { de: 'Elektrik & Batterien', es: 'Electricidad y baterías' },
   'Freins & suspension': { de: 'Bremsen & Fahrwerk', es: 'Frenos y suspensión' }, 'Intérieur': { de: 'Innenraum', es: 'Interior' }, 'Phares & feux': { de: 'Scheinwerfer & Leuchten', es: 'Faros y pilotos' }
 });
+
+// Chat: read receipts (ticks) and the "new message" alert (ff and wo fall back to French).
+export const T_CHAT = {
+  ar: { tkSent: 'أُرسلت', tkDl: 'وصلت', tkRd: 'تمت القراءة', newMsg: (n, x) => 'رسالة جديدة من ' + n + ': ' + x },
+  fr: { tkSent: 'Envoyé', tkDl: 'Reçu', tkRd: 'Lu', newMsg: (n, x) => 'Nouveau message de ' + n + ' : ' + x },
+  en: { tkSent: 'Sent', tkDl: 'Delivered', tkRd: 'Seen', newMsg: (n, x) => 'New message from ' + n + ': ' + x },
+  de: { tkSent: 'Gesendet', tkDl: 'Zugestellt', tkRd: 'Gelesen', newMsg: (n, x) => 'Neue Nachricht von ' + n + ': ' + x },
+  es: { tkSent: 'Enviado', tkDl: 'Entregado', tkRd: 'Leído', newMsg: (n, x) => 'Nuevo mensaje de ' + n + ': ' + x },
+};
