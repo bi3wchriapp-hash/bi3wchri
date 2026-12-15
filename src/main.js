@@ -135,6 +135,17 @@ async function boot(){
     backend.watchAds(L=>setAds([...L,...SAMPLES]));
   }
   welcome();
+  shortcut();
+}
+// App shortcuts (long-press the app icon): /?go=post, /?go=msgs, /?go=favs
+function shortcut(){
+  const go=new URLSearchParams(location.search).get('go');
+  const act={post:()=>openPost(),msgs:()=>openInbox(),favs:()=>$('#favBtn').click()}[go];
+  if(!go)return;
+  history.replaceState(null,'','/');
+  if(!act)return;
+  $('#wel').classList.remove('on');
+  act();
 }
 
 $('#sform').addEventListener('submit',e=>{e.preventDefault();F.q=$('#q').value;if(F.city!==$('#city').value){F.city=$('#city').value;F.sect='';fillSect()}F.view='';render();$('#title').scrollIntoView({behavior:'smooth',block:'start'})});
