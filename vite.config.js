@@ -18,6 +18,14 @@ export default defineConfig({
         display: 'standalone',
         orientation: 'portrait',
         categories: ['shopping', 'business', 'lifestyle'],
+        display_override: ['standalone', 'minimal-ui'],
+        launch_handler: { client_mode: 'navigate-existing' },
+        prefer_related_applications: false,
+        shortcuts: [
+          { name: 'أضف إعلان · Déposer une annonce', short_name: 'أضف إعلان', url: '/?go=post', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'الرسائل · Messages', short_name: 'الرسائل', url: '/?go=msgs', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+          { name: 'المفضلة · Favoris', short_name: 'المفضلة', url: '/?go=favs', icons: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }] },
+        ],
         background_color: '#0b0d0c',
         theme_color: '#0b0d0c',
         icons: [
