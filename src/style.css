@@ -201,3 +201,7 @@ form.f{display:grid;gap:14px}
 .hint{display:block;font-weight:400;color:var(--mut);font-size:12px;margin-top:4px}
 .f label[hidden]{display:none}
 .sl[hidden]{display:none}
+.pw{position:relative;display:block}.pw input{width:100%;padding-inline-end:52px!important}
+.eye{position:absolute;inset-inline-end:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer;border-radius:10px}.eye[aria-pressed=true]{color:var(--g2)}
+.amlinks{display:flex;flex-direction:column;align-items:center;gap:0}
+.lnk{background:none;border:0;color:var(--g2);font:inherit;font-size:15px;font-weight:700;padding:10px 8px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}

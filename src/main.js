@@ -149,11 +149,22 @@ const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
 $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
 $('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
-let codeStep=false;
-function accLabels(){const signedIn=!live||me!=='anon';$('#accH').textContent=t(prof?'acc_t':'signup');$('#accSave').textContent=t(prof?'saveProf':codeStep?'verify':signedIn?'signupBtn':'sendCode');const n=$('#accNote');n.dataset.t=signedIn?'acc_note':'loginNote';n.textContent=t(n.dataset.t);const l=$('#aPhL');l.dataset.t=signedIn?'f_phone':'phoneNum';l.textContent=t(l.dataset.t);$('#aSum').hidden=!prof}
+let codeStep=false,am='in';
+function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#aform');
+  $('#accH').textContent=t(prof?'acc_t':anon?(am==='in'?'login':am==='up'?'upT':'resetT'):'signup');
+  $('#accSave').textContent=t(prof?'saveProf':anon?(am==='in'?'login':codeStep?'verify':'sendCode'):'signupBtn');
+  const n=$('#accNote');n.dataset.t=anon?(am==='in'?'inNote':am==='up'?'upNote':'resetNote'):'acc_note';n.textContent=t(n.dataset.t);
+  const l=$('#aPhL');l.dataset.t=signedIn?'f_phone':'phoneNum';l.textContent=t(l.dataset.t);$('#aSum').hidden=!prof;
+  document.querySelectorAll('#aform .upf').forEach(e=>e.hidden=anon&&am!=='up');
+  $('#pwRow').hidden=!live;const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):'pwChange';pl.textContent=t(pl.dataset.t);
+  f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';
+  $('#pwEye').setAttribute('aria-label',t(f.pw.type==='password'?'pwShow':'pwHide'));
+  $('#amLinks').hidden=!anon;$('#amForgot').hidden=am!=='in';$('#amSwitch').textContent=t(am==='in'?'toUp':'toIn');
+}
+function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
-  codeStep=false;$('#codeRow').hidden=true;f.code.value='';
+  am='in';codeStep=false;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.pw.type='password';$('#pwEye').setAttribute('aria-pressed','false');
   const signedIn=!live||me!=='anon';
   accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);
   f.ph.disabled=f.cc.disabled=live&&signedIn;
@@ -161,6 +172,9 @@ function openAcc(){
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
   $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#dlgAcc').showModal();
 }
+$('#amSwitch').addEventListener('click',()=>{setAm(am==='in'?'up':'in');$('#aform').pw.value=''});
+$('#amForgot').addEventListener('click',()=>{setAm('reset');$('#aform').pw.value=''});
+$('#pwEye').addEventListener('click',()=>{const i=$('#apw'),show=i.type==='password';i.type=show?'text':'password';$('#pwEye').setAttribute('aria-pressed',String(show));$('#pwEye').setAttribute('aria-label',t(show?'pwHide':'pwShow'))});
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
 $('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value)});
 $('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value)});
@@ -169,25 +183,42 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   p.lang=lang;const er=$('#aerr');er.textContent='';
   const anon=live&&me==='anon';
   if(!p.n&&!anon){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
-  const btn=$('#accSave');btn.disabled=true;
+  const btn=$('#accSave');btn.disabled=true;let pwChanged=false;
   try{
-    if(live&&me==='anon'){
+    if(anon){
       if(!p.ph){er.textContent=t('phoneReq');return}
-      if(!codeStep){try{await backend.sendCode(p.cc,p.ph)}catch(x){er.textContent=t('e_sms');return}
+      const pw=f.pw.value;
+      const welcome=(old,msg)=>{prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(msg));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}};
+      const verified=()=>{codeStep=false;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.ph.disabled=f.cc.disabled=true;$('#accOut').hidden=false;accLabels()};
+      if(am==='in'){
+        if(!pw){er.textContent=t('e_login');f.pw.focus();return}
+        try{me=await backend.signInPassword(p.cc,p.ph,pw)}catch(x){er.textContent=t(x&&x.status===429?'e_limit':'e_login');return}
+        let old=null;try{old=await backend.getProfile()}catch(x){}
+        if(old){welcome(old,'welcomeBack');return}
+        verified();er.textContent=t('e_name');f.n.focus();return
+      }
+      if(pw.length<6){er.textContent=t('e_pw');f.pw.focus();return}
+      if(am==='up'&&!p.n){er.textContent=t('e_name');f.n.focus();return}
+      if(!codeStep){try{await backend.sendCode(p.cc,p.ph)}catch(x){er.textContent=t(x&&x.status===429?'e_limit':'e_sms');return}
         codeStep=true;$('#codeRow').hidden=false;btn.textContent=t('verify');f.code.focus();toast(t('codeSent'));return}
       const code=String(f.code.value).replace(/\D/g,'');
       try{me=await backend.verifyCode(p.cc,p.ph,code)}catch(x){er.textContent=t('e_code');return}
-      codeStep=false;$('#codeRow').hidden=true;f.code.value='';
+      let pwOk=true;try{await backend.setPassword(pw)}catch(x){pwOk=false}
       let old=null;try{old=await backend.getProfile()}catch(x){}
-      if(old){prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t('welcomeBack'));return}
-      f.ph.disabled=f.cc.disabled=true;$('#accOut').hidden=false;accLabels();
-      if(!p.n){er.textContent=t('e_name');f.n.focus();return}
+      if(old){welcome(old,pwOk?(am==='reset'?'pwSaved':'welcomeBack'):'e_pwSet');return}
+      const wasUp=am==='up';verified();
+      if(!pwOk){er.textContent=t('e_pwSet');return}
+      if(!wasUp||!p.n){er.textContent=t('e_name');f.n.focus();return}
+    }else if(live&&f.pw.value){
+      if(f.pw.value.length<6){er.textContent=t('e_pw');f.pw.focus();return}
+      try{await backend.setPassword(f.pw.value)}catch(x){er.textContent=t('e_pwSet');return}
+      f.pw.value='';pwChanged=true;
     }
     const isNew=!prof;
     try{await backend.saveProfile(p)}catch(x){er.textContent=t('e_save');return}
     prof=p;
     const show=!!f.showph.value;if(show!==ls.get('bwc_showph',true)){ls.set('bwc_showph',show);if(!isNew&&backend.setMyAdsPhone){try{await backend.setMyAdsPhone(show?p.cc:null,show?p.ph:'')}catch(x){}}}
-    applyLang();$('#dlgAcc').close();toast(t(isNew?'created':'profSaved'));
+    applyLang();$('#dlgAcc').close();toast(t(isNew?'created':pwChanged?'pwSaved':'profSaved'));
   }finally{btn.disabled=false}
   if(pending){pending=false;openPost()}
   if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}});
