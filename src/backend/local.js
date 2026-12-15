@@ -33,6 +33,18 @@ export function createLocalBackend() {
     async setMyAdsPhone(cc, phone) { ls.set('bwc_local', localAds().map(a => a.by === uid ? { ...a, ...(cc ? { cc } : {}), ph: phone } : a)); push() },
     async deleteAd(id) { ls.set('bwc_local', localAds().filter(a => a.id !== id)); push() },
     async report(rep) { const L = ls.get('bwc_reports', []); L.push(rep); ls.set('bwc_reports', L) },
+    // Preview of paid promotion: two demo ads featured, one demo banner on the Cars page.
+    async promo() {
+      return {
+        banners: [{ id: 1, slot: 'cars', adv: 'Garage Al Amal', t: 'Vidange + diagnostic offerts', b: 'Tevragh Zeina · ouvert 7j/7 · pièces d’origine', img: '', link: 'tel:+22220000000', btn: 'Appeler', end: Date.now() + 864e5 * 20 }],
+        offers: [{ k: 'ad3', kind: 'ad', days: 3, price: 100, slot: '', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'ad7', kind: 'ad', days: 7, price: 200, slot: '', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'ad30', kind: 'ad', days: 30, price: 600, slot: '', free: Date.parse('2027-01-15T00:00:00Z') },
+          { k: 'cat30', kind: 'banner', days: 30, price: 3000, slot: 'category', free: Date.parse('2027-01-15T00:00:00Z') }, { k: 'home30', kind: 'banner', days: 30, price: 6000, slot: 'home', free: Date.parse('2027-01-15T00:00:00Z') }],
+        demoFeatured: ['s2', 's6'],
+      };
+    },
+    promoHit() {},
+    async requestPromo(r) { const L = ls.get('bwc_preq', []); L.unshift({ id: Date.now(), kind: r.kind, ad: r.ad || null, offer: r.offer, st: 'new', ts: Date.now() }); ls.set('bwc_preq', L.slice(0, 50)) },
+    async myPromoRequests() { return ls.get('bwc_preq', []) },
     watchInbox() {},
     async sendMessage() { throw new Error('chat not available in preview') },
   };

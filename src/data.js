@@ -1,5 +1,7 @@
 // Categories, cities, extra fields, translations and demo ads.
 import { T_EXTRA, T_CATS, T_CHAT } from './i18n-extra.js';
+import { T_PROMO } from './i18n-promo.js';
+import { T_OFFERS } from './i18n-offers.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
 home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -91,3 +93,14 @@ es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+
   rateAfterChat:n=>'Podrás valorar a '+n+' después de chatear (cada uno escribió al menos un mensaje).',rateTap:'Toca las estrellas para valorar tu experiencia',
   rateYours:s=>'Tu valoración: '+s+'. Toca las estrellas para cambiarla.',rateRemove:'Quitar mi valoración',rated:'¡Gracias! Tu valoración se ha guardado',rateRemoved:'Tu valoración se ha quitado',myRating:'Mi valoración'}};
 for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);
+for (const l in T_PROMO) T[l] = Object.assign(T[l] || {}, T_PROMO[l]);
+for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
+
+// Screen-reader name of the sort menu, and correct Arabic number forms for ad counts
+// (1 إعلان واحد, 2 إعلانان, 3–10 إعلانات, 11–99 إعلانًا, 100 إعلان).
+const arC=(n,one,two,few,many,sing)=>{const r=n%100;return n===1?one:n===2?two:r>=3&&r<=10?n+' '+few:r>=11?n+' '+many:n+' '+sing};
+const arAds=n=>arC(n,'إعلان واحد','إعلانان','إعلانات','إعلانًا','إعلان');
+Object.assign(T.ar,{sortBy:'الترتيب',count:arAds,showN:n=>'عرض '+(n===2?'إعلانين':arAds(n)),
+  myCount:n=>n===0?'لا إعلانات منشورة':arC(n,'إعلان واحد منشور','إعلانان منشوران','إعلانات منشورة','إعلانًا منشورًا','إعلان منشور')});
+Object.assign(T.fr,{sortBy:'Trier par'});Object.assign(T.en,{sortBy:'Sort by'});
+if(T.de)T.de.sortBy='Sortieren nach';if(T.es)T.es.sortBy='Ordenar por';

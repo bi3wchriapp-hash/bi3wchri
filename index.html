@@ -40,6 +40,7 @@
 
 <section class="wrap" id="catPage">
   <div class="chead" id="chead" hidden></div>
+  <aside class="pslot" id="promo" hidden></aside>
   <div class="bar">
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
@@ -54,7 +55,7 @@
 
 <main class="wrap grid" id="grid" aria-live="polite"></main>
 
-<footer><div class="wrap"><div><b>SoukMR · بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div></div></footer>
+<footer><div class="wrap"><div><b>SoukMR · بيع و شري</b><div data-t="foot"></div></div><div data-t="safety"></div><button type="button" class="flink" id="footAdv" data-t="advBiz" hidden></button></div></footer>
 
 <dialog id="dlgAd"><div class="dh"><h2 data-t="detail"></h2><button class="x" data-close aria-label="close">×</button></div><div class="db big" id="adBody"></div></dialog>
 <dialog id="dlgPost"><div class="dh"><h2 id="postH"></h2><button class="x" data-close aria-label="close">×</button></div>
@@ -129,13 +130,22 @@
   <button class="btn pri" id="accSave"></button>
   <div class="amlinks" id="amLinks" hidden><button type="button" class="lnk" id="amForgot" data-t="forgot"></button><button type="button" class="lnk" id="amSwitch"></button></div>
   <button type="button" class="btn call upf" id="accMine" data-t="mine"></button>
+  <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
   <a class="plink" href="/privacy.html" target="_blank" rel="noopener" data-t="privacyL"></a>
 </form></div></dialog>
 <dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="cb" id="chatBody"></div>
-<form class="cf" id="chatForm" hidden><input id="chatIn" maxlength="1000" autocomplete="off" dir="auto"><button data-t="send"></button></form></dialog>
+<form class="ofx" id="ofBox" hidden novalidate></form>
+<form class="cf" id="chatForm" hidden><button type="button" class="ofo" id="ofOpen" hidden><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12.5V4a1 1 0 0 1 1-1h8.5L21 11.5 12.5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/></svg></button><input id="chatIn" maxlength="1000" autocomplete="off" dir="auto"><button data-t="send"></button></form></dialog>
+<dialog id="dlgPromo"><div class="dh"><h2 id="promoH"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="promoForm" novalidate>
+  <div id="promoBody" class="pdlg"></div>
+  <p class="err" id="promoErr"></p>
+  <button class="btn pri" id="promoSend"></button>
+  <p class="pmail" id="promoMail"></p>
+</form></div></dialog>
 <dialog id="dlgRep"><div class="dh"><h2 data-t="repT"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><form class="f" id="rform" novalidate>
   <p id="repAd" style="margin:0;font-weight:700"></p>

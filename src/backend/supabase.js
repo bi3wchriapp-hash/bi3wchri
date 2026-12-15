@@ -19,6 +19,7 @@ export function createSupabaseBackend(url, key) {
       x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone, by: r.user_id,
       ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
       img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active', lk: r.like_count || 0,
+      pu: r.promo_until ? Date.parse(r.promo_until) : 0,
     };
   };
 
@@ -34,6 +35,8 @@ export function createSupabaseBackend(url, key) {
     const run = async () => { if (busy) { again = true; return } busy = true;
       try { do { again = false; await fn() } while (again) } catch {} finally { busy = false } };
     return run };
+  // The offer functions answer with a short code such as offer_pending; keep it for the app to translate.
+  const offerErr = e => { const m = /offer_[a-z_]+/.exec(e?.message || ''); if (m) e.offer = m[0]; return e };
   const markDelivered = serial(() => uid && sb.rpc('mark_delivered'));
   const readers = new Map();
 
@@ -179,6 +182,42 @@ export function createSupabaseBackend(url, key) {
       if (error) throw error;
     },
 
+    // ── Paid promotion (migration 011): featured ads, business banners, prices, requests ──
+    // Everything the app needs at once. Fails (and the app hides promotion) until migration 011 is run.
+    async promo() {
+      const [b, o] = await Promise.all([
+        sb.from('promo_banners').select('id,slot,advertiser,title,body,image,link,button,ends_at').limit(100),
+        sb.from('promo_offers').select('key,kind,days,price,slot,sort,free_until').order('sort'),
+      ]);
+      if (b.error) throw b.error;
+      if (o.error) throw o.error;
+      const pic = f => f ? sb.storage.from('promo').getPublicUrl(f).data.publicUrl : '';
+      return {
+        banners: b.data.map(r => ({ id: r.id, slot: r.slot, adv: r.advertiser, t: r.title, b: r.body, img: pic(r.image), link: r.link || '', btn: r.button, end: Date.parse(r.ends_at) })),
+        offers: o.data.map(r => ({ k: r.key, kind: r.kind, days: r.days, price: r.price, slot: r.slot, free: r.free_until ? Date.parse(r.free_until) : 0 })),
+      };
+    },
+    // Featured ads that are older than the newest 500 still need to be shown first.
+    async fetchPromoted() {
+      const { data, error } = await sb.from('ads').select('*').gt('promo_until', new Date().toISOString()).limit(60);
+      if (error) throw error;
+      return data.map(toAd).filter(a => !a.hiddenByMod);
+    },
+    promoHit(id, kind) { sb.rpc('promo_hit', { banner: id, kind }).then(() => {}, () => {}) },
+    // r: {kind:'ad'|'banner', ad, offer, business, note}
+    async requestPromo(r) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = await sb.from('promo_requests').insert({ kind: r.kind, ad_id: r.kind === 'ad' ? r.ad : null, offer: r.offer || '', business: r.business || '', note: r.note || '' });
+      if (error) throw error;
+    },
+    // My requests that are still waiting (newest first).
+    async myPromoRequests() {
+      if (!uid) return [];
+      const { data, error } = await sb.from('promo_requests').select('id,kind,ad_id,offer,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
+      if (error) throw error;
+      return data.map(r => ({ id: r.id, kind: r.kind, ad: r.ad_id, offer: r.offer, st: r.status, ts: Date.parse(r.created_at) }));
+    },
+
     // ── Likes (a like is a favourite that the seller and others can count) ──
     hasLikes: true,
     // Ids of the ads I liked.
@@ -228,17 +267,27 @@ export function createSupabaseBackend(url, key) {
         const { data: convs } = await sb.from('conversations').select('*').order('created_at', { ascending: false }).limit(200);
         if (!convs?.length) { cb([]); return }
         const byId = new Map(convs.map(c => [c.id, c]));
-        const { data: msgs } = await sb.from('messages').select('*').in('conversation_id', [...byId.keys()]).order('created_at', { ascending: false }).limit(1000);
+        const ids = [...byId.keys()];
+        const [{ data: msgs }, offs] = await Promise.all([
+          sb.from('messages').select('*').in('conversation_id', ids).order('created_at', { ascending: false }).limit(1000),
+          sb.from('price_offers').select('id,conversation_id,from_id,to_id,price,status,created_at').in('conversation_id', ids).order('id', { ascending: false }).limit(1000),
+        ]);
+        // Price offers need migration 013; until it is run the app simply doesn't offer them.
+        if (!offs.error) api.hasOffers = true;
+        const offers = new Map((offs.data || []).map(o => [o.id, { id: o.id, chat: o.conversation_id, f: o.from_id, to: o.to_id, p: Number(o.price), st: o.status, ts: Date.parse(o.created_at) }]));
         cb((msgs || []).map(m => {
           const c = byId.get(m.conversation_id); const iAmBuyer = c.buyer_id === uid;
           return { chat: c.id, ad: c.ad_id, adT: c.ad_title, w: iAmBuyer ? c.seller_id : c.buyer_id, wn: iAmBuyer ? c.seller_name : c.buyer_name,
             x: m.body, ts: Date.parse(m.created_at), f: m.sender_id, fn: m.sender_name, id: String(m.id),
-            rc: 'read_at' in m, dl: !!m.delivered_at, rd: !!m.read_at };
+            rc: 'read_at' in m, dl: !!m.delivered_at, rd: !!m.read_at,
+            oa: m.offer_act || '', of: m.offer_id ? offers.get(m.offer_id) || null : null };
         }));
         // My app has now received the messages sent to me: tell the senders (2 ticks).
         if ((msgs || []).some(m => m.sender_id !== uid && 'delivered_at' in m && !m.delivered_at)) markDelivered();
       };
       api.reloadInbox = load;
+      // Are price offers switched on (migration 013)? Visitors get no rows, only the answer.
+      sb.from('price_offers').select('id').limit(1).then(r => { if (!r.error) api.hasOffers = true }, () => {});
       load();
       const reload = debounce(load, 200);
       let joined = false;
@@ -252,6 +301,24 @@ export function createSupabaseBackend(url, key) {
       addEventListener('online', reload);
       addEventListener('focus', reload);
       setInterval(() => { if (document.visibilityState === 'visible') load() }, 30000);
+    },
+
+    // ── Price offers (migration 013). Errors carry a short code in .offer (see offerErr). ──
+    hasOffers: false,
+    // Propose a price in this chat (view.key) or, for a new chat, about view.ad. Returns the chat id.
+    async makeOffer(view, price, fromName) {
+      if (!uid) throw new Error('not signed in');
+      const { data, error } = await sb.rpc('offer_make', { conv: view.key || null, ad: view.key ? null : view.ad, price, my_name: fromName || myName });
+      if (error) throw offerErr(error);
+      try { api.reloadInbox && await api.reloadInbox() } catch {}
+      return data;
+    },
+    // act: accept | refuse | close (refuse for good) | counter (with price) | withdraw
+    async answerOffer(id, act, price, fromName) {
+      if (!uid) throw new Error('not signed in');
+      const { error } = await sb.rpc('offer_answer', { offer: id, act, price: price ?? null, my_name: fromName || myName });
+      if (error) throw offerErr(error);
+      try { api.reloadInbox && await api.reloadInbox() } catch {}
     },
 
     // I saw the messages sent to me in this conversation (2 coloured ticks for the sender).
@@ -278,7 +345,8 @@ export function createSupabaseBackend(url, key) {
       }
       const { error } = await sb.from('messages').insert({ conversation_id: key, body: text, sender_name: fromName || myName });
       if (error) throw error;
-      api.reloadInbox && api.reloadInbox();
+      // Wait for the refreshed list so the sent message is on screen before we return.
+      try { api.reloadInbox && await api.reloadInbox() } catch {}
       return key;
     },
   };
