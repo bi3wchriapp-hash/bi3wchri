@@ -156,7 +156,7 @@ function openAcc(){
   accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);
   f.ph.disabled=f.cc.disabled=live&&signedIn;
   f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;
-  $('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
+  $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
   $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#dlgAcc').showModal();
 }
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
@@ -178,6 +178,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
     const isNew=!prof;
     try{await backend.saveProfile(p)}catch(x){er.textContent=t('e_save');return}
     prof=p;
+    const show=!!f.showph.value;if(show!==ls.get('bwc_showph',true)){ls.set('bwc_showph',show);if(!isNew&&backend.setMyAdsPhone){try{await backend.setMyAdsPhone(show?p.cc:null,show?p.ph:'')}catch(x){}}}
     applyLang();$('#dlgAcc').close();toast(t(isNew?'created':'profSaved'));
   }finally{btn.disabled=false}
   if(pending){pending=false;openPost()}
@@ -220,11 +221,13 @@ function openPost(ad){if(!prof){pending=true;toast(t('needAcc'));openAcc();retur
   const src=editing||prof;
   f.n.value=src.n||prof.n;f.cc.value=ccOf(src);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=src.ph||'';f.city.value=src.city||prof.city||'nkc';
   $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;
-  $('#fsp').checked=!!src.ph;
+  const show=editing?!!editing.ph:ls.get('bwc_showph',true);$('#fsp').checked=show;$('#fsh').checked=!show;syncPh();
   if(editing){f.t.value=editing.t;f.c.value=editing.c;f.p.value=editing.p??'';f.neg.checked=!!editing.neg;f.d.value=editing.d||''}
   renderXF(f.c.value,editing&&editing.x);
   photos=editing?imgsOf(editing):[];drawThumbs();
   $('#dlgPost').showModal()}
+function syncPh(){const on=$('#fsp').checked,tel=$('#pform').ph.closest('label');tel.hidden=!on}
+$('#fsp').addEventListener('change',syncPh);$('#fsh').addEventListener('change',syncPh);
 $('#postBtn').addEventListener('click',()=>openPost());$('#tabPost').addEventListener('click',()=>openPost());
 
 let photos=[];
