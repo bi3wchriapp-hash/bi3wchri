@@ -87,7 +87,7 @@ code:'Código de verificación (SMS)',sendCode:'Recibir el código',verify:'Conf
 
 // Pulaar: first version, to be checked by a native speaker. Missing keys show in French.
 ff: {phoneNum:'Limoore telefon',login:'Naatu',welcomeBack:'Jaɓɓaama kadi!',
-verified:'Limoore teskaaɗo',showNum:'Hollu limoore',safetyT:'Soodde e yeeyde e kisal',
+verified:'Limoore teskaaɗo',showNum:'Hollu limoore',signNum:'Naatu ngam yiyde limoore nde',phLimit:'A heɓii keerol limooje hannde, winndan jeeyoowo on e kaaldigal',e_nameRes:'Innde ndee ko hiisaande, suɓo goɗɗo',e_phOwn:'A waawi hollude tan limoore maa teskaande',e_phVer:'Teskin limoore telefon maa tawo',safetyT:'Soodde e yeeyde e kisal',
 theme:'Mbaydi',dark:'Niɓɓeewi',light:'Ndaygu (ñalawma)',toDark:'Niɓɓeewi',toLight:'Ñalawma',edit:'Waylu',editT:'Waylu anons',saveEd:'Danndu bayle',
 report:'Habru anons ndee',r_other:'Sabaabu goɗɗo',r_send:'Neldu',
 cover:'Natal gadanal',anyx:'Fof',you:'Aan',msgs:'Bataakeeji',msg:'Winndan yeeyoowo',typeMsg:'Winndu bataake…',send:'Neldu',copied:'Limoore nde natti',
@@ -102,7 +102,7 @@ code:'Kod (SMS)',sendCode:'Heɓ kod',verify:'Teeŋtin kod',codeSent:'Kod neldaam
 
 // Wolof: first version, to be checked by a native speaker. Missing keys show in French.
 wo: {phoneNum:'Nimero telefon',login:'Duggu',welcomeBack:'Dalal ak jàmm ci kanam!',
-verified:'Nimero bu ñu wóor',showNum:'Wone nimero bi',safetyT:'Jënd ak jaay ci kaarange',
+verified:'Nimero bu ñu wóor',showNum:'Wone nimero bi',signNum:'Duggal ngir gis nimero bi',phLimit:'Yeggo nga sa dayob nimero tey, bindal jaaykat bi ci waxtaan wi',e_nameRes:'Tur bii dañu ko denc, tànnal beneen',e_phOwn:'Sa nimero bu ñu wóor rekk nga mën a wone',e_phVer:'Wóorlul sa nimero telefon ba jëkk',safetyT:'Jënd ak jaay ci kaarange',
 theme:'Melo',dark:'Lëndëm',light:'Leer (bëccëg)',toDark:'Lëndëm',toLight:'Bëccëg',edit:'Soppi',editT:'Soppi yéenekaay bi',saveEd:'Denc coppite yi',
 report:'Yëgle yéenekaay bii',r_other:'Beneen lu tax',r_send:'Yónne',
 cover:'Nataal bu jëkk',anyx:'Yépp',you:'Yaw',msgs:'Bataaxal yi',msg:'Bindal jaaykat bi',typeMsg:'Bindal bataaxal…',send:'Yónne',copied:'Nimero bi koppi nañu ko',
