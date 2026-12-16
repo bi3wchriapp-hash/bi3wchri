@@ -313,7 +313,8 @@ export function createSupabaseBackend(url, key) {
       };
       api.reloadInbox = load;
       // Are price offers switched on (migration 013)? Visitors get no rows, only the answer.
-      sb.from('price_offers').select('id').limit(1).then(r => { if (!r.error) api.hasOffers = true }, () => {});
+      // Signed-out visitors may not read offers at all (42501) but the feature still exists for them.
+      sb.from('price_offers').select('id').limit(1).then(r => { if (!r.error || r.error.code === '42501') api.hasOffers = true }, () => {});
       load();
       const reload = debounce(load, 200);
       let joined = false;
