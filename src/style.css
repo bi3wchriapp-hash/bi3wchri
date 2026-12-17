@@ -79,6 +79,7 @@ header{background:var(--bg);color:var(--ink);position:sticky;top:0;z-index:40;bo
 footer{background:var(--card);border-top:1px solid var(--line);color:var(--mut);padding:28px 0;font-size:14px}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-between}
 footer b{font-family:var(--sans);font-size:20px;color:var(--ink)}
+footer .slogan{margin-top:6px;font-weight:600;color:var(--g2)}
 dialog{border:1px solid var(--line);border-radius:16px;padding:0;width:min(640px,calc(100vw - 20px));max-height:calc(100dvh - 20px);background:var(--card);color:var(--ink);box-shadow:0 30px 80px rgba(0,0,0,.35)}
 dialog::backdrop{background:rgba(20,14,4,.55)}
 .dh{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card);z-index:3}
