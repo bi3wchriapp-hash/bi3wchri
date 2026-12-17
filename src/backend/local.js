@@ -20,11 +20,11 @@ export function createLocalBackend() {
     async getProfile() { return ls.get('bwc_prof', null) },
     async saveProfile(p) { ls.set('bwc_prof', p) },
     async saveLang(l) { const p = ls.get('bwc_prof', null); if (p) ls.set('bwc_prof', { ...p, lang: l }) },
-    async deleteAccount() { try { localStorage.removeItem('bwc_prof') } catch {} },
+    async deleteAccount() { try { localStorage.removeItem('bwc_prof'); localStorage.removeItem('bwc_shop') } catch {} },
     async signOut() {},
     watchAds(cb) { adsCb = cb; push() },
     async saveAd(a, photos, id) {
-      const rec = { ...a, img: photos[0], more: photos.length > 1 ? photos.slice(1, 5) : undefined, by: uid };
+      const rec = { ...a, img: photos[0], more: photos.length > 1 ? photos.slice(1, 10) : undefined, by: uid };
       if (!photos.length) delete rec.img;
       rec.id = id || 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       ls.set('bwc_local', [rec, ...localAds().filter(z => z.id !== rec.id)]);
@@ -46,6 +46,14 @@ export function createLocalBackend() {
     promoHit() {},
     async requestPromo(r) { const L = ls.get('bwc_preq', []); L.unshift({ id: Date.now(), kind: r.kind, ad: r.ad || null, offer: r.offer, st: 'new', ts: Date.now() }); ls.set('bwc_preq', L.slice(0, 50)) },
     async myPromoRequests() { return ls.get('bwc_preq', []) },
+    // Pro accounts (preview): my shop lives in this browser only.
+    hasShops: true,
+    async shops() { const s = ls.get('bwc_shop', null); return s && s.open ? [{ id: uid, n: s.n, logo: s.logo, ver: false, city: s.city }] : [] },
+    async shop(id) { const s = ls.get('bwc_shop', null); return id === uid && s ? { ...s, id: uid } : null },
+    async myShop() { const s = ls.get('bwc_shop', null); return s ? { ...s, id: uid } : null },
+    async saveShop(s, open = true) { const r = { ...s, id: uid, open, ver: false, ts: ls.get('bwc_shop', {}).ts || Date.now() }; ls.set('bwc_shop', r); return r },
+    async setShopOpen(open) { const s = ls.get('bwc_shop', null); if (s) ls.set('bwc_shop', { ...s, open }) },
+    async fetchSeller(id) { return localAds().filter(a => a.by === id) },
     watchInbox() {},
     async sendMessage() { throw new Error('chat not available in preview') },
   };

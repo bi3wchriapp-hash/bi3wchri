@@ -42,6 +42,7 @@
 
 <section class="wrap" id="catPage">
   <div class="chead" id="chead" hidden></div>
+  <div class="shead" id="shead" hidden></div>
   <aside class="pslot" id="promo" hidden></aside>
   <div class="bar">
     <h1 id="title"></h1>
@@ -50,6 +51,7 @@
     <input id="pmin" type="number" inputmode="numeric" min="0">
     <input id="pmax" type="number" inputmode="numeric" min="0">
     <select id="sort"></select>
+    <select id="stype" hidden></select>
   </div>
   <div class="xpanel" id="xpanel" hidden></div>
   <p class="live" id="live"></p>
@@ -83,7 +85,7 @@
     <p class="pprev" id="pprev" aria-live="polite"></p>
   </div>
   <label><span data-t="f_desc"></span><textarea name="d" maxlength="1500"></textarea></label>
-  <label><span data-t="f_photos"></span><input type="file" accept="image/*" id="fphoto" multiple></label>
+  <label><span data-t="f_photos" id="fphL"></span><input type="file" accept="image/*" id="fphoto" multiple></label>
   <div class="thumbs" id="thumbs"></div>
   <fieldset class="phc"><legend data-t="phT"></legend>
     <label class="rr"><input type="radio" name="sp" value="1" id="fsp" checked><span data-t="phShow"></span></label>
@@ -115,9 +117,16 @@
 </div>
 <dialog id="dlgAcc"><div class="dh"><h2 id="accH"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><form class="f" id="aform" novalidate>
-  <div class="sl" id="aSum"><span class="av" id="aav">?</span><span><b id="aname"></b><br><small id="acount"></small><br><span id="arate"></span></span></div>
+  <div class="sl" id="aSum"><span class="av" id="aav">?</span><span><b id="aname"></b><span id="apro"></span><br><small id="acount"></small><br><span id="arate"></span></span></div>
   <p style="margin:0;color:var(--mut)" id="accNote" data-t="acc_note"></p>
   <label class="upf"><span data-t="f_name"></span><input name="n" maxlength="40" required></label>
+  <fieldset class="atype" id="atype" hidden><legend id="atypeL" data-t="accType"></legend>
+    <div class="seg2" role="radiogroup" aria-labelledby="atypeL">
+      <label><input type="radio" name="kind" value="priv" checked><span data-t="typePriv"></span></label>
+      <label><input type="radio" name="kind" value="pro"><span data-t="typePro"></span></label>
+    </div>
+    <small class="hint" id="atypeH"></small>
+  </fieldset>
   <label><span data-t="f_phone" id="aPhL"></span><div class="tel"><select name="cc" class="cc" aria-label="Indicatif"><option value="222">🇲🇷 +222</option><option value="221">🇸🇳 +221</option><option value="212">🇲🇦 +212</option><option value="213">🇩🇿 +213</option><option value="216">🇹🇳 +216</option><option value="33">🇫🇷 +33</option><option value="49">🇩🇪 +49</option><option value="34">🇪🇸 +34</option><option value="1">🇺🇸 +1</option></select><input name="ph" type="tel" inputmode="numeric" maxlength="16" placeholder="2X XX XX XX" required></div></label>
   <label id="pwRow"><span id="pwL" data-t="pw"></span><span class="pw"><input name="pw" id="apw" type="password" maxlength="72" dir="ltr" autocomplete="current-password"><button type="button" class="eye" id="pwEye" aria-label="Show password" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></span></label>
   <label id="codeRow" hidden><span data-t="code"></span><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="letter-spacing:.3em;font-size:20px"></label>
@@ -132,11 +141,31 @@
   <button class="btn pri" id="accSave"></button>
   <div class="amlinks" id="amLinks" hidden><button type="button" class="lnk" id="amForgot" data-t="forgot"></button><button type="button" class="lnk" id="amSwitch"></button></div>
   <button type="button" class="btn call upf" id="accMine" data-t="mine"></button>
+  <button type="button" class="btn call" id="accShop" data-t="editShop" hidden></button>
+  <button type="button" class="btn call" id="accShopPage" data-t="shopPage" hidden></button>
   <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
   <div class="tbox" id="tbox"><label><span data-t="persoT"></span><select id="aperso"><option value="1" data-t="persoOn"></option><option value="" data-t="persoOff"></option></select><small class="hint" data-t="persoNote"></small></label><button type="button" class="lnk" id="histClr" data-t="histClearL"></button></div>
   <a class="plink" href="/privacy.html" target="_blank" rel="noopener" data-t="privacyL"></a>
+</form></div></dialog>
+<dialog id="dlgShop"><div class="dh"><h2 data-t="shopT"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><form class="f" id="shform" novalidate>
+  <div class="shpics"><div class="shc nocov" id="shCov"></div><span class="shlg" id="shLogo">?</span></div>
+  <div class="shpb">
+    <div><span data-t="s_logo"></span><label class="btn call sm"><input type="file" accept="image/*" id="shLogoF" hidden><span id="shLogoB"></span></label><button type="button" class="lnk" id="shLogoX" data-t="s_remove" hidden></button></div>
+    <div><span data-t="s_cover"></span><label class="btn call sm"><input type="file" accept="image/*" id="shCovF" hidden><span id="shCovB"></span></label><button type="button" class="lnk" id="shCovX" data-t="s_remove" hidden></button></div>
+  </div>
+  <label><span data-t="s_name"></span><input name="n" maxlength="60" required dir="auto"></label>
+  <label><span data-t="s_about"></span><textarea name="about" maxlength="1000" dir="auto" data-tp="s_aboutPh"></textarea></label>
+  <div class="two">
+    <label><span data-t="f_city"></span><select name="city" id="shcity"></select></label>
+    <label><span data-t="f_sector"></span><select name="sec" id="shsect"></select></label>
+  </div>
+  <label><span data-t="s_addr"></span><input name="addr" maxlength="200" dir="auto" data-tp="s_addrPh"></label>
+  <fieldset class="hours"><legend data-t="s_hours"></legend><div id="shHours"></div><small class="hint" data-t="s_hoursNote"></small></fieldset>
+  <p class="err" id="sherr"></p>
+  <button class="btn pri" id="shSave" data-t="s_save"></button>
 </form></div></dialog>
 <dialog id="dlgChat"><div class="dh"><button class="x" id="chatBack" aria-label="back" hidden>‹</button><h2 id="chatH"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="cb" id="chatBody"></div>
