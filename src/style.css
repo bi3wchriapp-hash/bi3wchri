@@ -693,3 +693,10 @@ footer{background:transparent}
 .tbox{display:flex;flex-direction:column;gap:2px;padding:12px 0 0;border-top:1px solid var(--line)}
 .tbox .lnk{align-self:flex-start;padding-inline:0}
 .strip .ad .loc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+/* Automatic translation note under an ad's title */
+.trn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:-4px 0 12px;font-size:14px;color:var(--mut)}
+.trn[hidden]{display:none}
+.trn .trb{margin:0;min-height:44px;padding:0 4px;font-size:14px}
+.trn .trw{min-height:44px;display:inline-flex;align-items:center;animation:trp 1.2s ease-in-out infinite alternate}
+@keyframes trp{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.trn .trw{animation:none}}

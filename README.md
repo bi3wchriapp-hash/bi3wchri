@@ -37,6 +37,11 @@ The site runs on **Cloudflare Workers** (free). The repo's `wrangler.jsonc` tell
 In the Worker's **Settings › Build**: build command `npm run build`, deploy command `npx wrangler deploy`, and build variables
 `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Every push to `main` deploys automatically.
 
+**Ad translation.** `worker/index.js` answers `/api/translate?id=<ad>&to=<lang>`: it reads the ad from Supabase,
+guesses its language (`src/langdetect.js`) and translates the title and description with Cloudflare Workers AI
+(`@cf/meta/m2m100-1.2b`, free daily amount on the free plan). Each translation is kept in Cloudflare's cache, so an ad
+is translated once per language and version. If anything fails, the app shows the ad exactly as written.
+
 Other static hosts work too:
 
 With Vercel, Netlify or Cloudflare Pages:
