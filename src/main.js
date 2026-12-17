@@ -746,9 +746,10 @@ function ofPU(){if(ofMode&&!$('#ofBox').hidden)ofPrev();if($('#dlgChat').open&&c
 $('#ofOpen').addEventListener('click',()=>{if(ofMode&&!ofMode.counter){closeOf();return}openOf({})});
 $('#ofBox').addEventListener('click',e=>{if(e.target.closest('[data-ofc]'))closeOf()});
 $('#ofBox').addEventListener('input',()=>{ofPrev();$('#ofE').textContent=''});
-$('#ofBox').addEventListener('submit',async e=>{e.preventDefault();const m=ofMode;if(!m||ofBusy||!prof)return;const p=ofVal();
+$('#ofBox').addEventListener('submit',async e=>{e.preventDefault();const m=ofMode,btn=e.target.querySelector('.ofgo');if(!m||!prof||btn.disabled)return;const p=ofVal();
   if(!p){$('#ofE').textContent=t('e_ofPrice');$('#ofIn').focus();return}
-  const btn=e.target.querySelector('.ofgo');btn.disabled=true;ofBusy=-1;
+  // A card button may still be finishing (its answer is in, the refresh not yet): the database keeps the order right.
+  btn.disabled=true;ofBusy=-1;
   try{if(m.counter)await backend.answerOffer(m.counter,'counter',p,prof.n);else m.v.key=await backend.makeOffer(m.v,p,prof.n);
     if(ofMode===m)closeOf()}
   catch(x){if(ofMode===m)$('#ofE').textContent=ofErr(x);backend.reloadInbox&&backend.reloadInbox()}
