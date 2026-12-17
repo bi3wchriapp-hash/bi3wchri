@@ -2,6 +2,7 @@
 import { T_EXTRA, T_CATS, T_CHAT, T_TASTE } from './i18n-extra.js';
 import { T_PROMO } from './i18n-promo.js';
 import { T_OFFERS } from './i18n-offers.js';
+import { T_PRO } from './i18n-pro.js';
 import { T_TR } from './i18n-tr.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
@@ -96,6 +97,7 @@ es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+
   rateYours:s=>'Tu valoración: '+s+'. Toca las estrellas para cambiarla.',rateRemove:'Quitar mi valoración',rated:'¡Gracias! Tu valoración se ha guardado',rateRemoved:'Tu valoración se ha quitado',myRating:'Mi valoración'}};
 for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);
 for (const l in T_PROMO) T[l] = Object.assign(T[l] || {}, T_PROMO[l]);
+for (const l in T_PRO) T[l] = Object.assign(T[l] || {}, T_PRO[l]);
 for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
 for (const l in T_TR) T[l] = Object.assign(T[l] || {}, T_TR[l]);
 

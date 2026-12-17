@@ -37,6 +37,13 @@ export function createSupabaseBackend(url, key) {
     return r;
   };
 
+  const SHOP_COLS = 'id,name,about,hours,city,sec,address,logo,cover,open,verified,created_at';
+  const toShop = r => ({
+    id: r.id, n: r.name, about: r.about || '', hours: r.hours || {}, city: r.city, sec: r.sec || '', addr: r.address || '',
+    logo: r.logo ? publicUrl(r.logo) : '', cover: r.cover ? publicUrl(r.cover) : '', open: !!r.open, ver: !!r.verified,
+    ts: Date.parse(r.created_at),
+  });
+
   const dataUrlToBlob = async d => (await fetch(d)).blob();
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
@@ -122,6 +129,10 @@ export function createSupabaseBackend(url, key) {
       // Storage can't list folders for app users, so collect the photo paths from the user's own ads.
       const { data: mine } = await sb.from('ads').select('photos').eq('user_id', uid);
       const files = (mine || []).flatMap(r => r.photos || []);
+      if (api.hasShops) {
+        const { data: sh } = await sb.from('shops').select('logo,cover').eq('id', uid).maybeSingle();
+        if (sh) files.push(...[sh.logo, sh.cover].filter(Boolean));
+      }
       if (files.length) await sb.storage.from(BUCKET).remove(files);
       const { error } = await sb.rpc('delete_me');
       if (error) throw error;
@@ -150,11 +161,11 @@ export function createSupabaseBackend(url, key) {
       return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
     },
 
-    // photos: list of image URLs already stored, or data: URLs of new photos (max 5)
+    // photos: list of image URLs already stored, or data: URLs of new photos (max 5, Pro sellers 10: checked by the database)
     async saveAd(a, photos, id) {
       if (!uid) throw new Error('not signed in');
       const paths = [];
-      for (const p of photos.slice(0, 5)) {
+      for (const p of photos.slice(0, 10)) {
         if (p.startsWith('data:')) {
           const path = uid + '/' + rid() + '.jpg';
           const { error } = await sb.storage.from(BUCKET).upload(path, await dataUrlToBlob(p), { contentType: 'image/jpeg', cacheControl: '31536000' });
@@ -249,6 +260,66 @@ export function createSupabaseBackend(url, key) {
       const { data, error } = await sb.from('promo_requests').select('id,kind,ad_id,offer,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
       if (error) throw error;
       return data.map(r => ({ id: r.id, kind: r.kind, ad: r.ad_id, offer: r.offer, st: r.status, ts: Date.parse(r.created_at) }));
+    },
+
+
+    // ── Pro accounts / shops (migration 015). A member with an open shop is a Pro seller. ──
+    // Until 015 is run the table doesn't exist: hasShops stays false and the app shows no Pro features.
+    hasShops: false,
+    // All open shops, small version for badges on cards: [{id, n, logo, ver, city}]
+    async shops() {
+      const { data, error } = await sb.from('shops').select('id,name,logo,verified,city').eq('open', true).limit(5000);
+      if (error) throw error;
+      api.hasShops = true;
+      return data.map(r => ({ id: r.id, n: r.name, logo: r.logo ? publicUrl(r.logo) : '', ver: !!r.verified, city: r.city }));
+    },
+    // One shop in full (null when there is none or it is closed and not mine).
+    async shop(id) {
+      const { data, error } = await sb.from('shops').select(SHOP_COLS).eq('id', id).maybeSingle();
+      if (error) throw error;
+      return data ? toShop(data) : null;
+    },
+    async myShop() {
+      if (!uid) return null;
+      return api.shop(uid);
+    },
+    // s: {n, about, hours, city, sec, addr, logo, cover}; logo/cover are a stored URL, a data: URL of a new picture, or ''.
+    async saveShop(s, open = true) {
+      if (!uid) throw new Error('not signed in');
+      const { data: old } = await sb.from('shops').select('logo,cover').eq('id', uid).maybeSingle();
+      const had = !!old;
+      const pic = async (v, name) => {
+        if (!v) return '';
+        if (!v.startsWith('data:')) return pathOf(v) || '';
+        const path = uid + '/shop-' + name + '-' + rid() + '.jpg';
+        const { error } = await sb.storage.from(BUCKET).upload(path, await dataUrlToBlob(v), { contentType: 'image/jpeg', cacheControl: '31536000' });
+        if (error) throw error;
+        return path;
+      };
+      const row = {
+        name: s.n, about: s.about || '', hours: s.hours || {}, city: s.city || 'nkc', sec: s.sec || '',
+        address: s.addr || '', logo: await pic(s.logo, 'logo'), cover: await pic(s.cover, 'cover'), open,
+      };
+      // Insert the first time, update after (members may not change the id column, so no upsert).
+      const { data, error } = had
+        ? await sb.from('shops').update(row).eq('id', uid).select(SHOP_COLS).single()
+        : await sb.from('shops').insert({ id: uid, ...row }).select(SHOP_COLS).single();
+      if (error) throw error;
+      const gone = [old?.logo, old?.cover].filter(f => f && f !== row.logo && f !== row.cover);
+      if (gone.length) sb.storage.from(BUCKET).remove(gone);
+      return toShop(data);
+    },
+    // Switch between Pro (open shop) and private (shop closed, everything kept for later).
+    async setShopOpen(open) {
+      if (!uid) return;
+      const { error } = await sb.from('shops').update({ open }).eq('id', uid);
+      if (error) throw error;
+    },
+    // All online ads of one seller (a seller page shows more than what the home feed holds).
+    async fetchSeller(id) {
+      const { data, error } = await readAds(q => q.eq('user_id', id).order('created_at', { ascending: false }).limit(500));
+      if (error) throw error;
+      return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
     },
 
     // ── Likes (a like is a favourite that the seller and others can count) ──
