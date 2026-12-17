@@ -21,7 +21,15 @@ if (import.meta.env.PROD) registerSW({ immediate: true });
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let lang=ls.get('bwc_lang','ar');if(!T[lang])lang='ar';let ads=[],me='anon',loaded=false;
+// Language: soukmr.com/fr, /wo, /AR/ … or ?lang=fr opens the site in that language (and remembers it).
+// Rule: the language chosen on this phone/computer wins. When signed in, a change is also saved to the account,
+// so another device that never chose a language opens in it.
+const LANGS=['ar','fr','en','de','es','ff','wo'];
+const urlLang=(()=>{const seg=location.pathname.replace(/^\/+|\/+$/g,'').toLowerCase(),q=(new URLSearchParams(location.search).get('lang')||'').toLowerCase();
+  const c=LANGS.includes(seg)?seg:LANGS.includes(q)?q:'';
+  if(location.pathname!=='/'||new URLSearchParams(location.search).has('lang')){const sp=new URLSearchParams(location.search);sp.delete('lang');history.replaceState(null,'','/'+(String(sp)?'?'+sp:'')+location.hash)}
+  return c})();
+let lang=urlLang||ls.get('bwc_lang','ar');if(!T[lang]||!LANGS.includes(lang))lang='ar';let langChosen=!!urlLang||ls.get('bwc_lang',null)!=null;if(urlLang)ls.set('bwc_lang',lang);let ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:''};
 let prof=live?null:ls.get('bwc_prof',null);
@@ -186,6 +194,10 @@ function applyMode(){document.documentElement.dataset.mode=mode;const b=$('#mode
 const setMode=m=>{mode=m;ls.set('bwc_mode',m);applyMode()};
 $('#modeBtn').addEventListener('click',()=>setMode(mode==='light'?'dark':'light'));
 $('#amode').addEventListener('change',e=>setMode(e.target.value));
+const saveLangAcc=()=>{if(prof&&backend.saveLang&&prof.lang!==lang){prof.lang=lang;backend.saveLang(lang).catch(()=>{})}};
+function setLang(c){lang=c;langChosen=true;ls.set('bwc_lang',c);applyLang();saveLangAcc()}
+// After sign-in: keep this device's choice (and save it to the account), or take the account's language on a new device.
+function langFromProf(p){if(!p)return;if(langChosen)saveLangAcc();else if(LANGS.includes(p.lang)&&p.lang!==lang){lang=p.lang;ls.set('bwc_lang',lang)}langChosen=true}
 function applyLang(){
   document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -382,7 +394,7 @@ async function boot(){
   try{me=await backend.init()||'anon'}catch(e){me='anon'}
   if(live){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
-    if(prof&&prof.lang&&prof.lang!==lang){lang=prof.lang;ls.set('bwc_lang',lang)}
+    langFromProf(prof);
     applyLang();
     backend.onAuth(async u=>{me=u||'anon';known=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
@@ -466,7 +478,7 @@ function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
 const closeWel=()=>{$('#wel').classList.remove('on');ls.set('bwc_wel',1)};
 $('#welGo').addEventListener('click',()=>{closeWel();openAcc()});
 $('#welLater').addEventListener('click',closeWel);
-$('#welLang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
+$('#welLang').addEventListener('change',e=>{setLang(e.target.value);if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 let codeStep=false,am='in',needPw=false,pendOld=null;
 function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#aform');
   $('#accH').textContent=t(prof?'acc_t':needPw?(am==='up'?'upT':'resetT'):anon?(am==='in'?'login':am==='up'?'upT':'resetT'):'signup');
@@ -498,7 +510,7 @@ $('#pwEye').addEventListener('click',()=>{const i=$('#apw'),show=i.type==='passw
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
 $('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value)});
 $('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value)});
-$('#alang').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
+$('#alang').addEventListener('change',e=>{setLang(e.target.value);$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
   const anon=live&&me==='anon';
@@ -508,7 +520,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
     if(anon){
       if(!p.ph){er.textContent=t('phoneReq');return}
       const pw=f.pw.value;
-      const welcome=(old,msg)=>{prof=old;if(old.lang&&old.lang!==lang){lang=old.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(msg));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn()};
+      const welcome=(old,msg)=>{prof=old;langFromProf(old);applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(msg));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn()};
       const verified=()=>{codeStep=false;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.ph.disabled=f.cc.disabled=true;$('#accOut').hidden=false;accLabels()};
       if(am==='in'){
         if(!pw){er.textContent=t('e_login');f.pw.focus();return}
@@ -528,7 +540,7 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
       const pw=f.pw.value;if(pw.length<6){er.textContent=t('e_pw');f.pw.focus();return}
       try{await backend.setPassword(pw)}catch(x){er.textContent=t('e_pwSet');return}
       needPw=false;f.pw.value='';
-      if(pendOld){const o=pendOld;pendOld=null;prof=o;if(o.lang&&o.lang!==lang){lang=o.lang;ls.set('bwc_lang',lang)}applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(am==='reset'?'pwSaved':'welcomeBack'));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn();return}
+      if(pendOld){const o=pendOld;pendOld=null;prof=o;langFromProf(o);applyLang();backend.reloadInbox&&backend.reloadInbox();$('#dlgAcc').close();toast(t(am==='reset'?'pwSaved':'welcomeBack'));if(pending){pending=false;openPost()}if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}afterSignIn();return}
       if(!p.n){accLabels();er.textContent=t('e_name');f.n.focus();return}
       accLabels();
     }else if(live&&f.pw.value){
@@ -558,7 +570,7 @@ $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('#home').addEventListener('click',e=>{e.preventDefault();resnap();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 $('#favBtn').addEventListener('click',()=>{F.view=F.view==='fav'?'':'fav';render()});
 $('#mineBtn').addEventListener('click',()=>{F.view=F.view==='mine'?'':'mine';render()});
-$('#langBtn').addEventListener('change',e=>{lang=e.target.value;ls.set('bwc_lang',lang);applyLang();if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
+$('#langBtn').addEventListener('change',e=>{setLang(e.target.value);if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 const scrollStrip=b=>{const s=b.closest('.frow,.sim').querySelector('.strip');s.scrollBy({left:(+b.dataset.sa)*(document.documentElement.dir==='rtl'?-1:1)*s.clientWidth*.8,behavior:'smooth'})};
 for(const g of [$('#grid'),$('#perso')]){
   g.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleLike(f.dataset.f);return}
