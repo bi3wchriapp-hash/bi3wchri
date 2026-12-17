@@ -312,9 +312,11 @@ export function createSupabaseBackend(url, key) {
         if ((msgs || []).some(m => m.sender_id !== uid && 'delivered_at' in m && !m.delivered_at)) markDelivered();
       };
       api.reloadInbox = load;
-      // Are price offers switched on (migration 013)? Visitors get no rows, only the answer.
-      // Signed-out visitors may not read offers at all (42501) but the feature still exists for them.
-      sb.from('price_offers').select('id').limit(1).then(r => { if (!r.error || r.error.code === '42501') api.hasOffers = true }, () => {});
+      // Are price offers switched on (migration 013)? Signed-out visitors may not read offers at all,
+      // so asking would only print a 401 error in the browser: the feature exists for them, no question needed.
+      // Signed-in people get the answer here (and again from load() below).
+      if (!uid) api.hasOffers = true;
+      else sb.from('price_offers').select('id').limit(1).then(r => { if (!r.error || r.error.code === '42501') api.hasOffers = true }, () => {});
       load();
       const reload = debounce(load, 200);
       let joined = false;
