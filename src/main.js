@@ -12,6 +12,7 @@ import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
 import { registerSW } from 'virtual:pwa-register';
 import * as taste from './taste.js';
+import { trNeed, trGet, trLoad } from './translate.js';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL, SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const backend = SB_URL && SB_KEY ? createSupabaseBackend(SB_URL, SB_KEY) : createLocalBackend();
@@ -317,8 +318,8 @@ function openAd(id){
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
   +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3>'+esc(a.t)+'</h3><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
-  +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto">'+esc(a.d||'')+'</div>'
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3 data-trt>'+esc(a.t)+'</h3><p class="trn" data-trn hidden></p><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto" data-trd>'+esc(a.d||'')+'</div>'
   +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
   +'<div class="seller"><div class="sl"><span class="av">'+ini+'</span><span><b>'+esc(a.n)+'</b>'+VB+'<br><small>'+esc(place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk" data-seller="'+esc(a.by)+'" data-sn="'+esc(a.n)+'">'+t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(a.n)+'"></div>':'')
@@ -333,7 +334,23 @@ function openAd(id){
   +'<div class="sim" hidden></div>'
   +(own||a.sample?'':'<button class="danger rep" data-rep="'+esc(a.id)+'">'+t('report')+'</button>');
   adOpen=a.id;if(!$('#dlgAd').open)$('#dlgAd').showModal();
-  fillRate();fillSim(a)}
+  fillRate();fillSim(a);trApply(a)}
+// Automatic translation of the open ad's title and description into the reader's language.
+// The ad is shown as written first; the translation replaces it when it arrives. If it can't be translated,
+// nothing changes. "Show original" / "Show translation" switches back and forth for that ad.
+const trOrig=new Set();
+const langName=c=>{try{return new Intl.DisplayNames([LOCALE[lang]||'fr'],{type:'language'}).of(c)||c}catch(e){return c}};
+function trApply(a){
+  const box=$('#adBody');if(!box||adOpen!==a.id)return;
+  const h=box.querySelector('[data-trt]'),d=box.querySelector('[data-trd]'),n=box.querySelector('[data-trn]');if(!h||!d||!n)return;
+  const to=trNeed(a,lang,live);let e=to&&trGet(a,to);
+  if(to&&!e){trLoad(a,to).then(()=>{if(adOpen===a.id&&$('#dlgAd').open)trApply(ads.find(x=>x.id===a.id)||a)});e=trGet(a,to)}
+  const ok=e&&e.st==='ok',orig=!ok||trOrig.has(a.id);
+  h.textContent=orig?a.t:e.t;d.textContent=orig?(a.d||''):e.d;
+  n.hidden=!(e&&(e.st==='wait'||ok));
+  n.innerHTML=!e?'':e.st==='wait'?'<span class="trw">'+esc(t('trWait'))+'</span>'
+    :ok?'<span>'+esc(t(orig?'trOrig':'trAuto')(langName(e.from)))+'</span> · <button type="button" class="lk trb" data-trtog="'+esc(a.id)+'">'+esc(t(orig?'trShowT':'trShowO'))+'</button>':'';
+}
 // "Similar ads" under an open ad. On the live site, that category's newest ads are loaded once so there is enough to compare.
 const simLoaded=new Set();
 function fillSim(a){const box=$('#adBody .sim');if(!box)return;
@@ -599,6 +616,7 @@ $('#adBody').addEventListener('click',async e=>{
   if(e.target.closest('[data-unrate]')){rateClick(0);return}
   if(e.target.closest('[data-numsign]')){$('#dlgAd').close();toast(t('needAcc'));openAcc();return}
   const sn=e.target.closest('[data-num]');if(sn){sn.previousElementSibling.textContent=sn.dataset.num;sn.remove();return}
+  const tg=e.target.closest('[data-trtog]');if(tg){const id=tg.dataset.trtog;trOrig.has(id)?trOrig.delete(id):trOrig.add(id);const a=ads.find(x=>x.id===id);if(a)trApply(a);return}
   const cp=e.target.closest('[data-copy]');if(cp){try{await navigator.clipboard.writeText(cp.dataset.copy);toast(t('copied'))}catch(x){toast(cp.dataset.copy)}return}
   const s=e.target.closest('[data-seller]');if(s){F.seller=s.dataset.seller;F.sellerN=s.dataset.sn;$('#dlgAd').close();setView('seller');return}
   const b=e.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;

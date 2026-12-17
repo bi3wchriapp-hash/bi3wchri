@@ -1,9 +1,21 @@
-// Cloudflare Workers: serve the built app (dist/) as static files.
+// Cloudflare Workers: serve the built app (dist/) as static files,
+// plus worker/index.js for /api/* (ad translation, see that file).
 {
   "name": "bi3wchri",
+  "main": "worker/index.js",
   "compatibility_date": "2025-12-01",
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only /api/* reaches the code; every other address is served straight from dist/ as before.
+    "run_worker_first": ["/api/*"]
+  },
+  // Cloudflare Workers AI (free daily amount) translates ads.
+  "ai": { "binding": "AI" },
+  // Public settings only (the same public key the app already ships with).
+  "vars": {
+    "SUPABASE_URL": "https://bkbgnyutbdnhmapowcnf.supabase.co",
+    "SUPABASE_ANON_KEY": "sb_publishable_U6V7reKzHH6dRPpbtAR3ww_nYZFNeus"
   }
 }
