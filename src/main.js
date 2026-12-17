@@ -7,6 +7,7 @@ let inVT=false; // true while a category switch animation runs
 let popFav=''; // the heart that was just tapped (plays a small pop)
 import { XF, CATX, TILE, MAIN, SECOND, cleanX, optsFor, shown, DEPS } from './fields.js';
 import { LOCALE, FALLBACK, NAMES } from './i18n-extra.js';
+import { cleanTown } from './i18n-city.js';
 import { PROMO_ON } from './config.js';
 import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
@@ -41,9 +42,14 @@ const errT=(x,k)=>{const m=String(x&&x.message||'');return t(/name_reserved/.tes
 const L3=x=>(lang==='ar'?x[1]:lang==='fr'?x[2]:lang==='en'?(x[3]||x[2]):(NAMES[x[2]]?.[lang]||(FALLBACK[lang]==='en'&&x[3])||x[2]));
 const cat=k=>CATS.find(c=>c.k===k)||CATS[CATS.length-1];
 const cityN=k=>{const c=CITIES.find(x=>x[0]===k);return c?(L3(c)):''};
-const sectN=(c,s)=>{const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
-const place=a=>[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
-const optS=(c,all)=>(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
+const sectN=(c,s)=>{if(c==='other')return cleanTown(s);const x=sects(c).find(y=>y[0]===s);return x?(L3(x)):''};
+// "Other town": the person typed the town name, so show just that name.
+const place=a=>a.city==='other'?(cleanTown(a.sec)||cityN('other')):[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
+const townKey=v=>cleanTown(v).toLocaleLowerCase();
+// Towns typed in "Other town" ads, for the neighbourhood filter (one entry per town, case ignored).
+const otherTowns=()=>{const m=new Map();for(const a of ads)if(a.city==='other'){const n=cleanTown(a.sec),k=n.toLocaleLowerCase();if(n&&!m.has(k))m.set(k,n)}return [...m.values()].sort((x,y)=>x.localeCompare(y,LOCALE[lang]||'fr'))};
+const syncTown=(city,sect,town)=>{const o=$(city).value==='other';$(sect).closest('label').hidden=o;$(town).closest('label').hidden=!o};
+const optS=(c,all)=>c==='other'?(all?'<option value="">'+esc(t('allTowns'))+'</option>'+otherTowns().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join(''):''):(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
 const fmtN=n=>Number(n).toLocaleString('fr-FR');
 let PU=ls.get('bwc_pu','new');if(PU!=='old')PU='new';
 const hasP=a=>!(a.p==null||a.p==='');
@@ -204,7 +210,7 @@ function applyLang(){
   document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
   if($('#dlgAcc').open)accLabels();syncPU();
   $('#langBtn').value=$('#welLang').value=lang;
-  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#q').setAttribute('aria-label',t('find'));$('#city').setAttribute('aria-label',t('f_city'));$('#sect').setAttribute('aria-label',t('f_sector'));$('#sort').setAttribute('aria-label',t('sortBy'));$('#pmin').setAttribute('aria-label',t('minP'));$('#pmax').setAttribute('aria-label',t('maxP'));$('#pmin').placeholder=t('minP');$('#pmax').placeholder=t('maxP');$('#pmin').title=$('#pmax').title=puHint();
+  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#q').setAttribute('aria-label',t('find'));$('#city').setAttribute('aria-label',t('f_city'));$('#sect').setAttribute('aria-label',t('f_sector'));$('#sort').setAttribute('aria-label',t('sortBy'));$('#pmin').setAttribute('aria-label',t('minP'));$('#pmax').setAttribute('aria-label',t('maxP'));$('#pmin').placeholder=t('minP');$('#ftown').placeholder=$('#atown').placeholder=t('townPh');$('#pmax').placeholder=t('maxP');$('#pmin').title=$('#pmax').title=puHint();
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
@@ -244,7 +250,7 @@ function renderPanel(){const p=$('#xpanel');if(!F.cat){p.innerHTML='';return}
     return '<label>'+lab+'<input type="search" autocomplete="off" data-xf="'+k+'" value="'+v(k)+'"></label>'}).join('')+pr
     +'</div><div class="xact"><button type="button" class="xreset" data-xreset>'+esc(t('reset'))+'</button><button type="button" class="xshow" data-xshow></button></div>'}
 function fillSect(){
-  const s=$('#sect');s.hidden=!F.city;if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
+  const s=$('#sect');s.hidden=!F.city||(F.city==='other'&&!otherTowns().length);if(F.city){s.innerHTML=optS(F.city,1);s.value=F.sect}
 }
 const PLUS='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
 function emptyHtml(){
@@ -279,7 +285,7 @@ function renderPerso(base){const el=$('#perso');
 function clearHistory(){taste.clear();resnap();if(F.sort==='fy')F.sort='new';applyLang();toast(t('histCleared'))}
 function render(){
   const q=F.q.trim().toLowerCase();
-  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||a.sec===F.sect)&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
+  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||(F.city==='other'?townKey(a.sec)===townKey(F.sect):a.sec===F.sect))&&(F.view!=='seller'||a.by===F.seller)&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')+(a.city==='other'?' '+cleanTown(a.sec):'')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
   let L=base.filter(a=>(!F.cat||a.c===F.cat)&&xOk(a));
   renderHead(base);
   const pv=a=>a.p==null?Infinity:+a.p;
@@ -291,7 +297,7 @@ function render(){
   if(!F.view&&(F.sort==='new'||F.sort==='fy')){const P=L.filter(isPromo).sort((a,b)=>pRank(a.id)-pRank(b.id)).slice(0,4);if(P.length){const s=new Set(P);L=P.concat(L.filter(a=>!s.has(a)))}}
   renderPromo();
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')(F.sellerN):F.cat?nm(cat(F.cat)):t('all');
-  const where=F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
+  const where=F.city==='other'&&F.sect?esc(cleanTown(F.sect)):F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
   $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')?rateHtml(F.seller):'');
   const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
@@ -517,7 +523,7 @@ function openAcc(){
   const signedIn=!live||me!=='anon';
   accLabels();$('#accDel').hidden=!prof;$('#accOut').hidden=!(live&&signedIn);
   f.ph.disabled=f.cc.disabled=live&&signedIn;
-  f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;
+  f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;$('#atown').value=f.city.value==='other'?cleanTown(prof?.sec):'';syncTown('#acity','#asect','#atown');
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
   $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#dlgAcc').showModal();
 }
@@ -525,11 +531,12 @@ $('#amSwitch').addEventListener('click',()=>{setAm(am==='in'?'up':'in');$('#afor
 $('#amForgot').addEventListener('click',()=>{setAm('reset');$('#aform').pw.value=''});
 $('#pwEye').addEventListener('click',()=>{const i=$('#apw'),show=i.type==='password';i.type=show?'text':'password';$('#pwEye').setAttribute('aria-pressed',String(show));$('#pwEye').setAttribute('aria-label',t(show?'pwHide':'pwShow'))});
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
-$('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value)});
-$('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value)});
+$('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value);syncTown('#acity','#asect','#atown');if(e.target.value==='other')$('#atown').focus()});
+$('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value);syncTown('#fcity','#fsect','#ftown');if(e.target.value==='other')$('#ftown').focus()});
 $('#alang').addEventListener('change',e=>{setLang(e.target.value);$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
+  if(p.city==='other'){p.sec=cleanTown($('#atown').value);if(p.sec.length<2&&!$('#atown').closest('.upf').hidden){er.textContent=t('e_town');$('#atown').focus();return}}
   const anon=live&&me==='anon';
   if(!p.n&&!anon&&!needPw){er.textContent=t('e_name');return}if(p.ph&&!okPh(p.cc,p.ph)){er.textContent=t('e_phone');return}
   const btn=$('#accSave');btn.disabled=true;let pwChanged=false;
@@ -636,7 +643,7 @@ function openPost(ad,preCat){if(!prof){pending=true;toast(t('needAcc'));openAcc(
   $('#postH').textContent=t(editing?'editT':'newad');$('#postSave').textContent=t(editing?'saveEd':'publish');
   const src=editing||prof;
   f.n.value=src.n||prof.n;f.cc.value=ccOf(src);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=src.ph||(editing&&editing.hp?prof.ph:'')||'';f.city.value=src.city||prof.city||'nkc';
-  $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;
+  $('#fsect').innerHTML=optS(f.city.value);if(src.sec)$('#fsect').value=src.sec;$('#ftown').value=f.city.value==='other'?cleanTown(src.sec):'';syncTown('#fcity','#fsect','#ftown');
   const show=editing?!!(editing.ph||editing.hp):ls.get('bwc_showph',true);$('#fsp').checked=show;$('#fsh').checked=!show;syncPh();
   if(!editing&&preCat)f.c.value=preCat;
   f.pu.value=editing?'new':ls.get('bwc_pin','new')==='old'?'old':'new';
@@ -658,7 +665,8 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();const fd=new 
   const a={t:String(fd.get('t')).trim(),c:fd.get('c'),city:fd.get('city'),sec:fd.get('sec'),p:fd.get('p')===''||!isFinite(+fd.get('p'))?null:Math.max(0,Math.round(fd.get('pu')==='old'?+fd.get('p')/10:+fd.get('p'))),neg:fd.get('neg')?1:0,d:String(fd.get('d')).trim(),n:String(fd.get('n')).trim(),cc:String(fd.get('cc')||'222'),ph:normPh(String(fd.get('cc')||'222'),fd.get('ph')),by:me,ts:Date.now()};
   const cx=cleanX(a.c,k=>fd.get('x_'+k));if(cx.err){er.textContent=cx.err==='year'?t('e_year'):t('e_num')(nm(XF[cx.err]));return}
   if(Object.keys(cx.x).length)a.x=cx.x;
-  if(a.t.length<4){er.textContent=t('e_title');return}if(!a.n){er.textContent=t('e_name');return}if(!fd.get('sp'))a.ph='';else if(!okPh(a.cc,a.ph)){er.textContent=t('e_phone');return}
+  if(a.t.length<4){er.textContent=t('e_title');return}
+  if(a.city==='other'){a.sec=cleanTown(fd.get('town'));if(a.sec.length<2){er.textContent=t('e_town');$('#ftown').focus();return}}if(!a.n){er.textContent=t('e_name');return}if(!fd.get('sp'))a.ph='';else if(!okPh(a.cc,a.ph)){er.textContent=t('e_phone');return}
   const wasEd=editing;if(wasEd){a.ts=wasEd.ts;a.ed=Date.now()}
   if(!wasEd&&a.p!=null)ls.set('bwc_pin',fd.get('pu')==='old'?'old':'new');
   const btn=e.target.querySelector('.pri');btn.disabled=true;
