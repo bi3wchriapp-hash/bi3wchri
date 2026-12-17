@@ -19,6 +19,7 @@ export function createLocalBackend() {
     uid: () => uid,
     async getProfile() { return ls.get('bwc_prof', null) },
     async saveProfile(p) { ls.set('bwc_prof', p) },
+    async saveLang(l) { const p = ls.get('bwc_prof', null); if (p) ls.set('bwc_prof', { ...p, lang: l }) },
     async deleteAccount() { try { localStorage.removeItem('bwc_prof') } catch {} },
     async signOut() {},
     watchAds(cb) { adsCb = cb; push() },

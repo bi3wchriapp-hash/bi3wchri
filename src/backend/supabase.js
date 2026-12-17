@@ -110,6 +110,13 @@ export function createSupabaseBackend(url, key) {
       myName = p.n;
     },
 
+    // Only the language, so a change on one device follows the account to the next.
+    async saveLang(l) {
+      if (!uid) return;
+      const { error } = await sb.from('profiles').update({ lang: l }).eq('id', uid);
+      if (error) throw error;
+    },
+
     async deleteAccount() {
       if (!uid) return;
       // Storage can't list folders for app users, so collect the photo paths from the user's own ads.
