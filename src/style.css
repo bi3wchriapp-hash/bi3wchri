@@ -701,3 +701,17 @@ footer{background:transparent}
 .trn .trw{min-height:44px;display:inline-flex;align-items:center;animation:trp 1.2s ease-in-out infinite alternate}
 @keyframes trp{from{opacity:.45}to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.trn .trw{animation:none}}
+
+/* Mauritanian flag in relief, flowing along the end half of the search bar (2026-12) */
+.search .qbox{position:relative;display:block;min-width:0}
+.search .qbox input{width:100%;padding-inline-end:max(42%,60px);text-overflow:ellipsis}
+.search .qflag{position:absolute;top:6px;bottom:6px;inset-inline-end:6px;width:50%;height:calc(100% - 12px);pointer-events:none;border-radius:0 999px 999px 0;
+  -webkit-mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 35%,#000 75%);mask-image:linear-gradient(to right,transparent,rgba(0,0,0,.35) 35%,#000 75%)}
+[dir=rtl] .search .qflag{transform:scaleX(-1)}
+:root[data-mode=light] .search .qflag{opacity:.92}
+.search .qbox input:focus-visible{outline-offset:2px}
+@media(max-width:760px){.search .qbox input{padding-inline-end:30px}.search .qflag{width:min(55%,58px);-webkit-mask-image:linear-gradient(to right,transparent,#000 40%);mask-image:linear-gradient(to right,transparent,#000 40%);top:5px;bottom:5px;inset-inline-end:5px;height:calc(100% - 10px)}
+  .search .qflag{transition:opacity .25s}
+  .search .qbox input:not(:placeholder-shown){padding-inline-end:16px}
+  .search .qbox input:not(:placeholder-shown)+.qflag{opacity:0}
+}
