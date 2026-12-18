@@ -3,6 +3,7 @@
 const arN = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n <= 10 ? n + ' ' + few : n + ' ' + many;
 export const T_PAY = {
   ar: {
+    freeNote2: ph => 'مجاني خلال شهر الإطلاق. نراجع طلبك ونفعّله قريبًا، وتتابع حالته في «ترويجاتي».',
     tryAgain: 'حاول مرة أخرى',
     slotAll: 'كل الصفحات', featuredT2: 'إعلان مميّز', bannerW: 'لافتة',
     reqLive: 'تم تفعيل ترويجك! اضغط للتفاصيل', reqRefused: 'تم رفض طلب الترويج. اضغط لمعرفة السبب',
@@ -55,6 +56,7 @@ export const T_PAY = {
     admRefused: 'تم الرفض، وسيرى صاحب الطلب السبب',
   },
   fr: {
+    freeNote2: ph => 'Gratuit pendant le mois de lancement. Nous vérifions votre demande et l’activons bientôt. Suivez-la dans « Mes promotions ».',
     tryAgain: 'Réessayer',
     slotAll: 'Toutes les pages', featuredT2: 'Annonce à la une', bannerW: 'Bannière',
     reqLive: 'Votre promotion est en ligne ! Touchez pour voir', reqRefused: 'Votre demande de promotion a été refusée. Touchez pour voir pourquoi',
@@ -107,6 +109,7 @@ export const T_PAY = {
     admRefused: 'Refusée, le client verra la raison',
   },
   en: {
+    freeNote2: ph => 'Free during the launch month. We check your request and switch it on soon. Follow it in “My promotions”.',
     tryAgain: 'Try again',
     slotAll: 'Every page', featuredT2: 'Featured ad', bannerW: 'Banner',
     reqLive: 'Your promotion is live! Tap to see', reqRefused: 'Your promotion request was refused. Tap to see why',
@@ -159,6 +162,7 @@ export const T_PAY = {
     admRefused: 'Refused, the customer will see why',
   },
   de: {
+    freeNote2: ph => 'Im Startmonat kostenlos. Wir prüfen deine Anfrage und schalten sie bald frei. Den Stand siehst du unter „Meine Werbung“.',
     tryAgain: 'Nochmal versuchen',
     slotAll: 'Alle Seiten', featuredT2: 'Top-Anzeige', bannerW: 'Banner',
     reqLive: 'Deine Werbung ist online! Tippen zum Ansehen', reqRefused: 'Deine Werbeanfrage wurde abgelehnt. Tippen, um den Grund zu sehen',
@@ -211,6 +215,7 @@ export const T_PAY = {
     admRefused: 'Abgelehnt, der Kunde sieht den Grund',
   },
   es: {
+    freeNote2: ph => 'Gratis durante el mes de lanzamiento. Revisamos tu solicitud y la activamos pronto. Síguela en «Mis promociones».',
     tryAgain: 'Intentar de nuevo',
     slotAll: 'Todas las páginas', featuredT2: 'Anuncio destacado', bannerW: 'Banner',
     reqLive: '¡Tu promoción está activa! Toca para verla', reqRefused: 'Tu solicitud de promoción fue rechazada. Toca para ver por qué',

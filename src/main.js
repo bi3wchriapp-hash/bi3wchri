@@ -193,7 +193,7 @@ function openPromo(kind,adId){if(!PROMO)return;const offs=PROMO.offers.filter(o=
   promoCtx={kind,ad:adId||null,offer:(offs[kind==='ad'?Math.min(1,offs.length-1):0]).k,step:'choose',v:{},pic:''};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal()}
 function openPay(req){if(!req)return;promoCtx={kind:req.kind,ad:req.ad,offer:req.offer,step:'pay',req,v:{},pic:''};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal();$('#dlgPromo').scrollTop=0}
 const promoNote=o=>{const ph=prof&&prof.ph?fmtPh(ccOf(prof),prof.ph):'',fr=o&&o.free>Date.now();
-  const k=fr?'freeNote':payOn()?'payNote2':'payNote';
+  const k=fr?(payOn()?'freeNote2':'freeNote'):payOn()?'payNote2':'payNote';
   return esc(t(k)(ph?'\u0001':'')).replace('\u0001','<bdi dir="ltr">'+esc(ph)+'</bdi>')};
 // Turns what the business typed into a link: a phone number becomes WhatsApp, anything else a website.
 function bizLink(v){v=String(v||'').trim();if(!v)return '';const d=v.replace(/[\s.()-]/g,'');
