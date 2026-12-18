@@ -2,7 +2,7 @@
 // Values are saved in ads.extra (jsonb). Option lists are [key, Arabic, French, English];
 // German, Spanish, Pulaar and Wolof names come from NAMES in i18n-extra.js (keyed by the French text).
 //   o   : options (picker when posting, single choice filter)
-//   n   : whole number (min/max); rng = show a from/to filter
+//   n   : whole number (min/max); rng = show a from/to filter; steps = quick steps for the From/To scroll wheels
 //   txt : short free text, with suggestions (sug) that can depend on other fields
 import { ROOMS, UNITS } from './i18n-extra.js';
 
@@ -39,8 +39,8 @@ export const XF = {
   make: {ar: 'الماركة', fr: 'Marque', en: 'Make', o: CAR_MAKES},
   model: {ar: 'الموديل', fr: 'Modèle', en: 'Model', txt: 1, max: 40,
     sug: (c, v) => (c === 'phones' ? PHONE_MODELS[v.brand] : CAR_MODELS[v.make]) || []},
-  year: {n: 1, rng: 1, min: 1960, max: 2027, ar: 'سنة الصنع', fr: 'Année', en: 'Year', f: v => String(v)},
-  km: {n: 1, rng: 1, max: 2000000, ar: 'الكيلومترات', fr: 'Kilométrage', en: 'Mileage', f: (v, lang) => nf(v) + (lang === 'ar' ? ' كم' : ' km')},
+  year: {n: 1, rng: 1, min: 1960, max: 2027, steps: () => { const y = new Date().getFullYear() + 1, L = []; for (let v = Math.min(y, 2027); v >= 1960; v--) L.push(v); return L }, ar: 'سنة الصنع', fr: 'Année', en: 'Year', f: v => String(v)},
+  km: {n: 1, rng: 1, max: 2000000, steps: [50000, 100000, 150000, 200000, 250000, 300000, 350000], ar: 'الكيلومترات', fr: 'Kilométrage', en: 'Mileage', f: (v, lang) => nf(v) + (lang === 'ar' ? ' كم' : ' km')},
   fuel: {ar: 'الوقود', fr: 'Carburant', en: 'Fuel', o: [['diesel', 'ديزل', 'Diesel', 'Diesel'], ['petrol', 'بنزين', 'Essence', 'Petrol'], ['hybrid', 'هجين', 'Hybride', 'Hybrid'], ['elec', 'كهربائي', 'Électrique', 'Electric']]},
   gear: {ar: 'ناقل الحركة', fr: 'Boîte', en: 'Gearbox', o: [['man', 'عادي', 'Manuelle', 'Manual'], ['auto', 'أوتوماتيك', 'Automatique', 'Automatic']]},
   body: {ar: 'نوع السيارة', fr: 'Carrosserie', en: 'Body type', o: [['suv', 'رباعية الدفع', '4x4 / SUV', '4x4 / SUV'], ['sedan', 'سيدان', 'Berline', 'Sedan'], ['small', 'سيارة صغيرة', 'Citadine', 'Small car'],

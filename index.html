@@ -48,8 +48,7 @@
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
     <button type="button" class="fbtn" id="fbtn" hidden aria-expanded="false" aria-controls="xpanel"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="filters"></span><b id="fcount" hidden></b></button>
-    <input id="pmin" type="number" inputmode="numeric" min="0">
-    <input id="pmax" type="number" inputmode="numeric" min="0">
+    <span class="pbar" id="pbar"></span>
     <select id="sort"></select>
     <select id="stype" hidden></select>
   </div>
@@ -183,6 +182,7 @@
   <button class="btn pri" id="promoSend"></button>
   <p class="pmail" id="promoMail"></p>
 </form></div></dialog>
+<dialog id="dlgRng" class="rngd" aria-labelledby="rngH"><div class="dh"><h2 id="rngH"></h2><span class="rhr"><button type="button" class="rreset" id="rngReset"></button><button class="x" data-close aria-label="close">×</button></span></div><div class="db" id="rngBody"></div><div class="rfoot"><button type="button" class="rshow" id="rngShow"></button></div></dialog>
 <dialog id="dlgMyPromo"><div class="dh"><h2 data-t="myPromos"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><div id="myPromoBody" class="mypl"></div></div></dialog>
 <dialog id="dlgAdmin" class="adm"><div class="dh"><h2 data-t="admT"></h2><button class="x" data-close aria-label="close">×</button></div>

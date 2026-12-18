@@ -4,6 +4,7 @@ import { T_PROMO } from './i18n-promo.js';
 import { T_OFFERS } from './i18n-offers.js';
 import { T_CITY } from './i18n-city.js';
 import { T_PRO } from './i18n-pro.js';
+import { T_STEPS } from './i18n-steps.js';
 import { T_PAY } from './i18n-pay.js';
 import { T_TR } from './i18n-tr.js';
 export const ic={
@@ -100,6 +101,7 @@ es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+
 for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);
 for (const l in T_PROMO) T[l] = Object.assign(T[l] || {}, T_PROMO[l]);
 for (const l in T_PRO) T[l] = Object.assign(T[l] || {}, T_PRO[l]);
+for (const l in T_STEPS) T[l] = Object.assign(T[l] || {}, T_STEPS[l]);
 for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
 for (const l in T_PAY) T[l] = Object.assign(T[l] || {}, T_PAY[l]);
 for (const l in T_TR) T[l] = Object.assign(T[l] || {}, T_TR[l]);

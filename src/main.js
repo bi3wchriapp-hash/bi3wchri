@@ -58,7 +58,52 @@ const priceShort=a=>!hasP(a)?t('talk'):(PU==='old'?fmtN(a.p*10)+' '+t('oldU'):fm
 const priceHTML=(a,c)=>{if(!hasP(a))return esc(t('talk'));const N=[fmtN(a.p),t(c?'newC':'newU')],O=[fmtN(a.p*10),t(c?'oldC':'oldU')],[m,s2]=PU==='old'?[O,N]:[N,O];
   return '<span class="pm"><bdi>'+m[0]+'</bdi> <span class="u">'+esc(m[1])+'</span></span><span class="po">≈ <bdi>'+s2[0]+'</bdi> '+esc(s2[1])+'</span>'};
 const puSwitch=()=>'<span class="pus" role="group" aria-label="'+esc(t('puAria'))+'"><button type="button" data-pu="new" aria-pressed="'+(PU==='new')+'">'+esc(t('puNewS'))+'</button><button type="button" data-pu="old" aria-pressed="'+(PU==='old')+'">'+esc(t('puOldS'))+'</button></span>';
-function setPU(u){PU=u==='old'?'old':'new';ls.set('bwc_pu',PU);document.querySelectorAll('[data-pid]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pid);if(a)e.innerHTML=priceHTML(a,e.dataset.pc)});document.querySelectorAll('.pus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pu===PU)));document.querySelectorAll('.pp[data-pp]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pp);if(a)e.textContent=priceShort(a)});ofPU()}
+function setPU(u){PU=u==='old'?'old':'new';ls.set('bwc_pu',PU);document.querySelectorAll('[data-pid]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pid);if(a)e.innerHTML=priceHTML(a,e.dataset.pc)});document.querySelectorAll('.pus button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pu===PU)));document.querySelectorAll('.pp[data-pp]').forEach(e=>{const a=ads.find(x=>x.id===e.dataset.pp);if(a)e.textContent=priceShort(a)});fillP();ofPU()}
+// Price, mileage and year filters: a button that opens a sheet with "From" and "To" boxes you can type in,
+// and under each a scroll wheel of quick steps (like big car marketplaces).
+// Prices are kept in new ouguiya (MRU); the sheet shows and accepts the unit of the new/old switch, each step shows both.
+const PSTEPS=[200,400,500,1000,2000,3000,5000,10000,15000,20000,50000,100000],PBIG=[200000,500000,1000000,2000000,5000000];
+const pSteps=()=>['cars','realestate'].includes(F.cat)?PSTEPS.concat(PBIG):PSTEPS;
+const latin=x=>String(x).replace(/[٠-٩]/g,d=>d.charCodeAt(0)-0x660).replace(/[۰-۹]/g,d=>d.charCodeAt(0)-0x6F0);
+const CHEV='<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const isRng=k=>k==='price'||!!(XF[k]&&XF[k].steps);
+const rSteps=k=>{if(k==='price')return pSteps();const st=XF[k].steps;return typeof st==='function'?st():st};
+const rGet=k=>k==='price'?[F.min??'',F.max??'']:[F.xf[k+'|min']??'',F.xf[k+'|max']??''];
+const rShow=(k,v)=>k==='price'&&PU==='old'?+v*10:+v;                 // stored value -> number shown
+const rFmt=(k,v)=>v===''||v==null?'':k==='year'?String(v):fmtN(rShow(k,v));
+const rUnit=k=>k==='price'?t(PU==='old'?'stO':'stN'):k==='km'?t('kmU'):'';
+function rSet(k,lo,hi){lo=lo===''||lo==null?'':String(lo);hi=hi===''||hi==null?'':String(hi);
+  if(k==='price'){F.min=lo;F.max=hi;render()}
+  else{delete F.xf[k+'|min'];delete F.xf[k+'|max'];if(lo!=='')F.xf[k+'|min']=lo;if(hi!=='')F.xf[k+'|max']=hi;setXF(k+'|max',hi)}
+  rBtns()}
+// The short text on the button ("All", "150 000 km or less", "1 000 – 5 000 MRU").
+function rSum(k){const [lo,hi]=rGet(k),a=rFmt(k,lo),b=rFmt(k,hi),u=rUnit(k);if(lo===''&&hi==='')return t('anyx');
+  if(k==='km')return lo!==''&&hi!==''?t('kmRng')(a,b):hi!==''?t('kmLe')(b):t('kmGe')(a);
+  const s=lo!==''&&hi!==''?a+' – '+b:hi!==''?t('pTo')+' '+b:t('pFrom')+' '+a;return u?s+' '+u:s}
+const rBtn=(k,top)=>'<button type="button" class="rbtn'+(top?' bpr':'')+'" data-rng="'+k+'"'+(top?' id="pbtn"':'')+' aria-haspopup="dialog"><span>'+(top?'<small>'+esc(t('fPrice'))+'</small>':'')+'<b>'+esc(rSum(k))+'</b></span>'+CHEV+'</button>';
+function rBtns(){document.querySelectorAll('.rbtn[data-rng]').forEach(b=>{b.querySelector('b').textContent=rSum(b.dataset.rng)})}
+function fillP(){const w=$('#pbar');if(w)w.innerHTML=rBtn('price',1);rBtns();if($('#dlgRng').open)rDraw()}
+const RH=44;let rKey='',lastCount=0;
+function wheelItems(k){const st=rSteps(k);
+  return '<div class="wi" role="option" data-v="">'+esc(t('anyx'))+'</div>'+st.map(v=>'<div class="wi" role="option" data-v="'+v+'">'+esc(rFmt(k,v))
+    +(k==='price'?'<small>'+esc(fmtN(PU==='old'?v:v*10)+' '+t(PU==='old'?'stN':'stO'))+'</small>':'')+'</div>').join('')}
+function rDraw(){const k=rKey,[lo,hi]=rGet(k),u=rUnit(k),ttl=k==='price'?t('fPrice'):nm(XF[k]);$('#rngH').textContent=ttl;$('#rngReset').textContent=t('rReset');
+  const col=(end,v)=>'<div class="rcol" data-end="'+end+'"><label class="rbox"><span>'+esc(t(end==='min'?'bFrom':'bTo'))+'</span><input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" data-rend="'+end+'" placeholder="'+esc(t('anyx'))+'" value="'+esc(rFmt(k,v))+'" aria-label="'+esc(ttl+' '+t(end==='min'?'bFrom':'bTo'))+'">'+(u?'<b>'+esc(u)+'</b>':'')+'</label>'
+    +'<div class="wwrap"><div class="wheel" role="listbox" tabindex="0" aria-label="'+esc(ttl+' '+t(end==='min'?'bFrom':'bTo'))+'">'+wheelItems(k)+'</div></div></div>';
+  $('#rngBody').innerHTML=(k==='price'?'<div class="rpu">'+puSwitch()+'<small>'+esc(puHint().slice(t('pfIn').length+1))+'</small></div>':'')+'<div class="rcols">'+col('min',lo)+col('max',hi)+'</div>';
+  document.querySelectorAll('#rngBody .wheel').forEach(w=>wheelTo(w,rGet(k)[w.closest('.rcol').dataset.end==='min'?0:1],false));rCount()}
+// Put the wheel on a value (or the nearest step for a typed value) without treating it as a pick.
+function wheelTo(w,v,smooth){const it=[...w.children];let i=0;if(v!==''&&v!=null){let best=Infinity;it.forEach((e,j)=>{if(e.dataset.v==='')return;const d=Math.abs(+e.dataset.v-+v);if(d<best){best=d;i=j}})}
+  const top=i*RH;wheelMark(w,i);if(Math.round(w.scrollTop)!==top){w._skip=1;w.scrollTo({top,behavior:smooth?'smooth':'auto'})}}
+function wheelMark(w,i){[...w.children].forEach((e,j)=>{e.classList.toggle('on',j===i);e.setAttribute('aria-selected',String(j===i))})}
+function wheelSettle(w){const i=Math.max(0,Math.min(w.children.length-1,Math.round(w.scrollTop/RH)));wheelMark(w,i);if(w._skip){w._skip=0;return}
+  const end=w.closest('.rcol').dataset.end,v=w.children[i].dataset.v;let [lo,hi]=rGet(rKey);if(end==='min')lo=v;else hi=v;
+  // A wheel pick that crosses the other end clears the other end.
+  if(lo!==''&&hi!==''&&+lo>+hi){if(end==='min')hi='';else lo='';const o=$('#rngBody .rcol[data-end="'+(end==='min'?'max':'min')+'"]');o.querySelector('input').value='';wheelTo(o.querySelector('.wheel'),'',true)}
+  if(String(end==='min'?rGet(rKey)[0]:rGet(rKey)[1])===String(v)&&String(lo)===String(rGet(rKey)[0])&&String(hi)===String(rGet(rKey)[1]))return;
+  rSet(rKey,lo,hi);w.closest('.rcol').querySelector('input').value=rFmt(rKey,v);rCount()}
+function rCount(){$('#rngShow').textContent=t('showN')(lastCount)}
+function openRng(k){rKey=k;rDraw();$('#dlgRng').showModal();requestAnimationFrame(()=>document.querySelectorAll('#rngBody .wheel').forEach(w=>wheelTo(w,rGet(k)[w.closest('.rcol').dataset.end==='min'?0:1],false)))}
 const puHint=()=>t('pfIn')+' 1\u00a0'+t('newU').replace(/ /g,'\u00a0')+' = 10\u00a0'+t('oldU').replace(/ /g,'\u00a0');
 // Post form: the seller says which ouguiya they typed; we always store new ouguiya (MRU).
 function syncPU(){const f=$('#pform');if(!f)return;const old=f.pu.value==='old',lab=$('#pLab');lab.dataset.t=old?'f_pOld':'f_pNew';lab.textContent=t(lab.dataset.t);
@@ -538,7 +583,7 @@ function applyLang(){
   document.querySelectorAll('[data-tp]').forEach(e=>e.placeholder=t(e.dataset.tp));
   if($('#dlgAcc').open)accLabels();syncPU();
   $('#langBtn').value=$('#welLang').value=lang;
-  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#q').setAttribute('aria-label',t('find'));$('#city').setAttribute('aria-label',t('f_city'));$('#sect').setAttribute('aria-label',t('f_sector'));$('#sort').setAttribute('aria-label',t('sortBy'));$('#pmin').setAttribute('aria-label',t('minP'));$('#pmax').setAttribute('aria-label',t('maxP'));$('#pmin').placeholder=t('minP');$('#ftown').placeholder=$('#atown').placeholder=$('#shtown').placeholder=t('townPh');$('#pmax').placeholder=t('maxP');$('#pmin').title=$('#pmax').title=puHint();
+  $('#q').placeholder=matchMedia('(max-width:600px)').matches?t('find')+'…':t('q');$('#q').setAttribute('aria-label',t('find'));$('#city').setAttribute('aria-label',t('f_city'));$('#sect').setAttribute('aria-label',t('f_sector'));$('#sort').setAttribute('aria-label',t('sortBy'));fillP();$('#ftown').placeholder=$('#atown').placeholder=$('#shtown').placeholder=t('townPh');
   const co=CITIES.map(c=>'<option value="'+c[0]+'">'+esc(L3(c))+'</option>').join('');
   $('#city').innerHTML='<option value="">'+t('allc')+'</option>'+co;$('#city').value=F.city;
   $('#fcity').innerHTML=co;$('#acity').innerHTML=co;
@@ -573,9 +618,10 @@ function renderHead(base){
 // The full filter panel for the open category.
 function renderPanel(){const p=$('#xpanel');if(!F.cat){p.innerHTML='';return}
   const v=k=>esc(F.xf[k]??'');
-  const pr='<label><span>'+esc(t('f_price'))+'</span><span class="rng"><input type="number" inputmode="numeric" min="0" data-price="min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(t('min'))+'" value="'+esc(F.min)+'"><input type="number" inputmode="numeric" min="0" data-price="max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(t('max'))+'" value="'+esc(F.max)+'"></span><small class="phint">'+esc(puHint().slice(t('pfIn').length+1))+'</small></label>';
+  const pr='<label class="xprice"><span>'+esc(t('fPrice'))+'</span>'+rBtn('price')+'<small class="phint">'+esc(puHint().slice(t('pfIn').length+1))+'</small></label>';
   p.innerHTML='<div class="xgrid">'+(CATX[F.cat]||[]).filter(k=>shown(k,F.xf)).map(k=>{const d=XF[k],lab='<span>'+esc(nm(d))+'</span>';
     if(d.o)return '<label>'+lab+'<select data-xf="'+k+'"><option value="">'+esc(t('anyx'))+'</option>'+optsFor(k,F.xf).map(o=>'<option value="'+o[0]+'"'+(F.xf[k]===o[0]?' selected':'')+'>'+esc(L3(o))+'</option>').join('')+'</select></label>';
+    if(d.steps)return '<label'+(k==='km'?' class="xwide"':'')+'>'+lab+rBtn(k)+'</label>';
     if(d.n)return '<label>'+lab+'<span class="rng"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|min" placeholder="'+esc(t('from'))+'" aria-label="'+esc(nm(d)+' '+t('from'))+'" value="'+v(k+'|min')+'"><input type="number" inputmode="numeric" min="0" data-xf="'+k+'|max" placeholder="'+esc(t('to'))+'" aria-label="'+esc(nm(d)+' '+t('to'))+'" value="'+v(k+'|max')+'"></span></label>';
     return '<label>'+lab+'<input type="search" autocomplete="off" data-xf="'+k+'" value="'+v(k)+'"></label>'}).join('')+pr
     +'</div><div class="xact"><button type="button" class="xreset" data-xreset>'+esc(t('reset'))+'</button><button type="button" class="xshow" data-xshow></button></div>'}
@@ -631,7 +677,7 @@ function render(){
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')((shopOf(F.seller)||{}).n||F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city==='other'&&F.sect?esc(cleanTown(F.sect)):F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
   $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')&&$('#shead').hidden?rateHtml(F.seller):'');
-  const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);
+  lastCount=L.length;const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);if($('#dlgRng').open)rCount();
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
@@ -821,10 +867,10 @@ window.addEventListener('popstate',()=>{const u=routeSeller();if(u){readRoute();
 function pruneXF(){for(const k of CATX[F.cat]||[]){if(!shown(k,F.xf)){delete F.xf[k];delete F.xf[k+'|min'];delete F.xf[k+'|max'];continue}
   if(XF[k].o&&F.xf[k]&&!optsFor(k,F.xf).some(o=>o[0]===F.xf[k]))delete F.xf[k]}}
 const setXF=(k,v)=>{if(v===''||v==null)delete F.xf[k];else{F.xf[k]=v;if(!k.includes('|'))taste.filter(F.cat,k,v)}pruneXF();writeRoute(false);render();if(DEPS.has(k)&&!$('#xpanel').hidden){const a=document.activeElement?.dataset?.xf;renderPanel();if(a){const el=$('#xpanel [data-xf="'+a+'"]');el&&el.focus({preventScroll:true})}}};
-function resetFilters(){F.xf={};Object.assign(F,{q:'',city:'',sect:'',min:'',max:'',st:''});$('#stype').value='';$('#q').value='';$('#city').value='';$('#pmin').value='';$('#pmax').value='';fillSect();writeRoute(false);renderPanel();render()}
+function resetFilters(){F.xf={};Object.assign(F,{q:'',city:'',sect:'',min:'',max:'',st:''});$('#stype').value='';$('#q').value='';$('#city').value='';fillP();fillSect();writeRoute(false);renderPanel();render()}
 $('#fbtn').addEventListener('click',()=>{const p=$('#xpanel'),open=p.hidden;p.hidden=!open;$('#fbtn').setAttribute('aria-expanded',open?'true':'false');if(open){renderPanel();render();const f=p.querySelector('select,input');f&&f.focus({preventScroll:true})}});
 $('#xpanel').addEventListener('input',e=>{const k=e.target.dataset.xf;if(k){setXF(k,String(e.target.value).trim());return}
-  const pm=e.target.dataset.price;if(pm){F[pm]=e.target.value;$(pm==='min'?'#pmin':'#pmax').value=e.target.value;render()}});
+});
 $('#catPage').addEventListener('click',e=>{
   const c=e.target.closest('[data-xv]');if(c){const k=c.parentNode.dataset.xk;setXF(k,F.xf[k]===c.dataset.xv?'':c.dataset.xv);renderPanel();return}
   if(e.target.closest('[data-allcats]')){goCat('');return}
@@ -935,11 +981,24 @@ $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' 
   prof=null;myShop=null;taste.clear();resnap();loadShops();if(F.sort==='fy')F.sort='new';if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 $('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null}});
-$('#pmin').addEventListener('input',e=>{F.min=e.target.value;render()});
-$('#pmax').addEventListener('input',e=>{F.max=e.target.value;render()});
+// The range sheet (price, mileage, year).
+document.addEventListener('click',e=>{const b=e.target.closest('.rbtn[data-rng]');if(b){e.preventDefault();openRng(b.dataset.rng)}});
+$('#rngBody').addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('wheel'))return;
+  wheelMark(w,Math.round(w.scrollTop/RH));clearTimeout(w._t);w._t=setTimeout(()=>wheelSettle(w),110)},true);
+$('#rngBody').addEventListener('click',e=>{const it=e.target.closest('.wi');if(!it)return;const w=it.parentNode;w._skip=0;w.scrollTo({top:[...w.children].indexOf(it)*RH,behavior:'smooth'})});
+$('#rngBody').addEventListener('keydown',e=>{const w=e.target.closest('.wheel');if(!w||!['ArrowDown','ArrowUp'].includes(e.key))return;e.preventDefault();w._skip=0;
+  w.scrollTo({top:Math.max(0,Math.round(w.scrollTop/RH)+(e.key==='ArrowDown'?1:-1))*RH,behavior:'smooth'})});
+$('#rngBody').addEventListener('input',e=>{const i=e.target.closest('[data-rend]');if(!i)return;const d=latin(i.value).replace(/\D/g,'').slice(0,12);
+  const v=d===''?'':rKey==='price'&&PU==='old'?Math.round(+d/10):+d;let [lo,hi]=rGet(rKey);if(i.dataset.rend==='min')lo=v;else hi=v;rSet(rKey,lo,hi);
+  wheelTo(i.closest('.rcol').querySelector('.wheel'),v,true);rCount()});
+$('#rngBody').addEventListener('focusout',e=>{const i=e.target.closest('[data-rend]');if(i)i.value=rFmt(rKey,rGet(rKey)[i.dataset.rend==='min'?0:1])});
+$('#rngBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.closest('[data-rend]')){e.preventDefault();e.target.blur()}});
+$('#rngReset').addEventListener('click',()=>{rSet(rKey,'','');rDraw()});
+$('#rngShow').addEventListener('click',()=>{$('#dlgRng').close();if(!$('#xpanel').hidden){$('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false')}$('#grid').scrollIntoView({behavior:'smooth',block:'start'})});
+$('#dlgRng').addEventListener('close',()=>{const b=document.querySelector('.rbtn[data-rng="'+rKey+'"]');b&&b.focus({preventScroll:true})});
 $('#sort').addEventListener('change',e=>{F.sort=e.target.value;sortPicked=true;gridSnap=null;render()});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;goCat(F.cat===b.dataset.c?'':b.dataset.c)});
-$('#home').addEventListener('click',e=>{e.preventDefault();resnap();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';$('#pmin').value='';$('#pmax').value='';writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
+$('#home').addEventListener('click',e=>{e.preventDefault();resnap();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';fillP();writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 const leaveSeller=()=>{if(F.view==='seller'||routeSeller()){F.seller='';F.sellerN='';F.view='';writeRoute(false)}};
 $('#favBtn').addEventListener('click',()=>{const v=F.view==='fav'?'':'fav';leaveSeller();F.view=v;render()});
 $('#mineBtn').addEventListener('click',()=>{const v=F.view==='mine'?'':'mine';leaveSeller();F.view=v;render()});
