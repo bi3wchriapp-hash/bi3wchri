@@ -117,25 +117,57 @@ const likesOn=()=>live&&!!backend.hasLikes;
 const likeLine=a=>a.lk?'<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg>'+esc(t('likesLine')(a.lk)):a.by===me?esc(t('noLikes')):'';
 let toastT;// An open dialog sits above the page, so the message goes inside the top one to stay visible.
 const toast=m=>{const e=$('#toast'),d=[...document.querySelectorAll('dialog[open]')].pop()||document.body;if(e.parentNode!==d)d.append(e);e.classList.remove('tap');e.onclick=null;e.textContent=m;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),2600)};
+// A toast that opens something when tapped (stays a little longer).
+const toastTap=(m,fn)=>{toast(m);const e=$('#toast');e.classList.add('tap');e.onclick=()=>{e.classList.remove('on','tap');e.onclick=null;fn()};clearTimeout(toastT);toastT=setTimeout(()=>{e.classList.remove('on','tap');e.onclick=null},5000)};
 // ── paid promotion: featured ads ("À la une"), business banners, requests (migration 011) ──
-// Prices and banners come from the database; payment happens outside the app (Bankily, Masrvi, Sedad).
-let PROMO=null,myReqs=[],promoCtx=null,pendingPromo=null,bannerKey='',bannerPick={};const seenB=new Set(),PSEED=Math.random();
+// Prices and banners come from the database. Payment (migration 016): the business pays SoukMR's
+// Bankily / Masrvi / Sedad number from their own wallet app and types the transaction number from the SMS;
+// the SoukMR admin checks it in their wallet and approves with one tap (Account > SoukMR admin).
+let PROMO=null,myReqs=[],promoCtx=null,pendingPromo=null,bannerKey='',bannerPick={},PAYACC=[];const seenB=new Set(),PSEED=Math.random();
 const PROMO_MAIL='bi3wchriapp@gmail.com';
 const isPromo=a=>!!a&&a.pu>Date.now();
 const pRank=id=>{let h=0;const s=String(id)+PSEED;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return h};
 const STARI='<svg class="si" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">'+STAR+'</svg>';
 const CHECK='<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const COPYI='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
 const fmtDay=ts=>new Date(ts).toLocaleDateString(lang==='ar'?'ar-MR-u-nu-latn':LOCALE[lang]||'fr-FR',{day:'numeric',month:'long'});
+const fmtWhen=ts=>new Date(ts).toLocaleString(lang==='ar'?'ar-MR-u-nu-latn':LOCALE[lang]||'fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const adOffers=()=>PROMO?PROMO.offers.filter(o=>o.kind==='ad'):[];
 const canAdvertise=()=>!!PROMO&&PROMO.offers.some(o=>o.kind==='banner');
-function loadPromo(){if(!PROMO_ON||!backend.promo)return;
+const payOn=()=>live&&!!backend.hasPay;
+const WAL={bankily:'Bankily',masrvi:'Masrvi',sedad:'Sedad'};
+const walChip=w=>'<span class="wchip w-'+esc(w)+'">'+esc(WAL[w]||w)+'</span>';
+const num8=n=>String(n||'').replace(/(\d{2})(?=\d)/g,'$1 ');
+// "+222 22 33 44 55" from a stored number such as 22222334455 (country code first).
+const fullPh=p=>{p=String(p||'').replace(/\D/g,'');const cc=Object.keys(PH).sort((a,b)=>b.length-a.length).find(c=>p.startsWith(c)&&PH[c]);return cc?fmtPh(cc,p.slice(cc.length)):p?'+'+p:''};
+// Money in the unit the visitor chose (new or old ouguiya), with the other one small.
+const money=(n,cls)=>{const N=fmtN(n)+' '+t('newC'),O=fmtN(n*10)+' '+t('oldC'),[m,s]=PU==='old'?[O,N]:[N,O];return '<span class="money'+(cls?' '+cls:'')+'"><bdi>'+esc(m)+'</bdi><small>≈ <bdi>'+esc(s)+'</bdi></small></span>'};
+const moneyT=n=>PU==='old'?fmtN(n*10)+' '+t('oldC'):fmtN(n)+' '+t('newC');
+let ADMOFF=[];
+const offerOf=k=>((PROMO&&PROMO.offers)||ADMOFF).find(o=>o.k===k);
+const slotName=s=>!s||s==='home'?t('slotHome'):s==='all'?t('slotAll'):nm(cat(s));
+const offerName=(r)=>{const o=offerOf(r.offer),d=r.days||(o&&o.days)||0;
+  return r.kind==='ad'?t('featuredT2')+' · '+t('nDays')(d):t('bannerW')+' · '+slotName(r.slot||(o&&o.slot==='home'?'home':''))+(d?' · '+t('nDays')(d):'')};
+// Promotion shows when switched on in config.js, or for the SoukMR admin who turned on "preview" on this device.
+let isAdm=false;
+const promoPrev=()=>isAdm&&ls.get('bwc_promoprev',false);
+function loadPromo(){if(!(PROMO_ON||promoPrev())||!backend.promo)return;
   backend.promo().then(p=>{PROMO=p;if(p.demoFeatured)for(const a of SAMPLES)if(p.demoFeatured.includes(a.id))a.pu=Date.now()+5*864e5;
     bannerKey='';advShow();render();loadReqs()}).catch(()=>{});
+  if(backend.payAccounts)backend.payAccounts().then(L=>{PAYACC=L}).catch(()=>{});
   if(backend.fetchPromoted)backend.fetchPromoted().then(L=>{if(!L.length)return;for(const a of L)extraAds.set(a.id,a);mergeAds();render()}).catch(()=>{})}
-function loadReqs(){if(!PROMO||!backend.myPromoRequests||(live&&me==='anon')){myReqs=[];fillPromoBox();return}
-  const u=me;backend.myPromoRequests().then(L=>{if(me!==u)return;myReqs=L;fillPromoBox()}).catch(()=>{})}
+// My requests. A request that was approved or refused since my last visit is announced once.
+let reqsAt=0;
+function loadReqs(){if(!PROMO||!backend.myPromoRequests||(live&&me==='anon')){myReqs=[];fillPromoBox();accLabels2();return}
+  const u=me;reqsAt=Date.now();backend.myPromoRequests().then(L=>{if(me!==u)return;myReqs=L;fillPromoBox();accLabels2();
+    const ann=new Set(ls.get('bwc_preqann',[])),fresh=L.filter(r=>(r.st==='done'||r.st==='refused')&&r.rev>Date.now()-7*864e5&&!ann.has(r.id));
+    if(fresh.length){for(const r of fresh)ann.add(r.id);ls.set('bwc_preqann',[...ann].slice(-100));setTimeout(()=>toastTap(t(fresh[0].st==='done'?'reqLive':'reqRefused'),openMyPromo),1200)}if($('#dlgMyPromo').open)renderMyPromo()}).catch(()=>{})}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(Date.now()-reqsAt>3e4)loadReqs();admPoll()});
 function advShow(){$('#footAdv').hidden=!canAdvertise();if($('#dlgAcc').open)accLabels()}
 // One banner place on the home page and on each category page. Empty home place = "Your business here".
+function bannerHtml(b,tag,at){const lab='<span class="plab">'+esc(t('adLabel'))+'</span>';tag=tag||'div';at=at||'';
+  return b.img?'<'+tag+' class="pban pimg"'+at+'><img src="'+esc(b.img)+'" alt="'+esc(b.t||b.adv)+'">'+lab+'</'+tag+'>'
+    :'<'+tag+' class="pban ptxt"'+at+'><span class="ptxtw"><span class="ptop">'+lab+'<small dir="auto">'+esc(b.adv)+'</small></span><b dir="auto">'+esc(b.t)+'</b>'+(b.b?'<span class="pbody" dir="auto">'+esc(b.b)+'</span>':'')+'</span>'+(b.link?'<span class="pbtn" dir="auto">'+esc(b.btn||t('learnMore'))+'</span>':'')+'</'+tag+'>'}
 function renderPromo(){const el=$('#promo'),slot=PROMO&&!F.view?(F.cat||'home'):'';let b=null;
   if(slot){const now=Date.now(),C=PROMO.banners.filter(x=>x.end>now&&(x.slot===slot||x.slot==='all'));
     b=C.find(x=>x.id===bannerPick[slot])||C[Math.floor(Math.random()*C.length)]||null;if(b)bannerPick[slot]=b.id}
@@ -143,12 +175,9 @@ function renderPromo(){const el=$('#promo'),slot=PROMO&&!F.view?(F.cat||'home'):
   const key=slot+'|'+(b?b.id:house?'h':'')+'|'+lang;if(key===bannerKey)return;bannerKey=key;
   el.hidden=!b&&!house;if(el.hidden){el.innerHTML='';return}
   el.setAttribute('aria-label',t(house?'advBiz':'adLabel'));
-  const lab='<span class="plab">'+esc(t('adLabel'))+'</span>';
   if(house){el.innerHTML='<button type="button" class="pban house" data-adv><span class="ptxtw"><b>'+esc(t('houseT'))+'</b><span class="pbody">'+esc(t('houseS'))+'</span></span><span class="pbtn">'+esc(t('advBiz'))+'</span></button>';return}
-  const tag=b.link?'a':'div',tel=b.link.startsWith('tel:');
-  const at=b.link?' href="'+esc(b.link)+'"'+(tel?'':' target="_blank" rel="noopener sponsored nofollow"')+' data-pb="'+b.id+'"':'';
-  el.innerHTML=b.img?'<'+tag+' class="pban pimg"'+at+'><img src="'+esc(b.img)+'" alt="'+esc(b.t||b.adv)+'">'+lab+'</'+tag+'>'
-    :'<'+tag+' class="pban ptxt"'+at+'><span class="ptxtw"><span class="ptop">'+lab+'<small dir="auto">'+esc(b.adv)+'</small></span><b dir="auto">'+esc(b.t)+'</b>'+(b.b?'<span class="pbody" dir="auto">'+esc(b.b)+'</span>':'')+'</span>'+(b.link?'<span class="pbtn" dir="auto">'+esc(b.btn||t('learnMore'))+'</span>':'')+'</'+tag+'>';
+  const tel=b.link.startsWith('tel:');
+  el.innerHTML=bannerHtml(b,b.link?'a':'div',b.link?' href="'+esc(b.link)+'"'+(tel?'':' target="_blank" rel="noopener sponsored nofollow"')+' data-pb="'+b.id+'"':'');
   // A view counts once per visit; a picture banner only once its picture has loaded.
   const seen=()=>{if(!seenB.has(b.id)){seenB.add(b.id);backend.promoHit&&backend.promoHit(b.id,'view')}};
   const im=el.querySelector('img');if(!im)seen();else if(im.complete&&im.naturalWidth)seen();else im.addEventListener('load',seen,{once:true})}
@@ -156,42 +185,227 @@ function renderPromo(){const el=$('#promo'),slot=PROMO&&!F.view?(F.cat||'home'):
 $('#promo').addEventListener('error',e=>{if(e.target.tagName==='IMG')$('#promo').hidden=true},true);
 $('#promo').addEventListener('click',e=>{if(e.target.closest('[data-adv]')){openPromo('banner');return}
   const a=e.target.closest('[data-pb]');if(a&&backend.promoHit)backend.promoHit(+a.dataset.pb,'click')});
-// On my own ad: "Feature this ad", or how long it stays featured, or "request sent".
+// On my own ad: "Feature this ad", how long it stays featured, "finish paying", or "being checked".
 function promoBoxHtml(a){if(!a||a.by!==me||a.sample||!adOffers().length)return '';
-  const wait=myReqs.some(r=>r.kind==='ad'&&r.ad===a.id&&r.st==='new'),on=isPromo(a);
+  const R=myReqs.filter(r=>r.kind==='ad'&&r.ad===a.id),unpaid=R.find(r=>r.st==='unpaid'),wait=R.find(r=>r.st==='new'),on=isPromo(a);
   return (on?'<p class="pon">'+STARI+esc(t('promoUntil')(fmtDay(a.pu)))+'</p>':'')
-    +(wait?'<p class="pwait">'+CHECK+esc(t('reqWait'))+'</p>':'<button type="button" class="btn promo" data-promote="'+esc(a.id)+'">'+STARI+esc(t(on?'extend':'promoteBtn'))+'</button>')}
+    +(unpaid?'<p class="pwait">'+esc(t('waitPay')(moneyT(unpaid.amount)))+'</p><button type="button" class="btn promo" data-paynow="'+unpaid.id+'">'+esc(t('payNow'))+'</button>'
+     :wait?'<p class="pwait">'+CHECK+esc(t(wait.tx?'payChecking':'reqWait'))+'</p>'
+     :'<button type="button" class="btn promo" data-promote="'+esc(a.id)+'">'+STARI+esc(t(on?'extend':'promoteBtn'))+'</button>')}
 function fillPromoBox(){const box=$('#adBody [data-pbox]');if(!box||!adOpen)return;box.innerHTML=promoBoxHtml(ads.find(x=>x.id===adOpen))}
+
+// ── The "Feature this ad" / "Advertise" dialog: 1 choose → 2 pay (paid offers only) → 3 done ──
 function openPromo(kind,adId){if(!PROMO)return;const offs=PROMO.offers.filter(o=>o.kind===kind);if(!offs.length)return;
-  promoCtx={kind,ad:adId||null,offer:(offs[kind==='ad'?Math.min(1,offs.length-1):0]).k};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal()}
-function renderPromoDlg(){const c=promoCtx;if(!c)return;const f=$('#promoForm'),a=c.ad&&ads.find(x=>x.id===c.ad),offs=PROMO.offers.filter(o=>o.kind===c.kind);
-  const keep=f.biz?{biz:f.biz.value,note:f.note.value}:null;
+  promoCtx={kind,ad:adId||null,offer:(offs[kind==='ad'?Math.min(1,offs.length-1):0]).k,step:'choose',v:{},pic:''};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal()}
+function openPay(req){if(!req)return;promoCtx={kind:req.kind,ad:req.ad,offer:req.offer,step:'pay',req,v:{},pic:''};renderPromoDlg();if(!$('#dlgPromo').open)$('#dlgPromo').showModal();$('#dlgPromo').scrollTop=0}
+const promoNote=o=>{const ph=prof&&prof.ph?fmtPh(ccOf(prof),prof.ph):'',fr=o&&o.free>Date.now();
+  const k=fr?(payOn()?'freeNote2':'freeNote'):payOn()?'payNote2':'payNote';
+  return esc(t(k)(ph?'\u0001':'')).replace('\u0001','<bdi dir="ltr">'+esc(ph)+'</bdi>')};
+// Turns what the business typed into a link: a phone number becomes WhatsApp, anything else a website.
+function bizLink(v){v=String(v||'').trim();if(!v)return '';const d=v.replace(/[\s.()-]/g,'');
+  if(/^\+?\d{8,15}$/.test(d)){const n=d.replace(/^\+/,'');return 'https://wa.me/'+(n.length===8?'222'+n:n.replace(/^00/,''))}
+  if(/^https?:\/\//i.test(v))v=v.replace(/^http:/i,'https:');else v='https://'+v;
+  return /^https:\/\/[^\s<>"]{3,}\.[^\s<>"]{2,}/.test(v)&&v.length<=300?v:'#bad'}
+function promoVals(){const f=$('#promoForm'),v={};for(const n of ['biz','note','slot','head','body','link'])if(f[n])v[n]=f[n].value;return v}
+function renderPromoDlg(){const c=promoCtx;if(!c)return;
+  if(c.step==='pay')return renderPay();if(c.step==='done')return renderDone();
+  const f=$('#promoForm'),a=c.ad&&ads.find(x=>x.id===c.ad),offs=PROMO.offers.filter(o=>o.kind===c.kind);
+  if(f.biz||f.head)c.v=promoVals();
   $('#promoH').textContent=t(c.kind==='ad'?'promoAdT':'promoBizT');
-  const ph=prof&&prof.ph?fmtPh(ccOf(prof),prof.ph):'';
-  const o=offs.find(x=>x.k===c.offer),fr=o&&o.free>Date.now();
-  const note=esc(t(fr?'freeNote':'payNote')(ph?'\u0001':'')).replace('\u0001','<bdi dir="ltr">'+esc(ph)+'</bdi>');
+  const o=offs.find(x=>x.k===c.offer),fr=o&&o.free>Date.now(),full=payOn()&&c.kind==='banner';
+  const catOpts=CATS.map(x=>'<option value="'+x.k+'">'+esc(nm(x))+'</option>').join('');
   $('#promoBody').innerHTML=(a?'<div class="pad">'+pic(a)+'<span><b dir="auto">'+esc(a.t)+'</b><small>'+esc(priceShort(a))+'</small></span></div>':'')
     +'<ul class="pperks">'+(c.kind==='ad'?['pkA1','pkA2','pkA3']:['pkB1','pkB2','pkB3']).map(k=>'<li>'+CHECK+esc(t(k))+'</li>').join('')+'</ul>'
-    +'<fieldset class="poffers"><legend>'+esc(t('chooseOffer'))+'</legend>'+offs.map(o=>'<label class="poff"><input type="radio" name="offer" value="'+esc(o.k)+'"'+(o.k===c.offer?' checked':'')+'><span class="pon1">'+esc((o.slot==='home'?t('slotHome')+' · ':o.slot==='category'?t('slotCat')+' · ':'')+t('nDays')(o.days))+'</span>'+(o.free>Date.now()?'<span class="pprice"><s><bdi>'+esc(PU==='old'?fmtN(o.price*10)+' '+t('oldC'):fmtN(o.price)+' '+t('newC'))+'</bdi></s><b>'+esc(t('freeUntil')(fmtDay(o.free)))+'</b></span>':'<bdi class="pprice">'+esc(PU==='old'?fmtN(o.price*10)+' '+t('oldC'):fmtN(o.price)+' '+t('newC'))+'</bdi>')+'</label>').join('')+'</fieldset>'
-    +(c.kind==='banner'?'<label><span>'+esc(t('bizName'))+'</span><input name="biz" maxlength="60" autocomplete="organization" dir="auto"></label><label><span>'+esc(t('bizNote'))+'</span><textarea name="note" maxlength="500" dir="auto" style="min-height:80px"></textarea></label>':'')
-    +'<p class="pnote">'+note+'</p>';
-  if(f.biz){f.biz.value=keep?keep.biz:(prof?.n||'');f.note.value=keep?keep.note:''}
-  $('#promoErr').textContent='';
-  $('#promoSend').textContent=t(live&&me==='anon'||!prof?'signToSend':'sendReq');
+    +'<fieldset class="poffers"><legend>'+esc(t('chooseOffer'))+'</legend>'+offs.map(o=>'<label class="poff"><input type="radio" name="offer" value="'+esc(o.k)+'"'+(o.k===c.offer?' checked':'')+'><span class="pon1">'+esc((o.slot==='home'?t('slotHome')+' · ':o.slot==='category'?t('slotCat')+' · ':'')+t('nDays')(o.days))+'</span>'+(o.free>Date.now()?'<span class="pprice"><s><bdi>'+esc(moneyT(o.price))+'</bdi></s><b>'+esc(t('freeUntil')(fmtDay(o.free)))+'</b></span>':'<bdi class="pprice">'+esc(moneyT(o.price))+'</bdi>')+'</label>').join('')+'</fieldset>'
+    +(c.kind==='banner'?'<label><span>'+esc(t('bizName'))+'</span><input name="biz" maxlength="60" autocomplete="organization" dir="auto"></label>'
+      +(full?(o&&o.slot==='category'?'<label><span>'+esc(t('bWhere'))+'</span><select name="slot">'+catOpts+'</select></label>':'')
+        +'<label><span>'+esc(t('bHead'))+'</span><input name="head" maxlength="80" dir="auto" data-bp></label>'
+        +'<label><span>'+esc(t('bBody'))+'</span><input name="body" maxlength="160" dir="auto" data-bp></label>'
+        +'<label><span>'+esc(t('bLink'))+'</span><input name="link" maxlength="300" dir="ltr" inputmode="url" autocomplete="off" placeholder="22 33 44 55 · www.…" data-bp><small class="hint">'+esc(t('bLinkH'))+'</small></label>'
+        +'<div class="bpic"><span class="bpl">'+esc(t('bPic'))+'</span><div class="bpr">'+(c.pic?'<img src="'+esc(c.pic)+'" alt="">':'')+'<label class="btn call bpick">'+esc(t(c.pic?'s_change':'s_pick'))+'<input type="file" accept="image/*" name="bpicf" hidden></label>'+(c.pic?'<button type="button" class="lnk" data-bpicx>'+esc(t('s_remove'))+'</button>':'')+'</div><small class="hint">'+esc(t('bPicH'))+'</small></div>'
+        +'<div class="bprev"><span class="bpl">'+esc(t('bPrev'))+'</span><div id="bPrevBox"></div></div>'
+        +'<label><span>'+esc(t('bizNote2'))+'</span><textarea name="note" maxlength="500" dir="auto" style="min-height:70px"></textarea></label>'
+       :'<label><span>'+esc(t('bizNote'))+'</span><textarea name="note" maxlength="500" dir="auto" style="min-height:80px"></textarea></label>'):'')
+    +(!fr&&payOn()?stepsHtml(1):'')
+    +'<p class="pnote">'+promoNote(o)+'</p>';
+  const v=c.v;
+  if(f.biz){f.biz.value=v.biz!=null?v.biz:(myShop&&myShop.open&&myShop.n)||prof?.n||'';f.note.value=v.note||''}
+  if(f.slot)f.slot.value=v.slot||F.cat||'cars';if(f.head)f.head.value=v.head||'';if(f.body)f.body.value=v.body||'';if(f.link)f.link.value=v.link||'';
+  bPreview();
+  $('#promoErr').textContent='';$('#promoSend').hidden=false;
+  $('#promoSend').textContent=t(live&&me==='anon'||!prof?'signToSend':!fr&&payOn()?'toPay':'sendReq');
   $('#promoMail').innerHTML=esc(t('orMail'))+' <a href="mailto:'+PROMO_MAIL+'?subject='+encodeURIComponent('SoukMR · '+t(c.kind==='ad'?'promoteBtn':'advBiz'))+(a?'&body='+encodeURIComponent(a.t):'')+'" dir="ltr">'+PROMO_MAIL+'</a>'}
-$('#promoBody').addEventListener('change',e=>{if(e.target.name!=='offer')return;promoCtx.offer=e.target.value;
-  const o=PROMO.offers.find(x=>x.k===promoCtx.offer),ph=prof&&prof.ph?fmtPh(ccOf(prof),prof.ph):'';
-  $('#promoBody .pnote').innerHTML=esc(t(o&&o.free>Date.now()?'freeNote':'payNote')(ph?'\u0001':'')).replace('\u0001','<bdi dir="ltr">'+esc(ph)+'</bdi>')});
+// Live preview of the banner while the business types.
+function bPreview(){const box=$('#bPrevBox'),f=$('#promoForm');if(!box||!promoCtx)return;
+  const l=bizLink(f.link.value);
+  box.innerHTML=bannerHtml({adv:f.biz.value.trim()||t('bizName'),t:f.head.value.trim()||f.biz.value.trim()||t('bHead'),b:f.body.value.trim(),img:promoCtx.pic,link:l&&l!=='#bad'?l:'',btn:''})}
+$('#promoBody').addEventListener('input',e=>{if(e.target.closest('[data-bp]')||e.target.name==='biz')bPreview()});
+$('#promoBody').addEventListener('change',async e=>{const c=promoCtx;if(!c)return;
+  if(e.target.name==='offer'){c.v=promoVals();c.offer=e.target.value;renderPromoDlg();return}
+  if(e.target.name==='bpicf'){const file=e.target.files&&e.target.files[0];if(!file)return;const d=await shrinkTo(file,1600,.85);if(!d){$('#promoErr').textContent=t('e_save');return}c.v=promoVals();c.pic=d;renderPromoDlg();return}
+  if(e.target.name==='wal'){$('#promoBody .wpick').classList.remove('bad')}});
+$('#promoBody').addEventListener('click',e=>{if(e.target.closest('[data-bpicx]')){promoCtx.v=promoVals();promoCtx.pic='';renderPromoDlg()}});
+
+// Steps 1 · 2 · 3 at the top of the dialog.
+const stepsHtml=cur=>'<div class="psteps3" aria-hidden="true">'+['stChoose','stPay','stCheck'].map((k,i)=>'<span'+(i+1<cur?' class="ok">'+CHECK:i+1===cur?' class="on"><i>'+(i+1)+'</i>':'><i>'+(i+1)+'</i>')+esc(t(k))+'</span>').join('')+'</div>';
+// Step 2: pay SoukMR's number from your own wallet app, then type the transaction number from the SMS.
+function renderPay(){const c=promoCtx,r=c.req,f=$('#promoForm'),keep=f.tx?{tx:f.tx.value,payer:f.payer.value,w:(document.querySelector('#promoBody [name=wal]:checked')||{}).value}:null;
+  $('#promoH').textContent=t('payT');
+  const has=PAYACC.length>0,w1=keep&&keep.w||(PAYACC.length===1?PAYACC[0].w:(r.w||''));
+  const myPh=prof&&prof.ph?String(prof.ph):'';
+  $('#promoBody').innerHTML=stepsHtml(2)
+    +'<div class="paysum"><div><small>'+esc(offerName(r))+'</small>'+money(r.amount,'big')+'</div><div class="pcode"><small>'+esc(t('orderCode'))+'</small><b dir="ltr">'+esc(r.code)+'</b><button type="button" class="cpy" data-copy="'+esc(r.code)+'" aria-label="'+esc(t('copy'))+'">'+COPYI+'</button></div></div>'
+    +(has?'<ol class="psteps">'
+      +'<li><b>'+esc(t('payS1')(moneyT(r.amount)))+'</b><div class="wals">'+PAYACC.map(x=>'<div class="wal">'+walChip(x.w)+'<span class="wnum"><b dir="ltr">'+esc(num8(x.num))+'</b>'+(x.holder?'<small dir="auto">'+esc(x.holder)+'</small>':'')+'</span><button type="button" class="cpy" data-copy="'+esc(x.num)+'" aria-label="'+esc(t('copy'))+' '+esc(WAL[x.w])+'">'+COPYI+'<span>'+esc(t('copy'))+'</span></button></div>').join('')+'</div></li>'
+      +'<li><b>'+esc(t('payS2'))+'</b><span class="hint">'+esc(t('payS2H')(r.code))+'</span></li>'
+      +'<li><b>'+esc(t('payS3'))+'</b>'
+        +'<fieldset class="wpick"><legend>'+esc(t('payWith'))+'</legend><div class="seg2">'+PAYACC.map(x=>'<label><input type="radio" name="wal" value="'+esc(x.w)+'"'+(x.w===w1?' checked':'')+'><span>'+esc(WAL[x.w])+'</span></label>').join('')+'</div></fieldset>'
+        +'<label><span>'+esc(t('txL'))+'</span><input name="tx" class="txin" maxlength="40" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="send"><small class="hint">'+esc(t('txH'))+'</small></label>'
+        +'<label><span>'+esc(t('payerL'))+'</span><input name="payer" type="tel" inputmode="numeric" maxlength="16" dir="ltr" autocomplete="tel"><small class="hint">'+esc(t('payerH'))+'</small></label>'
+      +'</li></ol>'
+      +'<p class="pnote">'+esc(t('payTrust'))+'</p>'
+     :'<p class="pnote pwarn">'+esc(t('payNoAcc'))+'</p>');
+  if(f.tx&&keep){f.tx.value=keep.tx;f.payer.value=keep.payer}else if(f.tx){f.tx.value=r.tx||'';f.payer.value=r.payer?(r.payer.length>8&&r.payer.startsWith(ccOf(prof))?r.payer.slice(ccOf(prof).length):r.payer):myPh}
+  $('#promoErr').textContent='';
+  $('#promoSend').hidden=!has;$('#promoSend').textContent=t('paidSend');
+  $('#promoMail').innerHTML='<button type="button" class="flink" data-paylater>'+esc(t('payLater'))+'</button>'+(has?'':'<br>'+esc(t('orMail'))+' <a href="mailto:'+PROMO_MAIL+'?subject='+encodeURIComponent('SoukMR · '+r.code)+'" dir="ltr">'+PROMO_MAIL+'</a>')}
+// Step 3: done.
+function renderDone(){const c=promoCtx,paid=!!(c.req&&c.req.amount);
+  $('#promoH').textContent=t(c.kind==='ad'?'promoAdT':'promoBizT');
+  $('#promoBody').innerHTML=(paid?stepsHtml(3):'')
+    +'<div class="pdone"><span class="pdck">'+CHECK+'</span><b>'+esc(t(paid?'donePaidT':'doneFreeT'))+'</b><p>'+esc(t(paid?'donePaid':'doneFree'))+'</p>'+(c.req&&c.req.code?'<small>'+esc(t('orderCode'))+' <bdi dir="ltr">'+esc(c.req.code)+'</bdi></small>':'')+'</div>';
+  $('#promoErr').textContent='';$('#promoSend').hidden=false;$('#promoSend').textContent=t('okBtn');
+  $('#promoMail').innerHTML=myReqs.length?'<button type="button" class="flink" data-mypromo>'+esc(t('myPromos'))+'</button>':''}
+$('#promoMail').addEventListener('click',e=>{if(e.target.closest('[data-paylater]')){$('#dlgPromo').close();toast(t('payLaterT'));return}
+  if(e.target.closest('[data-mypromo]')){$('#dlgPromo').close();openMyPromo()}});
+const payErrT=x=>{const p=x&&x.pay;return t(p==='pay_tx_used'?'e_txUsed':p==='pay_tx'?'e_tx':p==='pay_phone'?'e_payer':p==='pay_wallet'?'e_wal':p==='pay_closed'?'e_payClosed':p==='Too many requests today'?'e_limit':'e_save')};
 $('#promoForm').addEventListener('submit',async e=>{e.preventDefault();const c=promoCtx,f=e.target,er=$('#promoErr');if(!c)return;er.textContent='';
+  if(c.step==='done'){$('#dlgPromo').close();return}
+  const btn=$('#promoSend');
+  if(c.step==='pay'){const w=(document.querySelector('#promoBody [name=wal]:checked')||{}).value||'';
+    const tx=f.tx.value.replace(/[^A-Za-z0-9]/g,'').toUpperCase(),pd=f.payer.value.replace(/\D/g,'');
+    if(!w){er.textContent=t('e_wal');$('#promoBody .wpick').classList.add('bad');return}
+    if(tx.length<4||tx.length>30){er.textContent=t('e_tx');f.tx.focus();return}
+    const payer=pd?(pd.length<=8?ccOf(prof)+pd:pd):'';
+    if(payer&&(payer.length<8||payer.length>15)){er.textContent=t('e_payer');f.payer.focus();return}
+    btn.disabled=true;
+    try{await backend.payPromo(c.req.id,w,tx,payer);Object.assign(c.req,{st:'new',w,tx,payer,paid:Date.now()});const m=myReqs.find(x=>x.id===c.req.id);if(m)Object.assign(m,c.req);
+      c.step='done';renderPromoDlg();$('#dlgPromo').scrollTop=0;fillPromoBox();loadReqs()}
+    catch(x){er.textContent=payErrT(x);if(x&&x.pay==='pay_tx_used')f.tx.focus()}finally{btn.disabled=false}
+    return}
   if(!prof||(live&&me==='anon')){pendingPromo={...c};$('#dlgPromo').close();toast(t('needAcc'));openAcc();return}
   const r={kind:c.kind,ad:c.ad,offer:c.offer};
-  if(c.kind==='banner'){r.business=f.biz.value.trim();r.note=f.note.value.trim();if(!r.business){er.textContent=t('e_biz');f.biz.focus();return}}
-  const btn=$('#promoSend');btn.disabled=true;
-  try{await backend.requestPromo(r);myReqs.unshift({id:Date.now(),kind:c.kind,ad:c.ad,offer:c.offer,st:'new',ts:Date.now()});$('#dlgPromo').close();toast(t('reqSent'));fillPromoBox();loadReqs()}
+  if(c.kind==='banner'){r.business=f.biz.value.trim();r.note=f.note.value.trim();if(!r.business){er.textContent=t('e_biz');f.biz.focus();return}
+    if(f.head){r.headline=f.head.value.trim();r.body=f.body.value.trim();r.slot=f.slot?f.slot.value:'home';const l=bizLink(f.link.value);
+      if(l==='#bad'){er.textContent=t('e_link');f.link.focus();return}r.link=l;r.pic=c.pic||''}}
+  btn.disabled=true;
+  try{const q=await backend.requestPromo(r);const req=q||{id:Date.now(),kind:c.kind,ad:c.ad,offer:c.offer,st:'new',ts:Date.now(),amount:0};
+    myReqs.unshift(req);c.req=req;c.step=req.st==='unpaid'?'pay':'done';
+    if(c.step==='pay'&&backend.payAccounts){try{PAYACC=await backend.payAccounts()}catch(x){}}
+    renderPromoDlg();$('#dlgPromo').scrollTop=0;fillPromoBox();accLabels2()}
   catch(x){er.textContent=errT(x,'e_save')}finally{btn.disabled=false}});
 $('#dlgPromo').addEventListener('close',()=>{promoCtx=null});
 $('#accAdv').addEventListener('click',()=>{$('#dlgAcc').close();openPromo('banner')});
 $('#footAdv').addEventListener('click',()=>openPromo('banner'));
+
+// ── My promotions: every request with where it stands ──
+const stLabel=r=>r.st==='unpaid'?t('stUnpaid'):r.st==='new'?t(r.amount?'stPaidChk':'stChk'):r.st==='done'?(r.end&&r.end<Date.now()?t('stEnded'):t('stLive')):r.st==='refused'?t('stRefused'):t('stCancelled');
+const stCls=r=>r.st==='done'&&r.end&&r.end<Date.now()?'ended':r.st;
+const whyT=r=>r.why?t('why_'+r.why):'';
+function accLabels2(){const b=$('#accMyPromo');if(!b)return;b.hidden=!payOn()||!myReqs.length||!prof;
+  const n=myReqs.filter(r=>r.st==='unpaid').length;b.innerHTML=esc(t('myPromos'))+(n?' <span class="abadge">'+n+'</span>':'')}
+function openMyPromo(){renderMyPromo();if(!$('#dlgMyPromo').open)$('#dlgMyPromo').showModal()}
+function renderMyPromo(){const L=myReqs.filter(r=>r.st!=='cancelled');
+  $('#myPromoBody').innerHTML=!L.length?'<p class="cnote">'+esc(t('noPromos'))+'</p>':L.map(r=>{const a=r.ad&&ads.find(x=>x.id===r.ad);
+    return '<article class="preq"><div class="prh"><span class="pst st-'+stCls(r)+'">'+esc(stLabel(r))+'</span><small dir="ltr">'+esc(r.code||'')+'</small></div>'
+      +'<b dir="auto">'+esc(r.kind==='ad'?(a?a.t:r.adT):(r.head||r.biz))+'</b>'
+      +'<small>'+esc(offerName(r))+' · '+(r.amount?'<bdi>'+esc(moneyT(r.amount))+'</bdi>':esc(t('freeW')))+'</small>'
+      +(r.tx?'<small>'+walChip(r.w)+' <bdi dir="ltr">'+esc(r.tx)+'</bdi></small>':'')
+      +(r.st==='done'&&r.end?'<small>'+esc(t(r.end<Date.now()?'endedOn':'liveUntil')(fmtDay(r.end)))+'</small>':'')
+      +(r.st==='refused'?'<p class="pwhy">'+esc(whyT(r))+(r.whyNote?' · <bdi dir="auto">'+esc(r.whyNote)+'</bdi>':'')+'</p>'+(r.kind==='banner'||(a&&a.by===me)?'<div class="prb"><button type="button" class="flink" data-pagain="'+r.id+'">'+esc(t('tryAgain'))+'</button></div>':''):'')
+      +(r.st==='unpaid'?'<div class="prb"><button type="button" class="btn promo" data-paynow="'+r.id+'">'+esc(t('payNow'))+'</button><button type="button" class="flink" data-pcancel="'+r.id+'">'+esc(t('cancelReq'))+'</button></div>'
+       :r.st==='new'&&r.tx?'<div class="prb"><button type="button" class="flink" data-paynow="'+r.id+'">'+esc(t('fixTx'))+'</button></div>':'')
+      +'</article>'}).join('')}
+$('#myPromoBody').addEventListener('click',async e=>{
+  const ag=e.target.closest('[data-pagain]');if(ag){const r=myReqs.find(x=>x.id===+ag.dataset.pagain);$('#dlgMyPromo').close();openPromo(r.kind,r.kind==='ad'?r.ad:null);return}
+  const p=e.target.closest('[data-paynow]');if(p){const r=myReqs.find(x=>x.id===+p.dataset.paynow);$('#dlgMyPromo').close();if(backend.payAccounts){try{PAYACC=await backend.payAccounts()}catch(x){}}openPay(r);return}
+  const c=e.target.closest('[data-pcancel]');if(c){if(c.dataset.sure!=='1'){c.dataset.sure='1';c.textContent=t('cancelSure');return}
+    try{await backend.cancelPromo(+c.dataset.pcancel);const r=myReqs.find(x=>x.id===+c.dataset.pcancel);if(r)r.st='cancelled';renderMyPromo();accLabels2();fillPromoBox();toast(t('cancelled'))}catch(x){toast(payErrT(x))}}});
+$('#accMyPromo').addEventListener('click',()=>{$('#dlgAcc').close();openMyPromo()});
+
+// ── SoukMR admin: check payments and approve with one tap (only admins; the database refuses everyone else) ──
+let admTab='check',admCount=null,admTimer=0,admBusy=false,admData={};
+function admCheck(){if(!live||!backend.isAdmin||me==='anon'){setAdm(false);return}const u=me;backend.isAdmin().then(v=>{if(me===u)setAdm(v)}).catch(()=>setAdm(false))}
+function setAdm(v){const was=isAdm;isAdm=!!v;$('#accAdmin').hidden=!isAdm;
+  if(isAdm&&!was){admPoll();clearInterval(admTimer);admTimer=setInterval(admPoll,60000);if(promoPrev()&&!PROMO)loadPromo();
+    if(backend.payAccounts)backend.payAccounts().then(L=>{PAYACC=L}).catch(()=>{});if(backend.promo)backend.promo().then(p=>{ADMOFF=p.offers}).catch(()=>{})}
+  if(!isAdm){clearInterval(admTimer);admCount=null;admBadge()}}
+function admPoll(){if(!isAdm||document.visibilityState==='hidden')return;backend.adminCounts().then(c=>{const old=admCount;admCount=c;admBadge();
+  if(old&&c.check>old.check)toastTap(t('admNew'),()=>openAdmin('check'));if($('#dlgAdmin').open)admTabs()}).catch(()=>{})}
+function admBadge(){const n=admCount?admCount.check:0;document.querySelectorAll('.abadge.adm').forEach(b=>{b.hidden=!n;b.textContent=n>9?'9+':n});
+  const ab=$('#accAdmin');if(ab)ab.innerHTML=esc(t('admT'))+(n?' <span class="abadge">'+n+'</span>':'')}
+function openAdmin(tab){admTab=tab||admTab;$('#dlgAdmin').showModal();admTabs();admLoad()}
+function admTabs(){const c=admCount||{};const T=[['check','admCheck',c.check],['unpaid','admUnpaid',c.unpaid],['live','admLive',c.live],['done','admHist'],['set','admSet']];
+  $('#admTabs').innerHTML=T.map(x=>'<button type="button" role="tab" class="chip'+(x[0]===admTab?' on':'')+'" aria-selected="'+(x[0]===admTab)+'" data-atab="'+x[0]+'">'+esc(t(x[1]))+(x[2]?' <small>'+x[2]+'</small>':'')+'</button>').join('')}
+async function admLoad(){const tab=admTab,box=$('#admBody');box.setAttribute('aria-busy','true');
+  if(tab==='set'){try{PAYACC=await backend.payAccounts()}catch(x){}if(admTab==='set')admSettings();box.removeAttribute('aria-busy');return}
+  if(!admData[tab])box.innerHTML='<p class="cnote">…</p>';
+  try{admData[tab]=tab==='live'?await backend.adminRunning():await backend.adminList(tab);if(admTab===tab)admRender()}
+  catch(x){if(admTab===tab)box.innerHTML='<p class="cnote">'+esc(t(x&&x.pay==='admin_only'?'admOnly':'e_load'))+'</p>'}
+  finally{box.removeAttribute('aria-busy')}}
+const IC_TEL2='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
+const IC_WA2='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.6-2-1-1 .8a5 5 0 0 1-2.6-2.6l.8-1-1-2z" fill="currentColor"/></svg>';
+function admCard(r){const tab=admTab,ph=String(r.phone||'').replace(/\D/g,'');
+  const la=r.ad&&ads.find(x=>x.id===r.ad);
+  const what=r.kind==='ad'?'<button type="button" class="adref" data-aad="'+esc(r.ad||'')+'">'+(la?pic(la):r.adPhoto?'<img src="'+esc(r.adPhoto)+'" alt="">':'')+'<span><b dir="auto">'+esc(r.adTitle||r.adT||'—')+'</b>'+(la?'<small>'+esc(priceShort(la))+'</small>':'')+'</span></button>'
+    :'<div class="amini">'+bannerHtml({adv:r.biz||r.name,t:r.head||r.biz||r.name,b:r.body,img:r.img,link:r.link,btn:r.btn})+(r.link?'<a class="alink" href="'+esc(r.link)+'" target="_blank" rel="noopener nofollow" dir="ltr">'+esc(r.link.replace(/^https:\/\//,''))+'</a>':'')+'</div>';
+  const pay=r.amount?'<div class="apay">'+money(r.amount,'big')+(r.tx?'<div class="atx">'+walChip(r.w)+'<b dir="ltr">'+esc(r.tx)+'</b><button type="button" class="cpy" data-copy="'+esc(r.tx)+'" aria-label="'+esc(t('copy'))+'">'+COPYI+'</button></div>'+(r.payer?'<small>'+esc(t('admFrom'))+' <bdi dir="ltr">'+esc(fullPh(r.payer))+'</bdi> · '+esc(ago(r.paid))+'</small>':'<small>'+esc(ago(r.paid))+'</small>'):'<small>'+esc(t('admNotPaid'))+'</small>')+'</div>'
+    :'<div class="apay"><span class="free">'+esc(t('admFree'))+'</span></div>';
+  const who='<div class="awho"><span class="av">'+esc((r.name||'?').charAt(0))+'</span><span class="awt"><b dir="auto">'+esc(r.name||'—')+'</b><small dir="ltr">'+esc(fullPh(ph))+'</small>'+(tab==='done'?'':'<small>'+esc(r.txSeen?t('admBefore')(r.txSeen):t('admFirst'))+'</small>')+'</span>'
+    +(ph?'<a class="ia" href="tel:+'+esc(ph)+'" aria-label="'+esc(t('call'))+'">'+IC_TEL2+'</a><a class="ia" href="https://wa.me/'+esc(ph)+'?text='+encodeURIComponent('SoukMR · '+r.code)+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA2+'</a>':'')+'</div>';
+  const hist=tab==='done'?'<p class="ahist"><span class="pst st-'+stCls(r)+'">'+esc(stLabel(r))+'</span> '+(r.rev?esc(fmtWhen(r.rev)):'')+(r.st==='refused'?' · '+esc(whyT(r))+(r.whyNote?' · <bdi dir="auto">'+esc(r.whyNote)+'</bdi>':''):'')+(r.st==='done'&&r.end?' · '+esc(t('liveUntil')(fmtDay(r.end))):'')+'</p>':'';
+  const acts=tab==='check'?'<p class="hint ahint">'+esc(r.amount?t('admHint')(moneyT(r.amount),WAL[r.w]||'',r.tx):t('admHintFree'))+'</p><div class="aact"><button type="button" class="btn ok" data-aok="'+r.id+'">'+CHECK+esc(t('admApprove'))+'</button><button type="button" class="btn del" data-ano="'+r.id+'">'+esc(t('admRefuse'))+'</button></div>'
+    :tab==='unpaid'?'<div class="aact"><button type="button" class="btn del" data-ano="'+r.id+'">'+esc(t('admRefuse'))+'</button></div>':'';
+  const refuse=tab==='check'||tab==='unpaid'?'<div class="arf" data-arf="'+r.id+'" hidden><fieldset><legend>'+esc(t('admWhy'))+'</legend>'+['not_received','amount','tx_used','content','other'].filter(k=>r.amount||!['not_received','amount','tx_used'].includes(k)).map((k,i)=>'<label class="rr"><input type="radio" name="why'+r.id+'" value="'+k+'"'+(i?'':' checked')+'><span>'+esc(t('why_'+k))+'</span></label>').join('')+'</fieldset><label><span>'+esc(t('admWhyNote'))+'</span><textarea maxlength="300" dir="auto" style="min-height:64px"></textarea></label><button type="button" class="btn del" data-anosure="'+r.id+'">'+esc(t('admRefuseSure'))+'</button></div>':'';
+  return '<article class="arq" data-rid="'+r.id+'"><header><span class="pk">'+esc(offerName(r))+'</span><code dir="ltr">'+esc(r.code)+'</code><time>'+esc(ago(r.ts))+'</time></header>'+what+pay+who+(r.note?'<p class="anote" dir="auto">“'+esc(r.note)+'”</p>':'')+hist+acts+refuse+'</article>'}
+function admRender(){const tab=admTab,box=$('#admBody'),L=admData[tab]||[];
+  if(tab==='live'){box.innerHTML=!L.length?'<p class="cnote">'+esc(t('admNoLive'))+'</p>':L.map(x=>'<div class="alive">'+(x.img?'<img src="'+esc(x.img)+'" alt="">':'<span class="aph">'+STARI+'</span>')+'<span class="awt"><b dir="auto">'+esc(x.t||'—')+'</b><small>'+esc(x.kind==='ad'?t('featuredT2'):t('bannerW')+' · '+slotName(x.slot))+' · '+esc(t('liveUntil')(fmtDay(x.end)))+'</small>'+(x.kind==='banner'?'<small>'+esc(t('admViews')(x.views||0,x.clicks||0))+'</small>':'')+'</span><button type="button" class="btn del sm" data-astop="'+esc(x.kind)+'|'+esc(x.ref)+'">'+esc(t('admStop'))+'</button></div>').join('');return}
+  box.innerHTML=(tab==='check'&&!PAYACC.length?'<p class="pnote pwarn">'+esc(t('admNoNums'))+' <button type="button" class="flink" data-atab="set">'+esc(t('admSet'))+'</button></p>':'')
+    +(!L.length?'<div class="aempty">'+CHECK+'<p>'+esc(t(tab==='check'?'admNone':'admNoneOther'))+'</p></div>':L.map(admCard).join(''))}
+function admSettings(){const by={};for(const x of PAYACC)by[x.w]=x;
+  $('#admBody').innerHTML='<form class="f aset" id="admPayF" novalidate><h3>'+esc(t('admNums'))+'</h3><p class="hint">'+esc(t('admNumsH'))+'</p>'
+    +Object.keys(WAL).map(w=>'<fieldset class="awal"><legend>'+walChip(w)+'</legend><div class="two"><label><span>'+esc(t('admNum'))+'</span><input name="n_'+w+'" inputmode="numeric" maxlength="11" dir="ltr" placeholder="2X XX XX XX" value="'+esc(by[w]?num8(by[w].num):'')+'"></label><label><span>'+esc(t('admHolder'))+'</span><input name="h_'+w+'" maxlength="60" dir="auto" value="'+esc(by[w]?by[w].holder:'')+'"></label></div></fieldset>').join('')
+    +'<p class="err" id="admPayErr"></p><button class="btn pri">'+esc(t('admSave'))+'</button></form>'
+    +'<div class="aset aprev"><h3>'+esc(t('admVis'))+'</h3><p class="hint">'+esc(t(PROMO_ON?'admVisOn':'admVisOff'))+'</p>'
+    +(PROMO_ON?'':'<label class="rr"><input type="checkbox" id="admPrev"'+(promoPrev()?' checked':'')+'><span>'+esc(t('admPrev'))+'</span></label>')+'</div>'}
+$('#admTabs').addEventListener('click',e=>{const b=e.target.closest('[data-atab]');if(!b)return;admTab=b.dataset.atab;admTabs();admLoad()});
+$('#admBody').addEventListener('change',e=>{if(e.target.id==='admPrev'){ls.set('bwc_promoprev',e.target.checked);if(e.target.checked){loadPromo();toast(t('admPrevOn'))}else{PROMO=null;bannerKey='';advShow();render();toast(t('admPrevOff'))}}});
+$('#admBody').addEventListener('submit',async e=>{if(e.target.id!=='admPayF')return;e.preventDefault();const f=e.target,er=$('#admPayErr');er.textContent='';
+  const rows=Object.keys(WAL).map(w=>({w,n:f['n_'+w].value.replace(/\D/g,''),h:f['h_'+w].value.trim()}));
+  const bad=rows.find(x=>x.n&&!/^\d{8}$/.test(x.n));if(bad){er.textContent=t('e_num8')(WAL[bad.w]);f['n_'+bad.w].focus();return}
+  const btn=f.querySelector('.pri');btn.disabled=true;
+  try{for(const x of rows){const old=PAYACC.find(p=>p.w===x.w);if(!x.n&&!old)continue;if(old&&old.num===x.n&&old.holder===x.h)continue;await backend.adminSetPay(x.w,x.n,x.h)}
+    PAYACC=await backend.payAccounts();toast(t('admSaved'));admSettings()}
+  catch(x){er.textContent=t(x&&x.pay==='pay_number'?'e_num8x':'e_save')}finally{btn.disabled=false}});
+$('#admBody').addEventListener('click',async e=>{if(admBusy)return;
+  const tb=e.target.closest('[data-atab]');if(tb){admTab=tb.dataset.atab;admTabs();admLoad();return}
+  const ad=e.target.closest('[data-aad]');if(ad&&ad.dataset.aad){const id=ad.dataset.aad;if(!ads.find(x=>x.id===id)){toast(t('admAdGone'));return}$('#dlgAdmin').close();openAd(id);return}
+  const ok=e.target.closest('[data-aok]');
+  if(ok){const id=+ok.dataset.aok;admBusy=true;ok.disabled=true;
+    try{await backend.adminApprove(id);admDone(id,t('admApproved'));if(backend.fetchPromoted&&PROMO)loadPromo()}
+    catch(x){toast(t(x&&x.pay==='pay_ad_gone'?'admAdGone':x&&x.pay==='pay_closed'?'admAlready':'e_save'));admLoad()}finally{admBusy=false;ok.disabled=false}return}
+  const no=e.target.closest('[data-ano]');if(no){const p=$('#admBody [data-arf="'+no.dataset.ano+'"]');p.hidden=!p.hidden;if(!p.hidden)p.querySelector('input').focus();return}
+  const ns=e.target.closest('[data-anosure]');
+  if(ns){const id=+ns.dataset.anosure,p=ns.closest('.arf'),why=(p.querySelector('input:checked')||{}).value||'other',note=p.querySelector('textarea').value.trim();
+    admBusy=true;ns.disabled=true;try{await backend.adminRefuse(id,why,note);admDone(id,t('admRefused'))}catch(x){toast(t(x&&x.pay==='pay_closed'?'admAlready':'e_save'));admLoad()}finally{admBusy=false;ns.disabled=false}return}
+  const st=e.target.closest('[data-astop]');
+  if(st){if(st.dataset.sure!=='1'){st.dataset.sure='1';st.textContent=t('admStopSure');return}const [k,ref]=st.dataset.astop.split('|');admBusy=true;
+    try{await backend.adminStop(k,ref);toast(t('admStopped'));admLoad();admPoll();if(PROMO)loadPromo()}catch(x){toast(t('e_save'))}finally{admBusy=false}}});
+// The card slides away; counts and lists refresh.
+function admDone(id,msg){toast(msg);const el=$('#admBody [data-rid="'+id+'"]');admData.done=null;admData.live=null;
+  const fin=()=>{admData[admTab]=(admData[admTab]||[]).filter(x=>x.id!==id);admRender();admPoll()};
+  if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('gone');setTimeout(fin,260)}else fin()}
+$('#accAdmin').addEventListener('click',()=>{$('#dlgAcc').close();openAdmin()});
 
 // ── Pro accounts (shops) and private accounts (migration 015) ──
 // A member with an open shop is a Pro seller: shop page, Pro badge, more ads and photos.
@@ -336,7 +550,7 @@ function applyLang(){
   $('#stype').innerHTML=[['','stAll'],['pro','stPro'],['priv','stPriv']].map(o=>'<option value="'+o[0]+'">'+esc(t(o[1]))+'</option>').join('');$('#stype').value=F.st;$('#stype').setAttribute('aria-label',t('stAria'));
   if($('#dlgShop').open){const h=hoursVal();hoursEd(h);drawShPics()}
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
-  bannerKey='';if($('#dlgPromo').open)renderPromoDlg();
+  bannerKey='';if($('#dlgPromo').open)renderPromoDlg();if($('#dlgMyPromo').open)renderMyPromo();if($('#dlgAdmin').open){admTabs();if(admTab==='set')admSettings();else admRender()}admBadge();
   applyMode();render();
 }
 const chip=(on,val,label,n)=>'<button type="button" class="chip'+(on?' on':'')+'" data-xv="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+(n?'<small>'+n+'</small>':'')+'</button>';
@@ -536,10 +750,10 @@ async function boot(){
   try{me=await backend.init()||'anon'}catch(e){me='anon'}
   if(live){
     try{prof=me!=='anon'?await backend.getProfile():null}catch(e){prof=null}
-    loadMyShop();
+    loadMyShop();admCheck();
     langFromProf(prof);
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
     backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
@@ -635,7 +849,7 @@ function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#afor
   $('#pwRow').hidden=!live||(anon&&am!=='in');const pl=$('#pwL');pl.dataset.t=anon?(am==='in'?'pw':'pwNew'):needPw?'pwNew':'pwChange';pl.textContent=t(pl.dataset.t);
   f.pw.autocomplete=anon&&am==='in'?'current-password':'new-password';$('#accOut').hidden=!(live&&signedIn)||needPw;
   $('#pwEye').setAttribute('aria-label',t(f.pw.type==='password'?'pwShow':'pwHide'));
-  $('#accAdv').hidden=!canAdvertise()||!prof;
+  $('#accAdv').hidden=!canAdvertise()||!prof;accLabels2();$('#accAdmin').hidden=!isAdm||!prof;admBadge();
   $('#atype').hidden=!shopsOn()||(anon&&am!=='up')||needPw||codeStep;$('#atypeH').textContent=t(f.kind.value==='pro'?'typeProH':'typePrivH');
   $('#accShop').hidden=$('#accShopPage').hidden=!prof||!amPro();$('#apro').innerHTML=prof&&amPro()?proTag():'';
   $('#tbox').hidden=needPw||codeStep||(anon&&am!=='in');$('#aperso').value=taste.on()?'1':'';
@@ -750,6 +964,7 @@ $('#adBody').addEventListener('click',async e=>{
   if(cur&&cur.by!==me&&e.target.closest('[data-chat],[data-ofad],a[href^="https://wa.me"],a[href^="tel:"],[data-num],[data-copy]'))taste.ad(cur,e.target.closest('[data-num],[data-copy]')?2:6);
   const gb=e.target.closest('[data-g]');if(gb){const g=gb.parentNode.querySelector('.gt');g.scrollBy({left:(+gb.dataset.g)*(document.documentElement.dir==='rtl'?-1:1)*g.clientWidth,behavior:'smooth'});return}
   const pm=e.target.closest('[data-promote]');if(pm){const id=pm.dataset.promote;$('#dlgAd').close();openPromo('ad',id);return}
+  const pn=e.target.closest('[data-paynow]');if(pn){const r=myReqs.find(x=>x.id===+pn.dataset.paynow);$('#dlgAd').close();if(backend.payAccounts){try{PAYACC=await backend.payAccounts()}catch(x){}}openPay(r);return}
   const ed=e.target.closest('[data-edit]');if(ed){$('#dlgAd').close();openPost(ads.find(x=>x.id===ed.dataset.edit));return}
   const rp=e.target.closest('[data-rep]');if(rp){$('#dlgAd').close();openRep(rp.dataset.rep);return}
   const ch=e.target.closest('[data-chat]');if(ch){$('#dlgAd').close();startChat(ch.dataset.chat);return}
