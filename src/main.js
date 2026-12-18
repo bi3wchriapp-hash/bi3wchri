@@ -31,6 +31,8 @@ const urlLang=(()=>{const seg=location.pathname.replace(/^\/+|\/+$/g,'').toLower
   const c=LANGS.includes(seg)?seg:LANGS.includes(q)?q:'';
   if(location.pathname!=='/'||new URLSearchParams(location.search).has('lang')){const sp=new URLSearchParams(location.search);sp.delete('lang');history.replaceState(null,'','/'+(String(sp)?'?'+sp:'')+location.hash)}
   return c})();
+// The link in a notification e-mail: soukmr.com/#/chat/<chat id> opens that chat (after signing in if needed).
+let pendingConv=(()=>{const m=/^#\/chat\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash);if(!m)return '';history.replaceState(null,'',location.pathname+location.search);return m[1].toLowerCase()})();
 let lang=urlLang||ls.get('bwc_lang','ar');if(!T[lang]||!LANGS.includes(lang))lang='ar';let langChosen=!!urlLang||ls.get('bwc_lang',null)!=null;if(urlLang)ls.set('bwc_lang',lang);let ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:'',st:''};
@@ -789,6 +791,9 @@ async function afterSignIn(){loadReqs();await loadMyShop();if($('#dlgAcc').open)
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
 function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
 
+// Open the chat from an e-mail link once my messages are loaded. Not one of my chats: show my messages instead.
+function openPendingConv(){if(!pendingConv||!live||me==='anon')return;const c=chatList().find(x=>x.key===pendingConv);pendingConv='';
+  closeWel();if(c){chatView={key:c.key,w:c.w,wn:c.wn,ad:c.ad,adT:c.adT};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}else openInbox()}
 async function boot(){
   readRoute();
   applyLang();if(F.cat)showCat(false);
@@ -801,7 +806,7 @@ async function boot(){
     applyLang();
     backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
-    backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
+    backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if(pendingConv&&me!=='anon'&&prof){openPendingConv();return}if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
   }else{
     me=backend.uid();prof=await backend.getProfile();await loadMyShop();
@@ -811,6 +816,8 @@ async function boot(){
   loadPromo();if(live&&PROMO_ON)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
   welcome();
   shortcut();
+  // E-mail link while signed out: sign in first, then the chat opens.
+  if(pendingConv&&live&&me==='anon'){closeWel();toast(t('needAcc'));openAcc()}
 }
 // App shortcuts (long-press the app icon): /?go=post, /?go=msgs, /?go=favs
 function shortcut(){
@@ -900,6 +907,7 @@ function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#afor
   $('#accShop').hidden=$('#accShopPage').hidden=!prof||!amPro();$('#apro').innerHTML=prof&&amPro()?proTag():'';
   $('#tbox').hidden=needPw||codeStep||(anon&&am!=='in');$('#aperso').value=taste.on()?'1':'';
   $('#amLinks').hidden=!anon;$('#amForgot').hidden=am!=='in';$('#amSwitch').textContent=t(am==='in'?'toUp':'toIn');
+  renderEmail();
 }
 function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
 function openAcc(){
@@ -912,6 +920,7 @@ function openAcc(){
   f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;$('#atown').value=f.city.value==='other'?cleanTown(prof?.sec):'';syncTown('#acity','#asect','#atown');
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
   $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#dlgAcc').showModal();
+  loadEmail();
 }
 $('#atype').addEventListener('change',()=>{$('#atypeH').textContent=t($('#aform').kind.value==='pro'?'typeProH':'typePrivH')});
 $('#accShop').addEventListener('click',openShop);
@@ -980,6 +989,41 @@ $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' 
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
   prof=null;myShop=null;taste.clear();resnap();loadShops();if(F.sort==='fy')F.sort='new';if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
+// ── E-mail notifications (migration 017): an optional address, proved by a code e-mailed to it, and an on/off switch.
+// Signing in always stays phone number + password; the address is only used to tell the member about chats.
+let em={on:false,st:null,mode:'',addr:'',busy:false};
+const okMail=a=>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,24}$/.test(a)&&!a.includes('..')&&a.length<=254;
+const emKey=x=>{const c=typeof x==='string'?x:x&&(x.email||(/email_[a-z_]+/.exec(String(x.message||''))||[])[0]);return c&&T.fr[c]?c:'email_failed'};
+const emErr=k=>{$('#emErr').textContent=k?t(k):''};
+function renderEmail(){const b=$('#ebox'),s=em.st,show=live&&!!prof&&me!=='anon'&&em.on&&!!s&&!needPw&&!codeStep;b.hidden=!show;if(!show)return;
+  const mode=em.mode||(s.pending?'code':s.email?'has':'add');
+  $('#emAdd').hidden=mode!=='add';$('#emCode').hidden=mode!=='code';$('#emHas').hidden=mode!=='has';
+  $('#emCancel').hidden=!(mode==='add'&&(s.email||s.pending));
+  if(mode==='code')$('#emSent').textContent=t('emSent')(s.pending||em.addr);
+  if(mode==='has'){$('#emShow').textContent=s.email;$('#emNotify').checked=!!s.notify}
+  b.querySelectorAll('button,input').forEach(e=>e.disabled=em.busy)}
+async function loadEmail(){em={on:false,st:null,mode:'',addr:'',busy:false};$('#emIn').value='';$('#emCodeIn').value='';emErr('');renderEmail();
+  if(!live||me==='anon'||!prof||!backend.emailOn)return;const who=me;
+  try{const on=await backend.emailOn();const st=on?await backend.emailStatus():null;if(who!==me)return;em.on=on;em.st=st}catch(x){em.on=false}
+  renderEmail()}
+async function emRun(fn){if(em.busy)return;em.busy=true;emErr('');renderEmail();try{await fn()}catch(x){emErr(emKey(x))}finally{em.busy=false;renderEmail()}}
+async function emSendCode(addr){await backend.emailStart(addr,lang);em.addr=addr;em.st={...em.st,pending:addr};em.mode='code';$('#emCodeIn').value=''}
+$('#emSend').addEventListener('click',()=>{const a=$('#emIn').value.trim().toLowerCase();if(!okMail(a)){emErr('email_bad');$('#emIn').focus();return}
+  if(em.st&&em.st.email===a){emErr('email_same');return}
+  emRun(async()=>{await emSendCode(a)}).then(()=>{if(em.mode==='code')$('#emCodeIn').focus()})});
+$('#emResend').addEventListener('click',()=>{const a=(em.st&&em.st.pending)||em.addr;if(!a){em.mode='add';renderEmail();return}emRun(async()=>{await emSendCode(a);toast(t('emResent'))})});
+$('#emOk').addEventListener('click',()=>{const c=$('#emCodeIn').value.replace(/\D/g,'');if(c.length!==6){emErr('email_bad_code');$('#emCodeIn').focus();return}
+  emRun(async()=>{const r=await backend.emailConfirm(c);if(r!=='ok'){emErr(emKey(r));if(r==='email_expired'||r==='email_tries'||r==='email_nocode')$('#emCodeIn').value='';return}
+    em.st=await backend.emailStatus();em.mode='';em.addr='';$('#emIn').value='';$('#emCodeIn').value='';toast(t('emDone'))})});
+$('#emOther').addEventListener('click',()=>{em.mode='add';$('#emIn').value=(em.st&&em.st.pending)||em.addr||'';emErr('');renderEmail();$('#emIn').focus()});
+$('#emChange').addEventListener('click',()=>{em.mode='add';$('#emIn').value='';emErr('');renderEmail();$('#emIn').focus()});
+$('#emCancel').addEventListener('click',()=>{em.mode=em.st&&em.st.email?'has':'';emErr('');renderEmail()});
+$('#emNotify').addEventListener('change',e=>{const on=e.target.checked;emRun(async()=>{try{await backend.emailNotify(on);em.st={...em.st,notify:on};toast(t(on?'emOnT':'emOffT'))}catch(x){em.st={...em.st,notify:!on};throw x}})});
+$('#emDel').addEventListener('click',()=>{if(!confirm(t('emDelQ')))return;emRun(async()=>{await backend.emailRemove();em.st={email:null,notify:true,pending:null};em.mode='';em.addr='';toast(t('emRemoved'))})});
+// Enter in these boxes must not save the whole Account form.
+$('#emIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#emSend').click()}});
+$('#emCodeIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#emOk').click()}});
+$('#emCodeIn').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,6);if(v!==e.target.value)e.target.value=v});
 $('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null}});
 // The range sheet (price, mileage, year).
 document.addEventListener('click',e=>{const b=e.target.closest('.rbtn[data-rng]');if(b){e.preventDefault();openRng(b.dataset.rng)}});

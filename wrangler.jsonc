@@ -13,9 +13,13 @@
   },
   // Cloudflare Workers AI (free daily amount) translates ads.
   "ai": { "binding": "AI" },
+  // Every 2 minutes: e-mail notifications for unread messages and price offers (worker/email.js).
+  // Secrets RESEND_API_KEY and EMAIL_KEY are set in the Cloudflare dashboard, never here.
+  "triggers": { "crons": ["*/2 * * * *"] },
   // Public settings only (the same public key the app already ships with).
   "vars": {
     "SUPABASE_URL": "https://bkbgnyutbdnhmapowcnf.supabase.co",
-    "SUPABASE_ANON_KEY": "sb_publishable_U6V7reKzHH6dRPpbtAR3ww_nYZFNeus"
+    "SUPABASE_ANON_KEY": "sb_publishable_U6V7reKzHH6dRPpbtAR3ww_nYZFNeus",
+    "EMAIL_FROM": "SoukMR <notifications@soukmr.com>"
   }
 }

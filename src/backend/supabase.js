@@ -86,6 +86,43 @@ export function createSupabaseBackend(url, key) {
       return uid;
     },
 
+    // ── E-mail notifications (migration 017 + worker/email.js). Signing in still uses the phone only. ──
+    // Is it switched on? Needs the database part (017) AND the e-mail secrets in Cloudflare.
+    async emailOn() {
+      if (!uid) return false;
+      const [w, s] = await Promise.all([
+        fetch('/api/email/on', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)).catch(() => null),
+        sb.rpc('email_status'),
+      ]);
+      return !!(w && w.on && !s.error);
+    },
+    // { email: confirmed address or null, notify: true/false, pending: address waiting for its code or null }
+    async emailStatus() {
+      const { data, error } = await sb.rpc('email_status');
+      if (error) throw error;
+      return data || { email: null, notify: true, pending: null };
+    },
+    // E-mails a 6-digit code to the address. Errors carry a short code in .email (email_wait, email_bad…).
+    async emailStart(email, lang) {
+      const { data } = await sb.auth.getSession();
+      const tok = data.session?.access_token;
+      if (!tok) { const e = new Error('email_signin'); e.email = 'email_signin'; throw e }
+      let r, j = null;
+      try {
+        r = await fetch('/api/email/start', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + tok }, body: JSON.stringify({ email, lang }) });
+        j = await r.json().catch(() => null);
+      } catch (x) { const e = new Error('email_failed'); e.email = 'email_failed'; throw e }
+      if (!r.ok || !j || !j.ok) { const c = (j && j.error) || 'email_failed'; const e = new Error(c); e.email = c; throw e }
+    },
+    // Answers 'ok' or a short code: email_bad_code, email_expired, email_tries, email_nocode.
+    async emailConfirm(code) {
+      const { data, error } = await sb.rpc('email_confirm', { code });
+      if (error) throw error;
+      return data;
+    },
+    async emailNotify(on) { const { error } = await sb.rpc('email_set_notify', { on_: !!on }); if (error) throw error },
+    async emailRemove() { const { error } = await sb.rpc('email_remove'); if (error) throw error },
+
     onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => { const n = s?.user?.id || null; if (n !== uid) { uid = n; cb(uid) } }) },
 
     async sendCode(cc, phone) {
