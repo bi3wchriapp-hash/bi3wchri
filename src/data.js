@@ -2,6 +2,7 @@
 import { T_EXTRA, T_CATS, T_CHAT, T_TASTE } from './i18n-extra.js';
 import { T_PROMO } from './i18n-promo.js';
 import { T_OFFERS } from './i18n-offers.js';
+import { T_CITY } from './i18n-city.js';
 import { T_PRO } from './i18n-pro.js';
 import { T_PAY } from './i18n-pay.js';
 import { T_TR } from './i18n-tr.js';
@@ -30,7 +31,7 @@ export const CATS=[
 {k:'services',ar:'خدمات',fr:'Services',en:'Services',c:'#6b4fa0',i:'tool'},
 {k:'parts',ar:'قطع غيار',fr:'Pièces auto',en:'Car parts',c:'#56606b',i:'gear'},
 {k:'other',ar:'أخرى',fr:'Divers',en:'Other',c:'#7a6a4f',i:'box'}];
-export const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit']];
+export const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit'],['other','مدينة أخرى','Autre ville','Other town']];
 export const SECT={
 nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett'],['ghewdert','اغويدرت','Ghnewdert']],
 ndb:[['centre','وسط المدينة','Centre-ville','City centre'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
@@ -102,6 +103,7 @@ for (const l in T_PRO) T[l] = Object.assign(T[l] || {}, T_PRO[l]);
 for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
 for (const l in T_PAY) T[l] = Object.assign(T[l] || {}, T_PAY[l]);
 for (const l in T_TR) T[l] = Object.assign(T[l] || {}, T_TR[l]);
+for (const l in T_CITY) T[l] = Object.assign(T[l] || {}, T_CITY[l]);
 
 // Screen-reader name of the sort menu, and correct Arabic number forms for ad counts
 // (1 إعلان واحد, 2 إعلانان, 3–10 إعلانات, 11–99 إعلانًا, 100 إعلان).
