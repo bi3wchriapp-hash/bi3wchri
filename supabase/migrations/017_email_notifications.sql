@@ -13,7 +13,7 @@
 -- Nobody can read e-mail addresses through the website's database link: they are kept in a separate,
 -- closed part of the database ("private"), and only the functions below touch them.
 -- The Worker proves itself with a long random key that this file creates (shown at the very end:
--- copy it into Cloudflare as the secret EMAIL_KEY).
+-- save it in Cloudflare as the secret EMAIL_KEY).
 
 create schema if not exists private;
 revoke all on schema private from public, anon, authenticated;
@@ -63,6 +63,11 @@ create index if not exists email_log_user_idx on private.email_log (user_id, con
 create index if not exists email_log_to_idx   on private.email_log (to_email, sent_at);
 
 revoke all on all tables in schema private from public, anon, authenticated;
+-- Row security on, with no rules: nobody but the functions below can use these tables.
+alter table private.email_key   enable row level security;
+alter table private.email_cfg   enable row level security;
+alter table private.user_emails enable row level security;
+alter table private.email_log   enable row level security;
 
 -- Finding recent unread messages quickly.
 create index if not exists messages_created_idx on public.messages (created_at);
@@ -279,6 +284,6 @@ grant execute on function public.email_tidy(text)                 to anon;
 revoke all on all functions in schema private from public, anon, authenticated;
 
 -- ───────────── Last step ─────────────
--- The result below is the Worker's key. Copy it (the long code) into Cloudflare as the secret EMAIL_KEY.
+-- The result below is the Worker's key: save it in Cloudflare as the secret EMAIL_KEY.
 -- Never share it in a chat.
-select key as "EMAIL_KEY (copy into Cloudflare)" from private.email_key;
+select key as email_key from private.email_key;
