@@ -80,7 +80,7 @@ export function similar(a, list, n = 8) {
   const F = new Set(feats(a)), lp = a.p != null && a.p !== '' && +a.p > 0 ? Math.log(+a.p) : null;
   return list.filter(b => b.id !== a.id && b.c === a.c).map(b => {
     let s = 1; for (const f of feats(b)) if (F.has(f)) s += 1;
-    if (b.city === a.city) s += 0.5;
+    if (b.city === a.city && (a.city !== 'other' || String(b.sec || '').trim().toLowerCase() === String(a.sec || '').trim().toLowerCase())) s += 0.5;
     if (lp != null && b.p != null && +b.p > 0) s += Math.exp(-Math.abs(Math.log(+b.p) - lp));
     return [s + Math.max(0, 1 - (now() - b.ts) / (60 * 864e5)) * 0.3, b];
   }).sort((x, y) => y[0] - x[0]).slice(0, n).map(x => x[1]);
