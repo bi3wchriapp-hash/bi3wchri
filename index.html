@@ -146,6 +146,27 @@
   <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
+  <div class="ebox" id="ebox" hidden>
+    <b class="eh" data-t="emT"></b>
+    <small class="hint" data-t="emNote"></small>
+    <div id="emAdd" class="estep">
+      <label><span data-t="emAddr"></span><input type="email" id="emIn" maxlength="254" dir="ltr" autocomplete="email" inputmode="email" spellcheck="false" autocapitalize="off"></label>
+      <button type="button" class="btn call" id="emSend" data-t="emSend"></button>
+      <div class="erow"><button type="button" class="lnk" id="emCancel" data-t="emCancel" hidden></button></div>
+    </div>
+    <div id="emCode" class="estep" hidden>
+      <small class="hint" id="emSent" aria-live="polite"></small>
+      <label><span data-t="emCodeL"></span><input id="emCodeIn" inputmode="numeric" autocomplete="one-time-code" maxlength="6" dir="ltr" style="letter-spacing:.3em;font-size:20px"></label>
+      <button type="button" class="btn pri" id="emOk" data-t="emConfirm"></button>
+      <div class="erow"><button type="button" class="lnk" id="emResend" data-t="emResend"></button><button type="button" class="lnk" id="emOther" data-t="emOther"></button></div>
+    </div>
+    <div id="emHas" class="estep" hidden>
+      <p class="eaddr"><bdi dir="ltr" id="emShow"></bdi><span class="ever" data-t="emVer"></span></p>
+      <label class="esw"><span data-t="emNotif"></span><input type="checkbox" role="switch" id="emNotify"><span class="knob" aria-hidden="true"></span></label>
+      <div class="erow"><button type="button" class="lnk" id="emChange" data-t="emChange"></button><button type="button" class="lnk del" id="emDel" data-t="emDel"></button></div>
+    </div>
+    <p class="err" id="emErr" aria-live="polite"></p>
+  </div>
   <div class="tbox" id="tbox"><label><span data-t="persoT"></span><select id="aperso"><option value="1" data-t="persoOn"></option><option value="" data-t="persoOff"></option></select><small class="hint" data-t="persoNote"></small></label><button type="button" class="lnk" id="histClr" data-t="histClearL"></button></div>
   <a class="plink" href="/privacy.html" target="_blank" rel="noopener" data-t="privacyL"></a>
 </form></div></dialog>

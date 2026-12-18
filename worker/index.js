@@ -1,10 +1,12 @@
-// SoukMR Worker: serves the built app (dist/) and one small API, /api/translate,
-// which translates an ad's title and description into the reader's language.
+// SoukMR Worker: serves the built app (dist/) and a small API:
+//  • /api/translate translates an ad's title and description into the reader's language;
+//  • /api/email/* and a job every 2 minutes send e-mail notifications (see worker/email.js).
 //
 // Cost: free. It uses Cloudflare Workers AI (free plan: 10,000 "neurons" a day, about 1,000 ads or more),
 // and keeps every translation in Cloudflare's cache, so each ad is translated once per language.
 // When the free amount is used up, or anything else goes wrong, the app simply shows the ad as written.
 import { detectLang } from '../src/langdetect.js';
+import { handleEmail, sendDue } from './email.js';
 
 // Main translator: a general AI model that reads the whole ad and its category, so words like
 // "مسك" (musk, in Perfume) are understood. Backup: a plain translation model, used only if the main one fails.
@@ -130,7 +132,15 @@ export default {
       try { return await handleTranslate(request, env, ctx) }
       catch (e) { return json({ none: 'failed' }, 500) }
     }
+    if (url.pathname.startsWith('/api/email/')) {
+      try { return await handleEmail(request, env, url) }
+      catch (e) { return json({ error: 'email_failed' }, 500) }
+    }
     return env.ASSETS.fetch(request);
+  },
+  // Every 2 minutes: e-mail members about unread messages and price offers (see worker/email.js).
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(sendDue(env).catch(() => {}));
   },
 };
 
