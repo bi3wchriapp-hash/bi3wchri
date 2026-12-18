@@ -46,6 +46,18 @@ export function createSupabaseBackend(url, key) {
 
   const dataUrlToBlob = async d => (await fetch(d)).blob();
   const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  // Promotion requests (migrations 011 + 016)
+  const REQ_COLS = 'id,kind,ad_id,ad_title,offer,status,created_at,amount,days,order_code,wallet,tx_ref,payer_phone,paid_at,reviewed_at,refuse_reason,refuse_note,business,note,slot,headline,body,link,button,image,starts_at,ends_at';
+  const promoPic = f => !f ? '' : /^[0-9a-f-]{36}\//.test(f) ? publicUrl(f) : sb.storage.from('promo').getPublicUrl(f).data.publicUrl;
+  const T0 = v => v ? Date.parse(v) : 0;
+  const toReq = r => ({
+    id: r.id, kind: r.kind, ad: r.ad_id, adT: r.ad_title || '', offer: r.offer, st: r.status, ts: T0(r.created_at),
+    amount: r.amount || 0, days: r.days || 0, code: r.order_code || '', w: r.wallet || '', tx: r.tx_ref || '', payer: r.payer_phone || '',
+    paid: T0(r.paid_at), rev: T0(r.reviewed_at), why: r.refuse_reason || '', whyNote: r.refuse_note || '',
+    biz: r.business || '', note: r.note || '', slot: r.slot || '', head: r.headline || '', body: r.body || '', link: r.link || '',
+    btn: r.button || '', img: promoPic(r.image), start: T0(r.starts_at), end: T0(r.ends_at),
+  });
+  const payErr = e => { const m = /(pay_[a-z_]+|admin_only|Too many requests today)/.exec(e.message || ''); if (m) e.pay = m[1]; return e };
 
   // Debounced reloads driven by realtime events
   const debounce = (fn, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(fn, ms) } };
@@ -74,8 +86,8 @@ export function createSupabaseBackend(url, key) {
       return uid;
     },
 
-    // ── E-mail notifications (migration 016 + worker/email.js). Signing in still uses the phone only. ──
-    // Is it switched on? Needs the database part (016) AND the e-mail secrets in Cloudflare.
+    // ── E-mail notifications (migration 017 + worker/email.js). Signing in still uses the phone only. ──
+    // Is it switched on? Needs the database part (017) AND the e-mail secrets in Cloudflare.
     async emailOn() {
       if (!uid) return false;
       const [w, s] = await Promise.all([
@@ -263,7 +275,8 @@ export function createSupabaseBackend(url, key) {
       ]);
       if (b.error) throw b.error;
       if (o.error) throw o.error;
-      const pic = f => f ? sb.storage.from('promo').getPublicUrl(f).data.publicUrl : '';
+      // Pictures you upload are in Storage > promo; pictures sent by a business with their request stay in their own folder.
+      const pic = f => !f ? '' : /^[0-9a-f-]{36}\//.test(f) ? publicUrl(f) : sb.storage.from('promo').getPublicUrl(f).data.publicUrl;
       return {
         banners: b.data.map(r => ({ id: r.id, slot: r.slot, adv: r.advertiser, t: r.title, b: r.body, img: pic(r.image), link: r.link || '', btn: r.button, end: Date.parse(r.ends_at) })),
         offers: o.data.map(r => ({ k: r.key, kind: r.kind, days: r.days, price: r.price, slot: r.slot, free: r.free_until ? Date.parse(r.free_until) : 0 })),
@@ -285,19 +298,82 @@ export function createSupabaseBackend(url, key) {
       return r && r.phone ? { cc: r.cc, ph: r.phone } : null;
     },
     promoHit(id, kind) { sb.rpc('promo_hit', { banner: id, kind }).then(() => {}, () => {}) },
-    // r: {kind:'ad'|'banner', ad, offer, business, note}
+    // r: {kind:'ad'|'banner', ad, offer, business, note, slot, headline, body, link, button, pic (data: URL)}
+    // Returns the saved request (the database sets the amount, the order code and the status).
     async requestPromo(r) {
       if (!uid) throw new Error('not signed in');
-      const { error } = await sb.from('promo_requests').insert({ kind: r.kind, ad_id: r.kind === 'ad' ? r.ad : null, offer: r.offer || '', business: r.business || '', note: r.note || '' });
-      if (error) throw error;
+      const row = { kind: r.kind, ad_id: r.kind === 'ad' ? r.ad : null, offer: r.offer || '', business: r.business || '', note: r.note || '' };
+      if (api.hasPay && r.kind === 'banner') {
+        Object.assign(row, { slot: r.slot || '', headline: r.headline || '', body: r.body || '', link: r.link || null, button: r.button || '' });
+        if (r.pic) {
+          const path = uid + '/banner-' + rid() + '.jpg';
+          const { error } = await sb.storage.from(BUCKET).upload(path, await dataUrlToBlob(r.pic), { contentType: 'image/jpeg', cacheControl: '31536000' });
+          if (error) throw error;
+          row.image = path;
+        }
+      }
+      const { data, error } = await sb.from('promo_requests').insert(row).select(api.hasPay ? REQ_COLS : 'id,kind,ad_id,offer,status,created_at').single();
+      if (error) { if (row.image) sb.storage.from(BUCKET).remove([row.image]); throw error }
+      return toReq(data);
     },
-    // My requests that are still waiting (newest first).
+    // My requests (newest first), with their payment state.
     async myPromoRequests() {
       if (!uid) return [];
-      const { data, error } = await sb.from('promo_requests').select('id,kind,ad_id,offer,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
-      if (error) throw error;
-      return data.map(r => ({ id: r.id, kind: r.kind, ad: r.ad_id, offer: r.offer, st: r.status, ts: Date.parse(r.created_at) }));
+      let { data, error } = await sb.from('promo_requests').select(REQ_COLS).eq('user_id', uid).order('created_at', { ascending: false }).limit(50);
+      if (error) {
+        // Before migration 016 the payment columns don't exist yet.
+        ({ data, error } = await sb.from('promo_requests').select('id,kind,ad_id,offer,status,created_at').eq('user_id', uid).order('created_at', { ascending: false }).limit(50));
+        if (error) throw error;
+        api.hasPay = false;
+      } else api.hasPay = true;
+      return data.map(toReq);
     },
+
+    // ── Paying for a promotion (migration 016): pay to SoukMR's wallet number, type the transaction number ──
+    hasPay: false,
+    // SoukMR's Bankily / Masrvi / Sedad numbers: [{w, num, holder}]
+    async payAccounts() {
+      const { data, error } = await sb.from('pay_accounts').select('wallet,number,holder,sort').order('sort');
+      if (error) throw error;
+      api.hasPay = true;
+      return data.map(r => ({ w: r.wallet, num: r.number, holder: r.holder }));
+    },
+    // err.pay = 'pay_tx_used' | 'pay_tx' | 'pay_phone' | 'pay_wallet' | 'pay_closed' …
+    async payPromo(id, wallet, tx, payer) {
+      const { error } = await sb.rpc('promo_pay', { req: id, wallet, tx, payer: payer || null });
+      if (error) throw payErr(error);
+    },
+    async cancelPromo(id) {
+      const { error } = await sb.rpc('promo_cancel', { req: id });
+      if (error) throw payErr(error);
+    },
+
+    // ── SoukMR admin (migration 016). Every function is refused by the database for non-admins. ──
+    async isAdmin() {
+      if (!uid) return false;
+      const { data, error } = await sb.rpc('is_app_admin');
+      return !error && data === true;
+    },
+    async adminCounts() {
+      const { data, error } = await sb.rpc('admin_promo_counts');
+      if (error) throw error;
+      return data;
+    },
+    // which: 'check' (paid, to approve) | 'unpaid' | 'done' (history)
+    async adminList(which) {
+      const { data, error } = await sb.rpc('admin_promo_list', { which });
+      if (error) throw error;
+      return data.map(r => ({ ...toReq(r), uid: r.user_id, name: r.name, phone: r.phone, adPhoto: r.ad_photo ? publicUrl(r.ad_photo) : '', adTitle: r.ad_title, txSeen: r.tx_seen }));
+    },
+    async adminApprove(id) { const { error } = await sb.rpc('admin_promo_approve', { req: id }); if (error) throw payErr(error) },
+    async adminRefuse(id, reason, note) { const { error } = await sb.rpc('admin_promo_refuse', { req: id, reason, note: note || '' }); if (error) throw payErr(error) },
+    async adminRunning() {
+      const { data, error } = await sb.rpc('admin_promo_running');
+      if (error) throw error;
+      return data.map(r => ({ kind: r.kind, ref: r.ref, t: r.title, who: r.who, img: r.photo ? (r.kind === 'ad' ? publicUrl(r.photo) : promoPic(r.photo)) : '', slot: r.slot, end: Date.parse(r.ends_at), views: r.views, clicks: r.clicks }));
+    },
+    async adminStop(kind, ref) { const { error } = await sb.rpc('admin_promo_stop', { kind, ref }); if (error) throw error },
+    async adminSetPay(wallet, number, holder) { const { error } = await sb.rpc('admin_set_pay_account', { wallet, number, holder: holder || '' }); if (error) throw payErr(error) },
 
 
     // ── Pro accounts / shops (migration 015). A member with an open shop is a Pro seller. ──

@@ -26,7 +26,7 @@
     <button class="hb" id="favBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
     <button class="hb mode" id="modeBtn" type="button"></button>
     <select class="hb lsel" id="langBtn" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="ff">Pulaar</option><option value="wo">Wolof</option></select>
-    <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span></button>
+    <button class="hb" id="accBtn"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="accBtnT"></span><span class="abadge adm" hidden></span></button>
     <button class="hb post" id="postBtn">+ <span data-t="post"></span></button>
   </div>
   <form class="wrap search" id="sform">
@@ -48,8 +48,7 @@
     <h1 id="title"></h1>
     <select id="sect" hidden></select>
     <button type="button" class="fbtn" id="fbtn" hidden aria-expanded="false" aria-controls="xpanel"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-t="filters"></span><b id="fcount" hidden></b></button>
-    <input id="pmin" type="number" inputmode="numeric" min="0">
-    <input id="pmax" type="number" inputmode="numeric" min="0">
+    <span class="pbar" id="pbar"></span>
     <select id="sort"></select>
     <select id="stype" hidden></select>
   </div>
@@ -70,6 +69,7 @@
     <label><span data-t="f_city"></span><select name="city" id="fcity"></select></label>
   </div>
   <label><span data-t="f_sector"></span><select name="sec" id="fsect"></select></label>
+  <label hidden><span data-t="f_town"></span><input name="town" id="ftown" maxlength="40" autocomplete="off" dir="auto"></label>
   <div class="two" id="xf"></div>
   <div class="pbox">
     <div class="puq"><span id="puQ" data-t="puQ"></span>
@@ -103,7 +103,7 @@
   <button data-v="fav"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg><span data-t="favs"></span></button>
   <button class="plus" id="tabPost"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg><span data-t="sell"></span></button>
   <button id="tabMsg"><span class="bw"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><b class="badge" hidden></b></span><span data-t="msgs"></span></button>
-  <button id="tabAcc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="tabAccT"></span></button>
+  <button id="tabAcc"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21a8 8 0 0 1 16 0z" fill="currentColor"/></svg><span id="tabAccT"></span><span class="abadge adm" hidden></span></button>
 </nav>
 <div class="wel" id="wel" role="dialog" aria-modal="true" aria-labelledby="welT">
   <select class="wl lsel" id="welLang" aria-label="Langue · اللغة · Language"><option value="ar">العربية</option><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option><option value="ff">Pulaar</option><option value="wo">Wolof</option></select>
@@ -133,6 +133,7 @@
   <div class="two upf">
     <label><span data-t="f_city"></span><select name="city" id="acity"></select></label>
     <label><span data-t="f_sector"></span><select name="sec" id="asect"></select></label>
+    <label hidden><span data-t="f_town"></span><input id="atown" maxlength="40" autocomplete="off" dir="auto"></label>
   </div>
   <label class="upf"><span data-t="phT"></span><select name="showph" id="ashow"><option value="1" data-t="phShow"></option><option value="" data-t="phHide"></option></select><small class="hint" data-t="phNote"></small></label>
   <label class="upf"><span data-t="theme"></span><select id="amode"><option value="dark" data-t="dark"></option><option value="light" data-t="light"></option></select></label>
@@ -144,6 +145,8 @@
   <button type="button" class="btn call" id="accShop" data-t="editShop" hidden></button>
   <button type="button" class="btn call" id="accShopPage" data-t="shopPage" hidden></button>
   <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
+  <button type="button" class="btn call" id="accMyPromo" hidden></button>
+  <button type="button" class="btn call adminb" id="accAdmin" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
   <div class="ebox" id="ebox" hidden>
@@ -182,6 +185,7 @@
   <div class="two">
     <label><span data-t="f_city"></span><select name="city" id="shcity"></select></label>
     <label><span data-t="f_sector"></span><select name="sec" id="shsect"></select></label>
+    <label hidden><span data-t="f_town"></span><input id="shtown" maxlength="40" autocomplete="off" dir="auto"></label>
   </div>
   <label><span data-t="s_addr"></span><input name="addr" maxlength="200" dir="auto" data-tp="s_addrPh"></label>
   <fieldset class="hours"><legend data-t="s_hours"></legend><div id="shHours"></div><small class="hint" data-t="s_hoursNote"></small></fieldset>
@@ -199,6 +203,12 @@
   <button class="btn pri" id="promoSend"></button>
   <p class="pmail" id="promoMail"></p>
 </form></div></dialog>
+<dialog id="dlgRng" class="rngd" aria-labelledby="rngH"><div class="dh"><h2 id="rngH"></h2><span class="rhr"><button type="button" class="rreset" id="rngReset"></button><button class="x" data-close aria-label="close">×</button></span></div><div class="db" id="rngBody"></div><div class="rfoot"><button type="button" class="rshow" id="rngShow"></button></div></dialog>
+<dialog id="dlgMyPromo"><div class="dh"><h2 data-t="myPromos"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db"><div id="myPromoBody" class="mypl"></div></div></dialog>
+<dialog id="dlgAdmin" class="adm"><div class="dh"><h2 data-t="admT"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="atabs" id="admTabs" role="tablist"></div>
+<div class="db" id="admBody" aria-live="polite"></div></dialog>
 <dialog id="dlgRep"><div class="dh"><h2 data-t="repT"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><form class="f" id="rform" novalidate>
   <p id="repAd" style="margin:0;font-weight:700"></p>

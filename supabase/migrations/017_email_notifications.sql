@@ -1,4 +1,4 @@
--- 016 · E-mail notifications for chat messages and price offers.
+-- 017 · E-mail notifications for chat messages and price offers.
 -- Run once in Supabase: SQL Editor > New query > paste this whole file > Run.
 -- Safe to run more than once. Safe to run before or after the matching website update.
 --

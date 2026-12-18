@@ -2,8 +2,11 @@
 import { T_EXTRA, T_CATS, T_CHAT, T_TASTE } from './i18n-extra.js';
 import { T_PROMO } from './i18n-promo.js';
 import { T_OFFERS } from './i18n-offers.js';
+import { T_CITY } from './i18n-city.js';
 import { T_PRO } from './i18n-pro.js';
 import { T_EMAIL } from './i18n-email.js';
+import { T_STEPS } from './i18n-steps.js';
+import { T_PAY } from './i18n-pay.js';
 import { T_TR } from './i18n-tr.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
@@ -30,7 +33,7 @@ export const CATS=[
 {k:'services',ar:'خدمات',fr:'Services',en:'Services',c:'#6b4fa0',i:'tool'},
 {k:'parts',ar:'قطع غيار',fr:'Pièces auto',en:'Car parts',c:'#56606b',i:'gear'},
 {k:'other',ar:'أخرى',fr:'Divers',en:'Other',c:'#7a6a4f',i:'box'}];
-export const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit']];
+export const CITIES=[['nkc','نواكشوط','Nouakchott'],['ndb','نواذيبو','Nouadhibou'],['rosso','روصو','Rosso'],['kaedi','كيهيدي','Kaédi'],['kiffa','كيفة','Kiffa'],['zouerate','ازويرات','Zouérate'],['atar','أطار','Atar'],['nema','النعمة','Néma'],['aioun','العيون','Aïoun'],['selibaby','سيلبابي','Sélibaby'],['aleg','ألاك','Aleg'],['akjoujt','أكجوجت','Akjoujt'],['tidjikja','تجكجة','Tidjikja'],['boutilimit','بوتلميت','Boutilimit'],['other','مدينة أخرى','Autre ville','Other town']];
 export const SECT={
 nkc:[['tz','تفرغ زينة','Tevragh Zeina'],['ksar','لكصر','Ksar'],['sebkha','السبخة','Sebkha'],['mina','الميناء','El Mina'],['arafat','عرفات','Arafat'],['dn','دار النعيم','Dar Naïm'],['touj','توجنين','Toujounine'],['riyad','الرياض','Riyad'],['teyarett','تيارت','Teyarett'],['ghewdert','اغويدرت','Ghnewdert']],
 ndb:[['centre','وسط المدينة','Centre-ville','City centre'],['cansado','كانصادو','Cansado'],['numero','نوموروات','Numérowatt'],['dubai','دبي','Dubaï'],['bouhdida','بوحديدة','Bouhdida']],
@@ -99,9 +102,12 @@ es:{like:'Me gusta',likesLine:n=>n===1?'A 1 persona le gusta este anuncio':'A '+
 for (const l in RATE) T[l] = Object.assign(T[l] || {}, RATE[l]);
 for (const l in T_PROMO) T[l] = Object.assign(T[l] || {}, T_PROMO[l]);
 for (const l in T_PRO) T[l] = Object.assign(T[l] || {}, T_PRO[l]);
+for (const l in T_STEPS) T[l] = Object.assign(T[l] || {}, T_STEPS[l]);
 for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
 for (const l in T_EMAIL) T[l] = Object.assign(T[l] || {}, T_EMAIL[l]);
+for (const l in T_PAY) T[l] = Object.assign(T[l] || {}, T_PAY[l]);
 for (const l in T_TR) T[l] = Object.assign(T[l] || {}, T_TR[l]);
+for (const l in T_CITY) T[l] = Object.assign(T[l] || {}, T_CITY[l]);
 
 // Screen-reader name of the sort menu, and correct Arabic number forms for ad counts
 // (1 إعلان واحد, 2 إعلانان, 3–10 إعلانات, 11–99 إعلانًا, 100 إعلان).

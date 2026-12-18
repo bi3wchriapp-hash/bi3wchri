@@ -1,4 +1,4 @@
-// E-mail notifications in Account (migration 016). Pulaar and Wolof fall back to French.
+// E-mail notifications in Account (migration 017). Pulaar and Wolof fall back to French.
 const NB = ' '; // French puts a non-breaking space before : ? ! and inside « »
 export const T_EMAIL = {
   ar: {

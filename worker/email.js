@@ -1,16 +1,16 @@
-// SoukMR e-mail notifications (migration 016).
+// SoukMR e-mail notifications (migration 017).
 //
 // A member may add an e-mail address in Account (signing in still uses the phone number only).
 //  • POST /api/email/start   e-mails a 6-digit code to the address; the member types it in the app,
 //                            and the database (email_confirm) checks it.
 //  • Every 2 minutes (Cloudflare "cron", see wrangler.jsonc) the Worker asks the database which chats have
 //    unread messages or price offers for a member with e-mails on, and sends one e-mail per chat.
-//    The database decides who gets what and keeps the anti-spam limits (see 016_email_notifications.sql).
+//    The database decides who gets what and keeps the anti-spam limits (see 017_email_notifications.sql).
 //  • /api/email/unsub        the unsubscribe link in every e-mail (also Gmail's one-click unsubscribe).
 //
 // Sending uses Resend (free plan: 100 e-mails a day, 3,000 a month, no advertising added to the e-mails).
 // Two secrets are set in Cloudflare, never in the code: RESEND_API_KEY (from resend.com) and
-// EMAIL_KEY (made by migration 016). Until both exist, everything here quietly stays off.
+// EMAIL_KEY (made by migration 017). Until both exist, everything here quietly stays off.
 
 const SITE = 'https://soukmr.com';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

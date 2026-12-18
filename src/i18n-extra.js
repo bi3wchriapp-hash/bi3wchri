@@ -3,6 +3,8 @@
 // Pulaar and Wolof are a FIRST VERSION to be checked by native speakers.
 // Any key missing here falls back to French (ff, wo) or English (de, es).
 
+import { CITY_NAMES } from './i18n-city.js';
+
 export const LANGS = [
   ['ar', 'العربية'], ['fr', 'Français'], ['en', 'English'], ['de', 'Deutsch'],
   ['es', 'Español'], ['ff', 'Pulaar'], ['wo', 'Wolof']
@@ -204,3 +206,4 @@ export const T_TASTE = {
   de: { fyT: 'Für dich', fyS: 'Nach dem, was du dir ansiehst, nur auf diesem Gerät gespeichert', s_fy: 'Für dich', rvT: 'Zuletzt angesehen', simT: 'Ähnliche Anzeigen', histClear: 'Löschen', histClearL: 'Meinen Verlauf löschen', histCleared: 'Verlauf gelöscht', persoT: 'Vorschläge nach meinen Besuchen', persoOn: 'An', persoOff: 'Aus', persoNote: 'Was du dir ansiehst, bleibt auf diesem Gerät. Nichts wird an unsere Server gesendet.', prevA: 'Zurück', nextA: 'Weiter' },
   es: { fyT: 'Para ti', fyS: 'Según lo que miras, guardado solo en este dispositivo', s_fy: 'Para ti', rvT: 'Vistos recientemente', simT: 'Anuncios similares', histClear: 'Borrar', histClearL: 'Borrar mi historial', histCleared: 'Historial borrado', persoT: 'Sugerencias según mis visitas', persoOn: 'Activadas', persoOff: 'Desactivadas', persoNote: 'Lo que miras se queda en este dispositivo. No se envía nada a nuestros servidores.', prevA: 'Anterior', nextA: 'Siguiente' },
 };
+Object.assign(NAMES, CITY_NAMES);
