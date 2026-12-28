@@ -1026,3 +1026,24 @@ dialog.adm{width:min(760px,calc(100vw - 20px))}
 .rshow{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--g2);color:var(--on);font:inherit;font-size:17px;font-weight:700;cursor:pointer}
 :root[data-mode=light] .rshow{color:#fff}
 @media(prefers-reduced-motion:reduce){.pdone .pdck{animation:none}.arq{transition:none}}
+/* ── phone notifications and saved searches ── */
+.svrow{display:flex;padding:0 0 14px}
+.svrow[hidden]{display:none}
+.svb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--g2);background:transparent;color:var(--g2);font:inherit;font-size:15px;font-weight:600;cursor:pointer;text-align:start}
+.svb svg{flex:none}
+.svb.on{border-color:var(--line);color:var(--ink)}.svb.on svg{color:var(--g2)}
+.nhint{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:var(--field);font-size:14px;line-height:1.55}
+#accSav .abadge{margin-inline-start:6px}
+.svpush{display:grid;gap:10px;padding:14px;margin-bottom:12px;border-radius:16px;border:1px solid var(--line);background:var(--field)}
+.svpush p{margin:0;font-size:14px;line-height:1.55}.svpush .nhint{padding:0;background:none;font-weight:600}
+.svpush .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.svl{list-style:none;margin:0;padding:0}
+.svl li{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--line);padding:4px 0;flex-wrap:wrap}
+.svl li:last-child{border-bottom:0}
+.svo{flex:1 1 60%;min-width:0;min-height:56px;padding:8px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:start;cursor:pointer;display:grid;gap:3px;align-content:center}
+.svo b{font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:anywhere}
+.svo .svn{color:var(--g2);font-size:13.5px;font-weight:700}
+.svi{flex:none;width:44px;height:44px;border:0;border-radius:50%;background:none;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+.svi.on{color:var(--g2)}
+.svq{display:flex;gap:8px;flex:1 1 100%;padding-bottom:8px}.svq .btn{flex:1}
+@media(hover:hover){.svi:hover{background:var(--field)}}

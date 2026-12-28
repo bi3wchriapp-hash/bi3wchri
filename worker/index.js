@@ -1,12 +1,14 @@
 // SoukMR Worker: serves the built app (dist/) and a small API:
 //  • /api/translate translates an ad's title and description into the reader's language;
-//  • /api/email/* and a job every 2 minutes send e-mail notifications (see worker/email.js).
+//  • /api/email/* and a job every 2 minutes send e-mail notifications (see worker/email.js);
+//  • /api/push/* and a job every minute send phone notifications (see worker/push.js).
 //
 // Cost: free. It uses Cloudflare Workers AI (free plan: 10,000 "neurons" a day, about 1,000 ads or more),
 // and keeps every translation in Cloudflare's cache, so each ad is translated once per language.
 // When the free amount is used up, or anything else goes wrong, the app simply shows the ad as written.
 import { detectLang } from '../src/langdetect.js';
 import { handleEmail, sendDue } from './email.js';
+import { handlePush, pushDue } from './push.js';
 
 // Main translator: a general AI model that reads the whole ad and its category, so words like
 // "مسك" (musk, in Perfume) are understood. Backup: a plain translation model, used only if the main one fails.
@@ -136,11 +138,16 @@ export default {
       try { return await handleEmail(request, env, url) }
       catch (e) { return json({ error: 'email_failed' }, 500) }
     }
+    if (url.pathname.startsWith('/api/push/')) {
+      try { return await handlePush(request, env, url, ctx) }
+      catch (e) { return json({ error: 'push_failed' }, 500) }
+    }
     return env.ASSETS.fetch(request);
   },
-  // Every 2 minutes: e-mail members about unread messages and price offers (see worker/email.js).
+  // Two jobs (see "crons" in wrangler.jsonc), each in its own run so each has its own share of the free plan:
+  // every minute phone notifications, every 2 minutes e-mails about messages and offers still unread.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(sendDue(env).catch(() => {}));
+    ctx.waitUntil((event.cron === '* * * * *' ? pushDue(env) : sendDue(env)).catch(() => {}));
   },
 };
 

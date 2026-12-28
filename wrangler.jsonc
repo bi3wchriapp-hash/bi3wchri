@@ -15,7 +15,8 @@
   "ai": { "binding": "AI" },
   // Every 2 minutes: e-mail notifications for unread messages and price offers (worker/email.js).
   // Secrets RESEND_API_KEY and EMAIL_KEY are set in the Cloudflare dashboard, never here.
-  "triggers": { "crons": ["*/2 * * * *"] },
+  // Every minute: phone notifications for messages, offers and saved searches (worker/push.js).
+  "triggers": { "crons": ["*/2 * * * *", "* * * * *"] },
   // Public settings only (the same public key the app already ships with).
   "vars": {
     "SUPABASE_URL": "https://bkbgnyutbdnhmapowcnf.supabase.co",

@@ -13,6 +13,7 @@ import { createLocalBackend } from './backend/local.js';
 import { createSupabaseBackend } from './backend/supabase.js';
 import { registerSW } from 'virtual:pwa-register';
 import * as taste from './taste.js';
+import { createAlerts } from './alerts.js';
 import { trNeed, trGet, trLoad } from './translate.js';
 
 const SB_URL = import.meta.env.VITE_SUPABASE_URL, SB_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -33,6 +34,8 @@ const urlLang=(()=>{const seg=location.pathname.replace(/^\/+|\/+$/g,'').toLower
   return c})();
 // The link in a notification e-mail: soukmr.com/#/chat/<chat id> opens that chat (after signing in if needed).
 let pendingConv=(()=>{const m=/^#\/chat\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash);if(!m)return '';history.replaceState(null,'',location.pathname+location.search);return m[1].toLowerCase()})();
+// The link in a saved-search notification: soukmr.com/#/s/<search id>.
+let pendingSearch=(()=>{const m=/^#\/s\/([0-9a-f-]{36})$/i.exec(location.hash);if(!m)return '';history.replaceState(null,'',location.pathname+location.search);return m[1].toLowerCase()})();
 let lang=urlLang||ls.get('bwc_lang','ar');if(!T[lang]||!LANGS.includes(lang))lang='ar';let langChosen=!!urlLang||ls.get('bwc_lang',null)!=null;if(urlLang)ls.set('bwc_lang',lang);let ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:'',st:''};
@@ -597,7 +600,7 @@ function applyLang(){
   $('#stype').innerHTML=[['','stAll'],['pro','stPro'],['priv','stPriv']].map(o=>'<option value="'+o[0]+'">'+esc(t(o[1]))+'</option>').join('');$('#stype').value=F.st;$('#stype').setAttribute('aria-label',t('stAria'));
   if($('#dlgShop').open){const h=hoursVal();hoursEd(h);drawShPics()}
   $('#cats').innerHTML=CATS.map(c=>'<button class="cat'+(F.cat===c.k?' on':'')+'" data-c="'+c.k+'" aria-pressed="'+(F.cat===c.k?'true':'false')+'"><span class="cst" style="'+stage(c.k)+'">'+art(c.k)+'</span><span class="cn">'+esc(nm(c))+'</span></button>').join('');
-  bannerKey='';if($('#dlgPromo').open)renderPromoDlg();if($('#dlgMyPromo').open)renderMyPromo();if($('#dlgAdmin').open){admTabs();if(admTab==='set')admSettings();else admRender()}admBadge();
+  alerts.lang();bannerKey='';if($('#dlgPromo').open)renderPromoDlg();if($('#dlgMyPromo').open)renderMyPromo();if($('#dlgAdmin').open){admTabs();if(admTab==='set')admSettings();else admRender()}admBadge();
   applyMode();render();
 }
 const chip=(on,val,label,n)=>'<button type="button" class="chip'+(on?' on':'')+'" data-xv="'+esc(val)+'" aria-pressed="'+(on?'true':'false')+'">'+esc(label)+(n?'<small>'+n+'</small>':'')+'</button>';
@@ -679,7 +682,7 @@ function render(){
   const head=F.view==='fav'?t('favsT'):F.view==='mine'?t('mineT'):F.view==='seller'?t('sellerT')((shopOf(F.seller)||{}).n||F.sellerN):F.cat?nm(cat(F.cat)):t('all');
   const where=F.city==='other'&&F.sect?esc(cleanTown(F.sect)):F.city?esc(F.sect?sectN(F.city,F.sect)+(lang==='ar'?'، ':', '):'')+esc(cityN(F.city)):'';
   $('#title').innerHTML=onCatPage()?(loaded?esc(t('count')(L.length)):esc(t('loading')))+(where?'<span>'+where+'</span>':''):esc(head)+(where?' · '+where:'')+'<span>'+(loaded?t('count')(L.length):t('loading'))+'</span>'+(F.view==='seller'&&live&&!String(F.seller).startsWith('demo-')&&$('#shead').hidden?rateHtml(F.seller):'');
-  lastCount=L.length;const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);if($('#dlgRng').open)rCount();
+  alerts.row();lastCount=L.length;const xs=document.querySelector('[data-xshow]');if(xs)xs.textContent=t('showN')(L.length);if($('#dlgRng').open)rCount();
   $('#favBtn').classList.toggle('on',F.view==='fav');$('#mineBtn').classList.toggle('on',F.view==='mine');
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
@@ -785,7 +788,7 @@ async function fetchLikes(u){
   if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();if(up&&backend.reloadAds)backend.reloadAds()}
 function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
 // After signing in: finish what the person wanted to do.
-async function afterSignIn(){loadReqs();await loadMyShop();if($('#dlgAcc').open)accLabels();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
+async function afterSignIn(){alerts.member();loadReqs();await loadMyShop();if($('#dlgAcc').open)accLabels();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
   if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
   if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
@@ -794,6 +797,19 @@ function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
 // Open the chat from an e-mail link once my messages are loaded. Not one of my chats: show my messages instead.
 function openPendingConv(){if(!pendingConv||!live||me==='anon')return;const c=chatList().find(x=>x.key===pendingConv);pendingConv='';
   closeWel();if(c){chatView={key:c.key,w:c.w,wn:c.wn,ad:c.ad,adT:c.adT};renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}else openInbox()}
+// ── Phone notifications and saved searches (src/alerts.js) ──
+// One range filter in words: "2015 – 2020", "150 000 km or less", "Rooms: from 3".
+function rangeTxt(k,lo,hi){const f=v=>v===''||v==null?'':k==='year'?String(v):fmtN(v),a=f(lo),b=f(hi);if(a===''&&b==='')return '';
+  if(k==='km')return a!==''&&b!==''?t('kmRng')(a,b):b!==''?t('kmLe')(b):t('kmGe')(a);
+  const s=a!==''&&b!==''?(a===b?a:a+' – '+b):b!==''?t('pTo')+' '+b:t('pFrom')+' '+a;return k==='price'?s+' '+t('newC'):k==='year'?s:nm(XF[k])+': '+s}
+function searchLabel(c){const x=c.xf||{},P=[];if(c.q)P.push('“'+c.q+'”');if(c.cat)P.push(nm(cat(c.cat)));
+  const done=new Set();for(const k in x){const [f]=k.split('|');if(!XF[f]||done.has(f))continue;done.add(f);P.push(XF[f].n?rangeTxt(f,x[f+'|min'],x[f+'|max']):xLabel(f,x[f]))}
+  P.push(rangeTxt('price',c.min,c.max));if(c.st)P.push(t(c.st==='pro'?'stPro':'stPriv'));if(c.city)P.push(c.city==='other'&&!c.sec?t('allTowns'):place({city:c.city,sec:c.sec||''}));
+  return P.filter(Boolean).join(' · ')}
+function applySearch(c){Object.assign(F,{q:c.q||'',cat:CATS.some(k=>k.k===c.cat)?c.cat:'',city:c.city||'',sect:c.sec||'',min:c.min||'',max:c.max||'',st:c.st||'',xf:{...(c.xf||{})},view:'',seller:'',sellerN:'',sort:'new'});
+  sortPicked=true;$('#q').value=F.q;$('#city').value=F.city;$('#sort').value='new';$('#stype').value=F.st;fillSect();fillP();writeRoute(true);showCat(true);backend.reloadAds&&backend.reloadAds()}
+const alerts=createAlerts({$,t,esc,toast,toastTap,ls,live,backend,F,lang:()=>lang,me:()=>me,prof:()=>prof,openAcc:()=>openAcc(),closeWel:()=>closeWel(),label:searchLabel,apply:applySearch,
+  openChat:id=>{pendingConv=id;if(me==='anon'){toast(t('needAcc'));openAcc()}else if(backend.reloadInbox)backend.reloadInbox()}});
 async function boot(){
   readRoute();
   applyLang();if(F.cat)showCat(false);
@@ -804,7 +820,7 @@ async function boot(){
     loadMyShop();admCheck();
     langFromProf(prof);
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes();alerts.member()});
     loadLikes();
     backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if(pendingConv&&me!=='anon'&&prof){openPendingConv();return}if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
@@ -816,6 +832,7 @@ async function boot(){
   loadPromo();if(live&&PROMO_ON)setInterval(()=>{if(document.visibilityState==='visible')loadPromo()},6e5);
   welcome();
   shortcut();
+  alerts.start(pendingSearch);
   // E-mail link while signed out: sign in first, then the chat opens.
   if(pendingConv&&live&&me==='anon'){closeWel();toast(t('needAcc'));openAcc()}
 }
@@ -984,9 +1001,9 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   if(pending){pending=false;openPost()}
   if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}
   afterSignIn()});
-$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;myShop=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
+$('#accOut').addEventListener('click',async()=>{await alerts.signingOut();await backend.signOut();me='anon';prof=null;myShop=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
-  try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
+  try{await alerts.signingOut();await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
   prof=null;myShop=null;taste.clear();resnap();loadShops();if(F.sort==='fy')F.sort='new';if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 // ── E-mail notifications (migration 017): an optional address, proved by a code e-mailed to it, and an on/off switch.
@@ -1156,7 +1173,7 @@ function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scro
     +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
     +M.map(x=>x.oa&&x.of?ofMsg(x,a):'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');
   if(M.length){seen[v.key]=M[M.length-1].ts;ls.set('bwc_seen',seen);badge()}
-  if(v.key&&backend.markRead&&document.visibilityState==='visible'){const U=M.filter(x=>x.f!==me&&x.rc&&!x.rd);if(U.length){U.forEach(x=>{x.rd=x.dl=true});badge();backend.markRead(v.key)}}
+  if(v.key&&backend.markRead&&document.visibilityState==='visible'){const U=M.filter(x=>x.f!==me&&x.rc&&!x.rd);if(U.length){U.forEach(x=>{x.rd=x.dl=true});badge();backend.markRead(v.key);alerts.clear('chat-'+v.key)}}
   // Stay where the person is reading when only the ticks changed; jump to the end for new messages.
   const shown=v.key+':'+M.length;b.scrollTop=shown===chatShown&&!atEnd?keep:b.scrollHeight;chatShown=shown}
 function openInbox(){chatView='list';renderChat();if(!$('#dlgChat').open)$('#dlgChat').showModal()}
@@ -1179,7 +1196,7 @@ $('#chatForm').addEventListener('submit',async e=>{e.preventDefault();const inp=
   // Show the message straight away (faded) until the server has it; the next refresh replaces it.
   const b=$('#chatBody'),tmp=document.createElement('div');tmp.className='bub me sending';tmp.dir='auto';tmp.textContent=x;
   const sm=document.createElement('small');sm.className='st';sm.textContent=tm(Date.now());tmp.append(sm);b.append(tmp);b.scrollTop=b.scrollHeight;
-  try{v.key=await backend.sendMessage(v,x,prof.n);if(chatView===v)renderChat()}
+  try{v.key=await backend.sendMessage(v,x,prof.n);alerts.kick();if(chatView===v)renderChat()}
   catch(err){tmp.remove();inp.value=x;toast(errT(err,'e_send'))}});
 $('#aperso').addEventListener('change',e=>{taste.setOn(!!e.target.value);resnap();if(!taste.on()&&F.sort==='fy')F.sort='new';applyLang()});
 $('#histClr').addEventListener('click',clearHistory);
@@ -1214,7 +1231,7 @@ async function ofAct(b){if(ofBusy||!prof)return;const id=+b.dataset.oid,act=b.da
   if(act==='counter'){const x=inbox.find(y=>y.of&&y.of.id===id);openOf({counter:id,their:x?x.of.p:0});return}
   const real=act==='yes'?(ofAsk&&ofAsk.id===id?ofAsk.act:null):act;ofAsk=null;if(!real)return;
   ofBusy=id;renderChat();
-  try{await backend.answerOffer(id,real,null,prof.n)}catch(x){toast(ofErr(x));backend.reloadInbox&&backend.reloadInbox()}finally{ofBusy=0;if($('#dlgChat').open)renderChat()}}
+  try{await backend.answerOffer(id,real,null,prof.n);alerts.kick()}catch(x){toast(ofErr(x));backend.reloadInbox&&backend.reloadInbox()}finally{ofBusy=0;if($('#dlgChat').open)renderChat()}}
 // The small form above the message box: type a price in new or old ouguiya, see the other unit, send.
 function openOf(m){const v=chatView;if(!v||v==='list'||!ofOn())return;if(!prof){toast(t('needAcc'));openAcc();return}
   if(!m.counter){const s=ofState(inbox.filter(y=>y.chat===v.key));
@@ -1244,7 +1261,7 @@ $('#ofBox').addEventListener('submit',async e=>{e.preventDefault();const m=ofMod
   // A card button may still be finishing (its answer is in, the refresh not yet): the database keeps the order right.
   btn.disabled=true;ofBusy=-1;
   try{if(m.counter)await backend.answerOffer(m.counter,'counter',p,prof.n);else m.v.key=await backend.makeOffer(m.v,p,prof.n);
-    if(ofMode===m)closeOf()}
+    alerts.kick();if(ofMode===m)closeOf()}
   catch(x){if(ofMode===m)$('#ofE').textContent=ofErr(x);backend.reloadInbox&&backend.reloadInbox()}
   finally{ofBusy=0;btn.disabled=false;if($('#dlgChat').open&&chatView===m.v)renderChat()}});
 $('#dlgChat').addEventListener('close',()=>{closeOf();ofAsk=null});
