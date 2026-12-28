@@ -38,8 +38,12 @@ export default defineConfig({
       workbox: {
         // Cache the app shell and fonts; ads and photos always come fresh from Supabase.
         globPatterns: ['**/*.{js,css,html,svg,png}'],
-        // Files for search engines and app stores must never be answered with the app page.
-        navigateFallbackDenylist: [/^\/(robots\.txt|sitemap\.xml|favicon\.ico|\.well-known\/)/],
+        globIgnores: ['push-sw.js', 'badge-96.png'],
+        // Phone notifications: showing them and opening the right page on a tap.
+        importScripts: ['push-sw.js'],
+        // Files for search engines and app stores, and the server's own pages (unsubscribe link in e-mails),
+        // must never be answered with the app page.
+        navigateFallbackDenylist: [/^\/api\//, /^\/(robots\.txt|sitemap\.xml|favicon\.ico|\.well-known\/)/],
         runtimeCaching: [
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/, handler: 'CacheFirst',
             options: { cacheName: 'fonts', expiration: { maxEntries: 20, maxAgeSeconds: 31536000 } } },

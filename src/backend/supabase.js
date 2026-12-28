@@ -123,6 +123,25 @@ export function createSupabaseBackend(url, key) {
     async emailNotify(on) { const { error } = await sb.rpc('email_set_notify', { on_: !!on }); if (error) throw error },
     async emailRemove() { const { error } = await sb.rpc('email_remove'); if (error) throw error },
 
+    // ── Phone notifications and saved searches (migration 018 + worker/push.js) ──
+    // The key a browser needs to subscribe, or '' while it isn't switched on (needs the database part and the Worker).
+    async pushKey() {
+      const j = await fetch('/api/push/key').then(r => (r.ok ? r.json() : null)).catch(() => null);
+      return j && j.on ? j.key : '';
+    },
+    async pushSave(endpoint, p256dh, auth, lang) { const { error } = await sb.rpc('push_save', { endpoint, p256dh, auth, lang }); if (error) throw error },
+    async pushRemove(endpoint) { const { error } = await sb.rpc('push_remove', { endpoint }); if (error) throw error },
+    // [{id, label, crit, notify, fresh}]: fresh = new ads since I last opened it.
+    async mySearches() {
+      const { data, error } = await sb.rpc('my_searches');
+      if (error) throw error;
+      return data;
+    },
+    async searchSave(crit, label) { const { data, error } = await sb.rpc('search_save', { s: crit, label }); if (error) throw error; return data },
+    async searchNotify(id, on) { const { error } = await sb.rpc('search_notify', { sid: id, on_: !!on }); if (error) throw error },
+    async searchSeen(id) { const { error } = await sb.rpc('search_seen', { sid: id }); if (error) throw error },
+    async searchDelete(id) { const { error } = await sb.rpc('search_delete', { sid: id }); if (error) throw error },
+
     onAuth(cb) { sb.auth.onAuthStateChange((_e, s) => { const n = s?.user?.id || null; if (n !== uid) { uid = n; cb(uid) } }) },
 
     async sendCode(cc, phone) {

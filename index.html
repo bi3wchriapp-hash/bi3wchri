@@ -53,6 +53,7 @@
     <select id="stype" hidden></select>
   </div>
   <div class="xpanel" id="xpanel" hidden></div>
+  <div class="svrow" id="svrow" hidden></div>
   <p class="live" id="live"></p>
 </section>
 
@@ -142,6 +143,7 @@
   <button class="btn pri" id="accSave"></button>
   <div class="amlinks" id="amLinks" hidden><button type="button" class="lnk" id="amForgot" data-t="forgot"></button><button type="button" class="lnk" id="amSwitch"></button></div>
   <button type="button" class="btn call upf" id="accMine" data-t="mine"></button>
+  <button type="button" class="btn call" id="accSav" hidden></button>
   <button type="button" class="btn call" id="accShop" data-t="editShop" hidden></button>
   <button type="button" class="btn call" id="accShopPage" data-t="shopPage" hidden></button>
   <button type="button" class="btn call" id="accAdv" data-t="advBiz" hidden></button>
@@ -149,6 +151,11 @@
   <button type="button" class="btn call adminb" id="accAdmin" hidden></button>
   <button type="button" class="btn call" id="accOut" data-t="signOut" hidden></button>
   <button type="button" class="danger" id="accDel" data-t="delAcc"></button>
+  <div class="ebox" id="nbox" hidden>
+    <b class="eh" data-t="ntT"></b>
+    <small class="hint" data-t="ntNote"></small>
+    <div id="nSw" aria-live="polite"></div>
+  </div>
   <div class="ebox" id="ebox" hidden>
     <b class="eh" data-t="emT"></b>
     <small class="hint" data-t="emNote"></small>
@@ -204,6 +211,8 @@
   <p class="pmail" id="promoMail"></p>
 </form></div></dialog>
 <dialog id="dlgRng" class="rngd" aria-labelledby="rngH"><div class="dh"><h2 id="rngH"></h2><span class="rhr"><button type="button" class="rreset" id="rngReset"></button><button class="x" data-close aria-label="close">×</button></span></div><div class="db" id="rngBody"></div><div class="rfoot"><button type="button" class="rshow" id="rngShow"></button></div></dialog>
+<dialog id="dlgSav"><div class="dh"><h2 data-t="svT"></h2><button class="x" data-close aria-label="close">×</button></div>
+<div class="db" id="savBody" aria-live="polite"></div></dialog>
 <dialog id="dlgMyPromo"><div class="dh"><h2 data-t="myPromos"></h2><button class="x" data-close aria-label="close">×</button></div>
 <div class="db"><div id="myPromoBody" class="mypl"></div></div></dialog>
 <dialog id="dlgAdmin" class="adm"><div class="dh"><h2 data-t="admT"></h2><button class="x" data-close aria-label="close">×</button></div>
