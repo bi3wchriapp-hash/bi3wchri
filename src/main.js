@@ -33,6 +33,8 @@ const urlLang=(()=>{const seg=location.pathname.replace(/^\/+|\/+$/g,'').toLower
   return c})();
 // The link in a notification e-mail: soukmr.com/#/chat/<chat id> opens that chat (after signing in if needed).
 let pendingConv=(()=>{const m=/^#\/chat\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(location.hash);if(!m)return '';history.replaceState(null,'',location.pathname+location.search);return m[1].toLowerCase()})();
+// The link in the "your ads expire soon" e-mail: soukmr.com/#/mine opens My ads (after signing in if needed).
+let pendingMine=location.hash==='#/mine';if(pendingMine)history.replaceState(null,'',location.pathname+location.search);
 let lang=urlLang||ls.get('bwc_lang','ar');if(!T[lang]||!LANGS.includes(lang))lang='ar';let langChosen=!!urlLang||ls.get('bwc_lang',null)!=null;if(urlLang)ls.set('bwc_lang',lang);let ads=[],me='anon',loaded=false;
 let favs=new Set(ls.get('bwc_favs',[])),hid=new Set(ls.get('bwc_hid',[]));
 const F={q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',sort:'new',view:'',seller:'',sellerN:'',st:''};
@@ -49,7 +51,7 @@ const sectN=(c,s)=>{if(c==='other')return cleanTown(s);const x=sects(c).find(y=>
 const place=a=>a.city==='other'?(cleanTown(a.sec)||cityN('other')):[sectN(a.city,a.sec),cityN(a.city)].filter(Boolean).join(lang==='ar'?'، ':', ');
 const townKey=v=>cleanTown(v).toLocaleLowerCase();
 // Towns typed in "Other town" ads, for the neighbourhood filter (one entry per town, case ignored).
-const otherTowns=()=>{const m=new Map();for(const a of ads)if(a.city==='other'){const n=cleanTown(a.sec),k=n.toLocaleLowerCase();if(n&&!m.has(k))m.set(k,n)}return [...m.values()].sort((x,y)=>x.localeCompare(y,LOCALE[lang]||'fr'))};
+const otherTowns=()=>{const m=new Map();for(const a of ads)if(a.city==='other'&&!gone(a)){const n=cleanTown(a.sec),k=n.toLocaleLowerCase();if(n&&!m.has(k))m.set(k,n)}return [...m.values()].sort((x,y)=>x.localeCompare(y,LOCALE[lang]||'fr'))};
 const syncTown=(city,sect,town)=>{const o=$(city).value==='other';$(sect).closest('label').hidden=o;$(town).closest('label').hidden=!o};
 const optS=(c,all)=>c==='other'?(all?'<option value="">'+esc(t('allTowns'))+'</option>'+otherTowns().map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join(''):''):(all?'<option value="">'+t('alls')+'</option>':'')+sects(c).map(s=>'<option value="'+s[0]+'">'+esc(L3(s))+'</option>').join('');
 const fmtN=n=>Number(n).toLocaleString('fr-FR');
@@ -233,7 +235,7 @@ $('#promo').addEventListener('error',e=>{if(e.target.tagName==='IMG')$('#promo')
 $('#promo').addEventListener('click',e=>{if(e.target.closest('[data-adv]')){openPromo('banner');return}
   const a=e.target.closest('[data-pb]');if(a&&backend.promoHit)backend.promoHit(+a.dataset.pb,'click')});
 // On my own ad: "Feature this ad", how long it stays featured, "finish paying", or "being checked".
-function promoBoxHtml(a){if(!a||a.by!==me||a.sample||!adOffers().length)return '';
+function promoBoxHtml(a){if(!a||a.by!==me||a.sample||!adOffers().length||gone(a))return '';
   const R=myReqs.filter(r=>r.kind==='ad'&&r.ad===a.id),unpaid=R.find(r=>r.st==='unpaid'),wait=R.find(r=>r.st==='new'),on=isPromo(a);
   return (on?'<p class="pon">'+STARI+esc(t('promoUntil')(fmtDay(a.pu)))+'</p>':'')
     +(unpaid?'<p class="pwait">'+esc(t('waitPay')(moneyT(unpaid.amount)))+'</p><button type="button" class="btn promo" data-paynow="'+unpaid.id+'">'+esc(t('payNow'))+'</button>'
@@ -454,6 +456,86 @@ function admDone(id,msg){toast(msg);const el=$('#admBody [data-rid="'+id+'"]');a
   if(el&&!matchMedia('(prefers-reduced-motion: reduce)').matches){el.classList.add('gone');setTimeout(fin,260)}else fin()}
 $('#accAdmin').addEventListener('click',()=>{$('#dlgAcc').close();openAdmin()});
 
+// ── reserved / sold, ads that expire, and the seller's numbers (migration 019) ──
+const DAY=864e5,SOON=7*DAY; // same 7 days as in the database (ad_renew)
+const saleOn=()=>!!backend.hasSale;
+const isSold=a=>!!a&&a.sale==='sold',isRes=a=>!!a&&a.sale==='reserved',isExp=a=>!!a&&!!a.exp&&a.exp<=Date.now();
+const gone=a=>isSold(a)||isExp(a);                       // not in the lists any more
+const isDue=a=>!isSold(a)&&!a.hiddenByMod&&!!a.exp&&a.exp-Date.now()<=SOON; // may be renewed
+const inLists=a=>F.view==='mine'?true:F.view==='fav'?!isExp(a):!gone(a);
+const myAds=()=>me==='anon'?[]:ads.filter(a=>a.by===me&&!a.sample);
+const renewDays=()=>live&&amPro()?90:60;
+// Whole days left, by the calendar: 0 = today, 1 = tomorrow.
+const daysLeft=a=>{const d0=x=>{const d=new Date(x);return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())};return Math.round((d0(a.exp)-d0(Date.now()))/DAY)};
+const saleTag=a=>isSold(a)?'<span class="tag tsale sold">'+esc(t('adSold'))+'</span>':a.by===me&&isExp(a)?'<span class="tag tsale exp">'+esc(t('adExp'))+'</span>':isRes(a)?'<span class="tag tsale res">'+esc(t('adRes'))+'</span>':'';
+const EYEI='<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="currentColor"/>';
+const MSI={v:EYEI,l:'<path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/>',
+  c:'<path d="M4 5h16v11H9l-5 4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>',
+  o:'<path d="M3 12.5V4a1 1 0 0 1 1-1h8.5L21 11.5 12.5 20z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="8" cy="8" r="1.7" fill="currentColor"/>'};
+const msIcon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+MSI[k]+'</svg>';
+const MSL={v:'msV',l:'msL',c:'msC',o:'msO'};
+let STATS=null,statsFor='',mineFor='';
+const statOf=a=>{const s=STATS&&statsFor===me&&STATS.get(a.id);return {v:s?s.v:null,w:s?s.w:0,c:s?s.c:null,o:s?s.o:null,l:a.lk||0}};
+const statSum=L=>{const r={v:null,w:0,c:null,o:null,l:0};for(const a of L){const s=statOf(a);r.l+=s.l;r.w+=s.w;for(const k of ['v','c','o'])if(s[k]!=null)r[k]=(r[k]||0)+s[k]}return r};
+const statN=n=>n==null?'–':fmtN(n);
+const tiles=s=>'<div class="mst4">'+['v','l','c','o'].map(k=>'<div>'+msIcon(k)+'<b>'+statN(s[k])+'</b><span>'+esc(t(MSL[k]))+'</span>'+(k==='v'&&s.w?'<small dir="auto">'+esc(t('msW')(fmtN(s.w)))+'</small>':'')+'</div>').join('')+'</div>';
+const expLine=a=>isSold(a)?(a.sold?t('adSoldOn')(fmtDay(a.sold)):t('adSold')):isExp(a)?t('adEndD')(fmtDay(a.exp)):!a.exp?'':a.exp-Date.now()<=SOON?t('adLeft')(daysLeft(a)):t('adTill')(fmtDay(a.exp));
+// Under my own ads in "My ads": the numbers, how long it stays online, and Renew when it is time.
+const mineFoot=a=>{const s=statOf(a);return '<div class="mfoot"><span class="mst">'+['v','l','c','o'].map(k=>'<span title="'+esc(t(MSL[k]))+'" role="img" aria-label="'+esc(t(MSL[k])+': '+statN(s[k]))+'">'+msIcon(k)+'<b>'+statN(s[k])+'</b></span>').join('')+'</span>'
+  +'<span class="mexp'+(isDue(a)?' due':'')+'">'+esc(expLine(a))+'</span>'+(isDue(a)?'<button type="button" class="btn renew" data-renew="'+esc(a.id)+'">'+esc(t('adRenew'))+'</button>':'')+'</div>'};
+// The top of "My ads": what needs renewing, then all numbers together.
+function renderMine(){const el=$('#mhead'),L=F.view==='mine'&&saleOn()&&loaded?myAds():[];el.hidden=!L.length;if(!L.length){el.innerHTML='';return}
+  const D=L.filter(isDue),x=D.filter(isExp).length,n=D.length-x;
+  el.innerHTML=(D.length?'<div class="mdue"><span>'+(x?'<b>'+esc(t('adEndN')(x))+'</b>':'')+(n?'<b>'+esc(t('adSoonN')(n))+'</b>':'')+'</span><button type="button" class="btn renew" data-renew="'+(D.length>1?'':esc(D[0].id))+'">'+esc(D.length>1?t('adRenewAll'):t('adRenew'))+'</button></div>':'')
+    +'<h2>'+esc(t('msT'))+'</h2>'+tiles(statSum(L))+(live?'<small class="mnote">'+esc(t('msNote'))+'</small>':'')}
+$('#mhead').addEventListener('click',e=>{const b=e.target.closest('[data-renew]');if(b)renewAds(b.dataset.renew,b)});
+function renderAccStats(){const el=$('#astats'),L=prof&&saleOn()?myAds():[];el.hidden=!L.length;el.innerHTML=L.length?'<b>'+esc(t('msT'))+'</b>'+tiles(statSum(L)):''}
+// In my own open ad: Available / Reserved / Sold, how long it stays online, the numbers.
+function saleBoxHtml(a){if(!saleOn()||a.sample||a.by!==me)return '';const s=a.sale||'on';
+  return '<section class="sbox"><b class="sbt" id="sbT">'+esc(t('adStT'))+'</b><div class="sseg" role="radiogroup" aria-labelledby="sbT">'
+    +[['on','adOn'],['reserved','adRes'],['sold','adSold']].map(([k,l])=>'<button type="button" role="radio" class="s-'+k+'" data-sale="'+k+'" aria-checked="'+(s===k)+'">'+esc(t(l))+'</button>').join('')+'</div>'
+    +'<small>'+esc(t(s==='sold'?'adSoldH':isExp(a)?'adEndH':s==='reserved'?'adResH':'adOnH'))+'</small>'
+    +'<div class="sexp'+(isDue(a)?' due':'')+'"><span>'+esc(expLine(a))+'</span>'+(isDue(a)?'<button type="button" class="btn renew" data-renew="'+esc(a.id)+'">'+esc(t('adRenewN')(renewDays()))+'</button>':'')+'</div>'
+    +tiles(statOf(a))+'</section>'}
+function fillSaleBox(){const el=$('#adBody .sbox'),a=ads.find(x=>x.id===adOpen);if(el&&a)el.outerHTML=saleBoxHtml(a)}
+// Change both copies of an ad kept in the page.
+const patchAd=(id,x)=>{for(const a of [...baseAds,...extraAds.values()])if(a.id===id)Object.assign(a,x)};
+let saleBusy=false;
+async function setSale(id,s){const a=ads.find(x=>x.id===id);if(!a||saleBusy||(a.sale||'on')===s)return;saleBusy=true;
+  const old={sale:a.sale,sold:a.sold};patchAd(id,{sale:s,sold:s==='sold'?Date.now():0});fillSaleBox();
+  const f=document.querySelector('#adBody [data-sale="'+s+'"]');if(f)f.focus({preventScroll:true});
+  try{await backend.setSale(id,s);toast(t(s==='sold'?'adSoldD':s==='reserved'?'adResD':'adOnD'))}
+  catch(x){patchAd(id,old);toast(errT(x,'e_save'))}
+  finally{saleBusy=false;if(adOpen===id&&$('#dlgAd').open)reopenAd(id);render()}}
+const reopenAd=id=>{const d=$('#dlgAd'),sc=d.scrollTop,k=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.sale;openAd(id);d.scrollTop=sc;if(k){const b=document.querySelector('#adBody [data-sale="'+k+'"]');b&&b.focus({preventScroll:true})}};
+// id '' = all my ads that are due.
+async function renewAds(id,btn){if(btn)btn.disabled=true;
+  try{const n=await backend.renewAd(id||null),L=myAds().filter(a=>id?a.id===id:isDue(a)),exp=Date.now()+renewDays()*DAY;
+    if(n)for(const a of L)patchAd(a.id,{exp});toast(t('adRenewed')(fmtDay(exp)));
+    await loadMine(true)}
+  catch(x){toast(errT(x,'e_save'))}
+  finally{if(btn)btn.disabled=false;render();if(id&&adOpen===id&&$('#dlgAd').open)reopenAd(id)}}
+// All my ads (also old, sold and expired ones) and their numbers.
+async function loadMine(force){if(!saleOn()||me==='anon')return;if(!force&&mineFor===me)return;const u=mineFor=me;
+  if(live)try{const L=await backend.fetchSeller(u);if(me!==u)return;for(const a of L){extraAds.set(a.id,a);patchAd(a.id,a)}mergeAds()}catch(x){if(mineFor===u)mineFor='';return}
+  render();if($('#dlgAcc').open){renderAccStats();accCount()}
+  await loadStats();if(!force)expiryNote()}
+const mineOpened=()=>{loadMine(true)};
+async function loadStats(){if(!saleOn()||me==='anon')return;const u=me;try{const m=await backend.adStats();if(me!==u)return;STATS=m;statsFor=u}catch(x){return}
+  if(F.view==='mine')render();if($('#dlgAcc').open)renderAccStats();if($('#dlgAd').open)fillSaleBox()}
+const forgetMine=()=>{for(const [k,a] of extraAds)if(a.by===mineFor)extraAds.delete(k);mergeAds();mineFor='';STATS=null;statsFor=''};
+function showMine(){document.querySelectorAll('dialog[open]').forEach(d=>d.close());Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',st:''});$('#q').value='';writeRoute(false);fillP();applyLang();showCat(false);setView('mine')}
+// Heads-up, once a day: some of my ads expire within 7 days, or expired in the last two weeks.
+function expiryNote(){const D=myAds().filter(a=>isDue(a)&&a.exp>Date.now()-14*DAY);if(!D.length||F.view==='mine')return;
+  const key=me+'|'+new Date().toDateString();if(ls.get('bwc_expnote','')===key)return;
+  const show=()=>{if(me==='anon'||F.view==='mine')return;if($('#toast').classList.contains('on')||$('#wel').classList.contains('on')){setTimeout(show,3000);return}
+    ls.set('bwc_expnote',key);const x=D.filter(isExp).length;toastTap(x?t('adEndN')(x)+'. '+t('adTapRenew'):t('adSoonN')(D.length)+'. '+t('adTapRenew'),showMine)};
+  setTimeout(show,1500)}
+// Someone else's ad was opened: count one view a day for its seller.
+const viewedNow=new Set();
+function countView(a){if(!live||!saleOn()||a.sample||a.by===me||gone(a)||viewedNow.has(a.id))return;viewedNow.add(a.id);
+  let v=ls.get('bwc_vid','');if(!v){v=Math.random().toString(36).slice(2,12)+Date.now().toString(36);ls.set('bwc_vid',v)}backend.adView(a.id,v)}
+
 // ── Pro accounts (shops) and private accounts (migration 015) ──
 // A member with an open shop is a Pro seller: shop page, Pro badge, more ads and photos.
 // The "Verified shop" tick can only be given by SoukMR (database), never by the member.
@@ -638,7 +720,7 @@ function emptyHtml(){
     +(filtered?'<button type="button" class="ebtn ghost" data-xreset>'+esc(t('reset'))+'</button>':'<button type="button" class="ebtn" data-postcat="'+c.k+'">'+PLUS+esc(t('postHere'))+'</button>')+'</div>'}
 // One ad tile (home grid, category pages and the "For you" rows).
 const shopLine=a=>{const sh=shopOf(a.by);return sh?'<span class="shl">'+(sh.logo&&okImg(sh.logo)?'<img src="'+esc(sh.logo)+'" alt="" loading="lazy">':'')+'<span class="shn" dir="auto">'+esc(sh.n)+'</span>'+(sh.ver?verIcon():'')+proTag()+'</span>':''};
-const card=(a,i)=>'<article class="ad'+(isPromo(a)?' promo':'')+'" tabindex="0" data-id="'+esc(a.id)+'">'+(isPromo(a)?'<span class="tag ptag" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':a.sample?'<span class="tag">'+t('sample')+'</span>':'')+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1,i)+'<div class="b"><span class="pr" data-pid="'+esc(a.id)+'" data-pc="1">'+priceHTML(a,1)+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+shopLine(a)+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div></article>';
+const card=(a,i,mine)=>'<article class="ad'+(isPromo(a)&&!gone(a)?' promo':'')+(gone(a)?' gone':'')+'" tabindex="0" data-id="'+esc(a.id)+'">'+(saleTag(a)||(isPromo(a)?'<span class="tag ptag" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':a.sample?'<span class="tag">'+t('sample')+'</span>':''))+'<button class="fav'+(favs.has(a.id)?' on':'')+(popFav===a.id?' pop':'')+(a.lk?' n':'')+'" data-f="'+esc(a.id)+'" aria-pressed="'+(favs.has(a.id)?'true':'false')+'" aria-label="'+esc(t(likesOn()?'like':'favs')+(a.lk?' · '+t('likesLine')(a.lk):''))+'">'+HEART+(a.lk?'<small>'+a.lk+'</small>':'')+'</button>'+pic(a,1,i)+'<div class="b"><span class="pr" data-pid="'+esc(a.id)+'" data-pc="1">'+priceHTML(a,1)+'</span><span class="tt">'+esc(a.t)+'</span>'+(xFacts(a).length?'<span class="xs">'+esc(xFacts(a).slice(0,3).join(' · '))+'</span>':'')+shopLine(a)+'<span class="mt"><span class="loc"><svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 0 0-14 0c0 5.5 7 12 7 12z" fill="currentColor"/></svg> '+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span></span></div>'+(mine===true?mineFoot(a):'')+'</article>';
 // Home only: "For you" (ads not opened yet that fit what this visitor looks at) and "Recently viewed".
 // The order is worked out once per visit of a page, so liking or opening an ad never makes the list jump.
 let gridSnap=null,rowSnap=null;const snapNow=()=>({sc:taste.scorer(),seen:new Set(taste.seen()),known:taste.known()});
@@ -664,9 +746,9 @@ function renderPerso(base){const el=$('#perso');
 function clearHistory(){taste.clear();resnap();if(F.sort==='fy')F.sort='new';applyLang();toast(t('histCleared'))}
 function render(){
   const q=F.q.trim().toLowerCase();
-  const base=ads.filter(a=>!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||(F.city==='other'?townKey(a.sec)===townKey(F.sect):a.sec===F.sect))&&(F.view!=='seller'||a.by===F.seller)&&(!F.st||F.view==='seller'||(F.st==='pro')===isPro(a.by))&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')+(a.city==='other'?' '+cleanTown(a.sec):'')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
+  const base=ads.filter(a=>inLists(a)&&!hid.has(a.id)&&(!F.city||a.city===F.city)&&(!F.sect||(F.city==='other'?townKey(a.sec)===townKey(F.sect):a.sec===F.sect))&&(F.view!=='seller'||a.by===F.seller)&&(!F.st||F.view==='seller'||(F.st==='pro')===isPro(a.by))&&(!q||(String(a.t)+' '+String(a.d||'')+' '+Object.values(a.x||{}).join(' ')+(a.city==='other'?' '+cleanTown(a.sec):'')).toLowerCase().includes(q))&&(F.min===''||(a.p!=null&&+a.p>=+F.min))&&(F.max===''||(a.p!=null&&+a.p<=+F.max))&&(F.view!=='fav'||favs.has(a.id))&&(F.view!=='mine'||a.by===me));
   let L=base.filter(a=>(!F.cat||a.c===F.cat)&&xOk(a));
-  renderHead(base);renderSeller();
+  renderHead(base);renderSeller();renderMine();
   const sty=$('#stype');sty.hidden=!shopsOn()||!SHOPS.size||F.view==='seller';
   const pv=a=>a.p==null?Infinity:+a.p;
   const hv=a=>a.p==null?-1:+a.p;
@@ -684,14 +766,14 @@ function render(){
   document.querySelectorAll('.tabs [data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===F.view));
   if(!loaded){$('#grid').innerHTML='';return}
   renderPerso(base);
-  $('#grid').innerHTML=L.length?L.map((a,i)=>card(a,i)).join(''):emptyHtml();
+  $('#grid').innerHTML=L.length?L.map((a,i)=>card(a,i,F.view==='mine'&&saleOn()&&!a.sample)).join(''):emptyHtml();
 }
 function openAd(id){
   const a=ads.find(x=>x.id===id);if(!a)return;
-  if(a.by!==me&&adOpen!==id)taste.viewed(a);
-  const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),hasPh=ph.length>5,own=a.by===me;
+  if(a.by!==me&&adOpen!==id){taste.viewed(a);countView(a)}
+  const msg=encodeURIComponent(t('waMsg')+a.t);const ph=String(a.ph||'').replace(/\D/g,''),cc=ccOf(a),own=a.by===me,sold=isSold(a)&&!own,hasPh=ph.length>5&&!sold;
   // Live ads come without the phone number: a signed-in member fetches it (limited per day), a visitor is asked to sign in.
-  const phWait=live&&!a.sample&&a.hp&&!hasPh&&!!backend.adPhone,signed=!!(backend.uid&&backend.uid()),phSign=phWait&&!signed;
+  const phWait=!sold&&live&&!a.sample&&a.hp&&!hasPh&&!!backend.adPhone,signed=!!(backend.uid&&backend.uid()),phSign=phWait&&!signed;
   if(phWait&&signed&&!a.phTry){a.phTry=1;backend.adPhone(a.id).then(r=>{if(r){a.ph=r.ph;a.cc=r.cc}else a.hp=false;if(adOpen===a.id&&$('#dlgAd').open)openAd(a.id)},e=>{a.phErr=e&&e.phone==='phone_limit'?'phLimit':'onlyChat';if(adOpen===a.id&&$('#dlgAd').open)openAd(a.id)})}
   const sh=!a.sample&&shopOf(a.by),sn=sh?sh.n:a.n,lk=favs.has(a.id);
   const AV=avHtml(sn,sh&&sh.logo),PT=sh?(sh.ver?verIcon():'')+proTag():'';
@@ -703,19 +785,20 @@ function openAd(id){
   const chatAttr=' data-chat="'+esc(a.id)+'"';
   $('#adBody').innerHTML='<div class="phd"><span class="ring">'+AV+'</span><span><b dir="auto">'+esc(sn)+'</b>'+PT+VB+(live&&!a.sample?rateHtml(a.by,'c'):'')+'<br><small>'+esc(place(a))+' · '+esc(ago(a.ts))+'</small></span></div>'+gal(a)
   +'<div class="acts"><button class="ia'+(lk?' liked':'')+(own&&likesOn()?' own':'')+'" data-ff="'+esc(a.id)+'" aria-pressed="'+lk+'" aria-label="'+esc(t(likesOn()?'like':'favs'))+'"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M12 21s-8-5.3-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.7-8 11-8 11z" fill="currentColor"/></svg></button>'
-  +(own?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
+  +(own||sold?'':'<button class="ia"'+chatAttr+' aria-label="'+t('msg')+'">'+IC_CHAT+'</button>')
   +(hasPh?'<a class="ia" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+IC_WA+'</a><a class="ia" href="tel:+'+cc+ph+'" aria-label="'+t('call')+'">'+IC_TEL+'</a><button class="ia sp" data-copy="'+esc(fmtPh(cc,ph))+'" aria-label="copy"><svg width="24" height="24" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>':'')+'</div>'
-  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3 data-trt>'+esc(a.t)+'</h3><p class="trn" data-trn hidden></p><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
+  +(sold?'<p class="sbar sold">'+esc(t('adSoldV'))+'</p>':isRes(a)&&!own?'<p class="sbar res">'+esc(t('adResV'))+'</p>':'')
+  +(likesOn()&&!a.sample?'<p class="lks" aria-live="polite">'+likeLine(a)+'</p>':'')+'<div class="prow"><p class="pr" data-pid="'+esc(a.id)+'">'+priceHTML(a)+'</p>'+(hasP(a)?puSwitch():'')+'</div>'+(!own&&!sold&&!a.sample&&ofOn()?'<button type="button" class="btn ofad" data-ofad="'+esc(a.id)+'">'+TAGI+esc(t('ofBtn'))+'</button>':'')+'<h3 data-trt>'+esc(a.t)+'</h3><p class="trn" data-trn hidden></p><div class="facts">'+(isPromo(a)?'<span class="fpro" title="'+esc(t('featuredT'))+'">'+STARI+esc(t('featured'))+'</span>':'')+'<span>'+esc(nm(cat(a.c)))+'</span>'+'<span>'+esc(place(a))+'</span><span>'+esc(ago(a.ts))+'</span>'+(a.neg?'<span>'+t('neg')+'</span>':'')+(a.sample?'<span>'+t('sample')+'</span>':'')+'</div>'
   +(xRows(a).length?'<h4 class="dth">'+esc(t('details'))+'</h4><dl class="dt">'+xRows(a).map(r=>'<div><dt>'+esc(r[0])+'</dt><dd dir="auto">'+esc(r[1])+'</dd></div>').join('')+'</dl>':'')+'<div class="desc" dir="auto" data-trd>'+esc(a.d||'')+'</div>'
-  +(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
-  +'<div class="seller"><div class="sl">'+AV+'<span><b dir="auto">'+esc(sn)+'</b>'+PT+VB+'<br><small>'+esc(sh?t('proTagT'):place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk'+(sh?' shopb':'')+'" data-seller="'+esc(a.by)+'" data-sn="'+esc(sn)+'">'+(sh?esc(t('shopAds')(ads.filter(x=>x.by===a.by).length)):t('sellerAds')+' ('+ads.filter(x=>x.by===a.by).length+')')+'</button></div>'
+  +saleBoxHtml(a)+(own?'<div class="pbox" data-pbox>'+promoBoxHtml(a)+'</div>':'<div class="tips"><b>'+t('safetyT')+'</b><ul><li>'+t('tip1')+'</li><li>'+t('tip2')+'</li><li>'+t('tip3')+'</li></ul></div>')
+  +'<div class="seller"><div class="sl">'+AV+'<span><b dir="auto">'+esc(sn)+'</b>'+PT+VB+'<br><small>'+esc(sh?t('proTagT'):place(a))+'</small>'+(live&&!a.sample?'<br>'+rateHtml(a.by):'')+'</span><button class="lk'+(sh?' shopb':'')+'" data-seller="'+esc(a.by)+'" data-sn="'+esc(sn)+'">'+(sh?esc(t('shopAds')(ads.filter(x=>x.by===a.by&&!gone(x)).length)):t('sellerAds')+' ('+ads.filter(x=>x.by===a.by&&!gone(x)).length+')')+'</button></div>'
   +(live&&!own&&!a.sample&&backend.myRating?'<div class="rate" data-rate="'+esc(a.by)+'" data-rn="'+esc(sn)+'"></div>':'')
   +(hasPh?'<div class="num"><span>'+esc(masked)+'</span><button type="button" class="shownum" data-num="'+esc(fmtPh(cc,ph))+'">'+t('showNum')+'</button></div>'
     :phSign?'<div class="num"><span dir="ltr">+'+esc(cc)+' •• •• •• ••</span><button type="button" class="shownum" data-numsign>'+esc(t('signNum'))+'</button></div>'
     :phWait&&a.phErr?'<small style="color:var(--mut)">'+esc(t(a.phErr))+'</small>'
     :phWait?'<div class="num"><span dir="ltr">+'+esc(cc)+' •• •• •• ••</span></div>'
-    :'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
-  +'<div class="btns">'+(own?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
+    :sold?'':'<small style="color:var(--mut)">'+t('onlyChat')+'</small>')
+  +'<div class="btns">'+(own||sold?'':'<button class="btn chatb"'+chatAttr+'>'+IC_CHAT+t('msg')+'</button>')
   +(hasPh?'<a class="btn wa" href="https://wa.me/'+cc+ph+'?text='+msg+'" target="_blank" rel="noopener">'+t('wa')+'</a><a class="btn call" href="tel:+'+cc+ph+'">'+t('call')+'</a>':'')
   +(own?'<button class="btn edit" data-edit="'+esc(a.id)+'">'+t('edit')+'</button><button class="btn del" data-del="'+esc(a.id)+'">'+t('del')+'</button>':'')+'</div></div>'
   +'<div class="sim" hidden></div>'
@@ -741,8 +824,8 @@ function trApply(a){
 // "Similar ads" under an open ad. On the live site, that category's newest ads are loaded once so there is enough to compare.
 const simLoaded=new Set();
 function fillSim(a){const box=$('#adBody .sim');if(!box)return;
-  const L=taste.similar(a,ads.filter(x=>!hid.has(x.id)));
-  box.hidden=!L.length;box.innerHTML=L.length?'<div class="phd2"><h4 class="dth">'+esc(t('simT'))+'</h4><span class="sarr"><button type="button" class="sa" data-sa="-1" aria-label="'+esc(t('prevA'))+'">'+ARR(-1)+'</button><button type="button" class="sa" data-sa="1" aria-label="'+esc(t('nextA'))+'">'+ARR(1)+'</button></span></div><div class="strip">'+L.map(card).join('')+'</div>':'';
+  const L=taste.similar(a,ads.filter(x=>!hid.has(x.id)&&!gone(x)&&x.by!==me));
+  box.hidden=!L.length;box.innerHTML=L.length?'<div class="phd2"><h4 class="dth">'+esc(t('simT'))+'</h4><span class="sarr"><button type="button" class="sa" data-sa="-1" aria-label="'+esc(t('prevA'))+'">'+ARR(-1)+'</button><button type="button" class="sa" data-sa="1" aria-label="'+esc(t('nextA'))+'">'+ARR(1)+'</button></span></div><div class="strip">'+L.map((x,i)=>card(x,i)).join('')+'</div>':'';
   if(live&&backend.fetchCat&&!simLoaded.has(a.c)){simLoaded.add(a.c);const c=a.c;backend.fetchCat(c).then(R=>{let n=0;for(const x of R)if(!extraAds.has(x.id)){extraAds.set(x.id,x);n++}if(!n)return;mergeAds();if(adOpen===a.id)fillSim(ads.find(x=>x.id===a.id)||a)}).catch(()=>simLoaded.delete(c))}
 }
 // ── my stars for the seller of the open ad ──
@@ -785,11 +868,11 @@ async function fetchLikes(u){
   if(me!==u)return;favs=srv;ls.set('bwc_favs',[...favs]);render();if(up&&backend.reloadAds)backend.reloadAds()}
 function clearLikes(){if(!likesOn())return;likesFor=null;likesP=null;favs=new Set();ls.set('bwc_favs',[]);render()}
 // After signing in: finish what the person wanted to do.
-async function afterSignIn(){loadReqs();await loadMyShop();if($('#dlgAcc').open)accLabels();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
+async function afterSignIn(){loadReqs();loadMine();if(pendingMine){pendingMine=false;showMine()}await loadMyShop();if($('#dlgAcc').open)accLabels();if(pendingPromo){const c=pendingPromo;pendingPromo=null;openPromo(c.kind,c.ad)}await loadLikes();
   if(pendingLike){const id=pendingLike;pendingLike=null;if(!favs.has(id))toggleLike(id)}
   if(pendingAd){const id=pendingAd;pendingAd=null;openAd(id)}
   else if(adOpen&&$('#dlgAd').open){const sc=$('#dlgAd').scrollTop;openAd(adOpen);$('#dlgAd').scrollTop=sc}}
-function setAds(list){baseAds=list;mergeAds();loaded=true;render()}
+function setAds(list){baseAds=list;mergeAds();loaded=true;render();loadMine()}
 
 // Open the chat from an e-mail link once my messages are loaded. Not one of my chats: show my messages instead.
 function openPendingConv(){if(!pendingConv||!live||me==='anon')return;const c=chatList().find(x=>x.key===pendingConv);pendingConv='';
@@ -804,7 +887,7 @@ async function boot(){
     loadMyShop();admCheck();
     langFromProf(prof);
     applyLang();
-    backend.onAuth(async u=>{me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
+    backend.onAuth(async u=>{if(mineFor&&mineFor!==(u||'anon'))forgetMine();me=u||'anon';known=null;if(!u)myShop=null;if(u&&(codeStep||needPw))return;try{prof=u?await backend.getProfile():null}catch(e){prof=null}if(u)loadMyShop();admCheck();if(u&&(codeStep||needPw))return;applyLang();backend.reloadInbox&&backend.reloadInbox();loadReqs();if(u)loadLikes();else if(likesFor)clearLikes()});
     loadLikes();
     backend.watchInbox(L=>{const fresh=known&&me!=='anon'?L.filter(x=>x.f!==me&&!known.has(x.id)):[];known=me!=='anon'?new Set(L.map(x=>x.id)):null;inbox=L;badge();if(pendingConv&&me!=='anon'&&prof){openPendingConv();return}if($('#dlgChat').open)renderChat();if(fresh.length)newMsgAlert(fresh[fresh.length-1])});
     backend.watchAds(L=>setAds(L),()=>{$('#live').textContent=t('e_load');$('#live').classList.remove('ok');setAds([])});
@@ -817,7 +900,8 @@ async function boot(){
   welcome();
   shortcut();
   // E-mail link while signed out: sign in first, then the chat opens.
-  if(pendingConv&&live&&me==='anon'){closeWel();toast(t('needAcc'));openAcc()}
+  if((pendingConv||pendingMine)&&live&&me==='anon'){closeWel();toast(t('needAcc'));openAcc()}
+  else if(pendingMine){pendingMine=false;closeWel();showMine()}
 }
 // App shortcuts (long-press the app icon): /?go=post, /?go=msgs, /?go=favs
 function shortcut(){
@@ -884,7 +968,7 @@ $('#catPage').addEventListener('click',e=>{
   if(e.target.closest('[data-xreset]')){resetFilters();return}
   if(e.target.closest('[data-xshow]')){$('#xpanel').hidden=true;$('#fbtn').setAttribute('aria-expanded','false');$('#grid').scrollIntoView({behavior:'smooth',block:'start'})}});
 $('#grid').addEventListener('click',e=>{if(e.target.closest('[data-xreset]')){e.stopPropagation();resetFilters();return}const p=e.target.closest('[data-postcat]');if(p){e.stopPropagation();openPost(null,p.dataset.postcat)}},true);
-const setView=v=>{const was=F.view;F.view=v;if(v!=='seller'){F.seller='';F.sellerN=''}if(v==='seller'||was==='seller')writeRoute(v==='seller'&&location.hash!=='#/u/'+F.seller);render();window.scrollTo({top:0,behavior:'smooth'})};
+const setView=v=>{const was=F.view;F.view=v;if(v==='mine')mineOpened();if(v!=='seller'){F.seller='';F.sellerN=''}if(v==='seller'||was==='seller')writeRoute(v==='seller'&&location.hash!=='#/u/'+F.seller);render();window.scrollTo({top:0,behavior:'smooth'})};
 document.querySelectorAll('.tabs [data-v]').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.v===''){Object.assign(F,{cat:'',q:'',xf:{}});writeRoute(true);renderPanel();$('#q').value='';document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'))}setView(b.dataset.v)}));
 let pending=false;
 function welcome(){if(!prof&&!ls.get('bwc_wel',0))$('#wel').classList.add('on')}
@@ -910,6 +994,7 @@ function accLabels(){const signedIn=!live||me!=='anon',anon=!signedIn,f=$('#afor
   renderEmail();
 }
 function setAm(m){am=m;codeStep=false;$('#codeRow').hidden=true;const f=$('#aform');f.code.value='';$('#aerr').textContent='';accLabels()}
+const accCount=()=>{$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me&&!gone(a)).length)};
 function openAcc(){
   const f=$('#aform');$('#aerr').textContent='';
   am='in';codeStep=false;needPw=false;pendOld=null;$('#codeRow').hidden=true;f.code.value='';f.pw.value='';f.pw.type='password';$('#pwEye').setAttribute('aria-pressed','false');
@@ -919,8 +1004,8 @@ function openAcc(){
   f.ph.disabled=f.cc.disabled=live&&signedIn;
   f.n.value=prof?.n||'';f.cc.value=ccOf(prof);f.ph.placeholder=PH[f.cc.value].ex;f.ph.value=prof?.ph||'';f.city.value=prof?.city||'nkc';$('#asect').innerHTML=optS(f.city.value);if(prof?.sec)$('#asect').value=prof.sec;$('#atown').value=f.city.value==='other'?cleanTown(prof?.sec):'';syncTown('#acity','#asect','#atown');
   $('#ashow').value=ls.get('bwc_showph',true)?'1':'';$('#alang').value=lang;$('#aav').textContent=(prof?.n||'?').charAt(0);$('#aname').textContent=prof?.n||t('needAcc');
-  $('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#dlgAcc').showModal();
-  loadEmail();
+  accCount();$('#arate').innerHTML=prof&&live?rateHtml(me):'';renderAccStats();$('#dlgAcc').showModal();
+  loadEmail();loadStats();
 }
 $('#atype').addEventListener('change',()=>{$('#atypeH').textContent=t($('#aform').kind.value==='pro'?'typeProH':'typePrivH')});
 $('#accShop').addEventListener('click',openShop);
@@ -931,7 +1016,7 @@ $('#pwEye').addEventListener('click',()=>{const i=$('#apw'),show=i.type==='passw
 $('#tabAcc').addEventListener('click',openAcc);$('#accBtn').addEventListener('click',openAcc);
 $('#acity').addEventListener('change',e=>{$('#asect').innerHTML=optS(e.target.value);syncTown('#acity','#asect','#atown');if(e.target.value==='other')$('#atown').focus()});
 $('#fcity').addEventListener('change',e=>{$('#fsect').innerHTML=optS(e.target.value);syncTown('#fcity','#fsect','#ftown');if(e.target.value==='other')$('#ftown').focus()});
-$('#alang').addEventListener('change',e=>{setLang(e.target.value);$('#aname').textContent=prof?.n||t('needAcc');$('#acount').textContent=t('myCount')(ads.filter(a=>a.by===me).length);$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
+$('#alang').addEventListener('change',e=>{setLang(e.target.value);$('#aname').textContent=prof?.n||t('needAcc');accCount();renderAccStats();$('#arate').innerHTML=prof&&live?rateHtml(me):'';$('#live').textContent=t(live?'live':'local');accLabels()});
 $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.target;const p={n:f.n.value.trim(),cc:f.cc.value,ph:normPh(f.cc.value,f.ph.value),city:f.city.value,sec:$('#asect').value};
   p.lang=lang;const er=$('#aerr');er.textContent='';
   if(p.city==='other'){p.sec=cleanTown($('#atown').value);if(p.sec.length<2&&!$('#atown').closest('.upf').hidden){er.textContent=t('e_town');$('#atown').focus();return}}
@@ -984,10 +1069,10 @@ $('#aform').addEventListener('submit',async e=>{e.preventDefault();const f=e.tar
   if(pending){pending=false;openPost()}
   if(pendingChat){const id=pendingChat;pendingChat=null;startChat(id)}
   afterSignIn()});
-$('#accOut').addEventListener('click',async()=>{await backend.signOut();me='anon';prof=null;myShop=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
+$('#accOut').addEventListener('click',async()=>{await backend.signOut();forgetMine();me='anon';prof=null;myShop=null;inbox=[];known=null;badge();clearLikes();applyLang();$('#dlgAcc').close();toast(t('signedOut'))});
 $('#accDel').addEventListener('click',async()=>{if(live&&!confirm(t('delAcc')+' ?'))return;
   try{await backend.deleteAccount()}catch(x){toast(t('e_save'));return}
-  prof=null;myShop=null;taste.clear();resnap();loadShops();if(F.sort==='fy')F.sort='new';if(live){me='anon';inbox=[];known=null;badge();clearLikes()}
+  prof=null;myShop=null;taste.clear();resnap();loadShops();if(F.sort==='fy')F.sort='new';if(live){forgetMine();me='anon';inbox=[];known=null;badge();clearLikes()}
   applyLang();$('#dlgAcc').close();toast(t('accDel'))});
 // ── E-mail notifications (migration 017): an optional address, proved by a code e-mailed to it, and an on/off switch.
 // Signing in always stays phone number + password; the address is only used to tell the member about chats.
@@ -1024,7 +1109,7 @@ $('#emDel').addEventListener('click',()=>{if(!confirm(t('emDelQ')))return;emRun(
 $('#emIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#emSend').click()}});
 $('#emCodeIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#emOk').click()}});
 $('#emCodeIn').addEventListener('input',e=>{const v=e.target.value.replace(/\D/g,'').slice(0,6);if(v!==e.target.value)e.target.value=v});
-$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null}});
+$('#dlgAcc').addEventListener('close',()=>{if(needPw){needPw=false;if(pendOld){prof=pendOld;pendOld=null;applyLang()}}if(!prof){pending=false;pendingChat=null;pendOfr=false;pendingLike=null;pendingAd=null;pendingPromo=null;pendingMine=false}});
 // The range sheet (price, mileage, year).
 document.addEventListener('click',e=>{const b=e.target.closest('.rbtn[data-rng]');if(b){e.preventDefault();openRng(b.dataset.rng)}});
 $('#rngBody').addEventListener('scroll',e=>{const w=e.target;if(!w.classList||!w.classList.contains('wheel'))return;
@@ -1045,12 +1130,13 @@ $('#cats').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(
 $('#home').addEventListener('click',e=>{e.preventDefault();resnap();Object.assign(F,{q:'',cat:'',city:'',sect:'',xf:{},min:'',max:'',view:'',seller:'',sellerN:''});$('#q').value='';fillP();writeRoute(true);applyLang();window.scrollTo({top:0,behavior:'smooth'})});
 const leaveSeller=()=>{if(F.view==='seller'||routeSeller()){F.seller='';F.sellerN='';F.view='';writeRoute(false)}};
 $('#favBtn').addEventListener('click',()=>{const v=F.view==='fav'?'':'fav';leaveSeller();F.view=v;render()});
-$('#mineBtn').addEventListener('click',()=>{const v=F.view==='mine'?'':'mine';leaveSeller();F.view=v;render()});
+$('#mineBtn').addEventListener('click',()=>{const v=F.view==='mine'?'':'mine';leaveSeller();F.view=v;render();if(v)mineOpened()});
 $('#stype').addEventListener('change',e=>{F.st=e.target.value;gridSnap=null;render()});
 $('#langBtn').addEventListener('change',e=>{setLang(e.target.value);if($('#live').textContent)$('#live').textContent=t(live?'live':'local')});
 const scrollStrip=b=>{const s=b.closest('.frow,.sim').querySelector('.strip');s.scrollBy({left:(+b.dataset.sa)*(document.documentElement.dir==='rtl'?-1:1)*s.clientWidth*.8,behavior:'smooth'})};
 for(const g of [$('#grid'),$('#perso')]){
   g.addEventListener('click',e=>{const f=e.target.closest('[data-f]');if(f){e.stopPropagation();toggleLike(f.dataset.f);return}
+    const rn=e.target.closest('[data-renew]');if(rn){e.stopPropagation();renewAds(rn.dataset.renew,rn);return}
     const sa=e.target.closest('[data-sa]');if(sa){scrollStrip(sa);return}
     if(e.target.closest('[data-hclr]')){clearHistory();return}
     const a=e.target.closest('[data-id]');if(a)openAd(a.dataset.id)});
@@ -1062,6 +1148,8 @@ $('#adBody').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.dataset
 $('#adBody').addEventListener('click',async e=>{
   const sf=e.target.closest('[data-f]');if(sf){toggleLike(sf.dataset.f);return}
   const sa=e.target.closest('[data-sa]');if(sa){scrollStrip(sa);return}
+  const sl=e.target.closest('[data-sale]');if(sl){setSale(adOpen,sl.dataset.sale);return}
+  const rn=e.target.closest('[data-renew]');if(rn){renewAds(rn.dataset.renew,rn);return}
   const sc=e.target.closest('.sim [data-id]');if(sc){openAd(sc.dataset.id);$('#dlgAd').scrollTop=0;return}
   const cur=ads.find(x=>x.id===adOpen);
   if(cur&&cur.by!==me&&e.target.closest('[data-chat],[data-ofad],a[href^="https://wa.me"],a[href^="tel:"],[data-num],[data-copy]'))taste.ad(cur,e.target.closest('[data-num],[data-copy]')?2:6);
@@ -1150,8 +1238,8 @@ function renderChat(){const b=$('#chatBody');const keep=b.scrollTop,atEnd=b.scro
     const L=chatList();b.innerHTML=L.length?L.map(c=>'<button class="cl'+(c.un?' un':'')+'" data-k="'+esc(c.key)+'"><span class="ring"><span class="av">'+esc(String(c.wn||'?').trim().charAt(0))+'</span></span><span class="tx"><b>'+esc(c.wn)+'</b><small>'+esc(c.adT)+'</small><small dir="auto">'+(c.last.f===me?tick(c.last)+t('you')+': ':'')+esc(msgText(c.last))+'</small></span><span class="tm">'+esc(tm(c.last.ts))+'</span>'+(c.un?'<span class="dot"></span>':'')+'</button>').join(''):'<p class="cnote">'+t('noChats')+'</p>';return}
   const v=chatView;$('#chatBack').hidden=false;$('#chatForm').hidden=false;$('#chatH').textContent=v.wn||'';
   const a=ads.find(x=>x.id===v.ad);const M=inbox.filter(x=>x.chat===v.key).sort((x,y)=>x.ts-y.ts);
-  if(ofMode&&ofMode.v!==v)closeOf();const ofs=ofState(M),oo=$('#ofOpen');oo.hidden=!(ofOn()&&v.ad&&!String(v.w).startsWith('demo-'));oo.setAttribute('aria-label',t('ofBtn'));oo.title=t('ofBtn');
-  b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+'</span></button>'
+  if(ofMode&&ofMode.v!==v)closeOf();const ofs=ofState(M),oo=$('#ofOpen');oo.hidden=!(ofOn()&&v.ad&&!isSold(a)&&!String(v.w).startsWith('demo-'));oo.setAttribute('aria-label',t('ofBtn'));oo.title=t('ofBtn');
+  b.innerHTML='<button class="adref" data-ad="'+esc(v.ad)+'">'+(a?pic(a):'')+'<span><small style="color:var(--mut)">'+t('about')+'</small><br><b>'+esc(v.adT)+'</b>'+(a?' · '+esc(price(a)):'')+(isSold(a)?' · <span class="cst2">'+esc(t('adSold'))+'</span>':isRes(a)?' · <span class="cst2">'+esc(t('adRes'))+'</span>':'')+'</span></button>'
     +(ofs.deal?'<div class="ofag"><span>🤝 '+esc(t('ofAgreed'))+'</span><span class="ofp">'+priceHTML({p:ofs.deal.p})+'</span></div>':'')
     +'<p class="cnote" style="padding:4px 10px 10px">'+t('privNote')+'</p>'+(String(v.w).startsWith('demo-')?'<p class="cnote">'+t('demoChat')+'</p>':'')
     +M.map(x=>x.oa&&x.of?ofMsg(x,a):'<div dir="auto" class="bub '+(x.f===me?'me':'them')+'">'+esc(x.x)+(x.f===me&&x.rc?'<small class="st" dir="'+document.documentElement.dir+'"><span class="t">'+esc(tm(x.ts))+'</span>'+tick(x)+'</small>':'<small>'+esc(tm(x.ts))+'</small>')+'</div>').join('');

@@ -8,7 +8,8 @@ export function createLocalBackend() {
   let uid = ls.get('bwc_me', null);
   if (!uid) { uid = 'l' + Math.random().toString(36).slice(2, 10); ls.set('bwc_me', uid) }
   let adsCb = null;
-  const localAds = () => ls.get('bwc_local', []);
+  const localAds = () => ls.get('bwc_local', []).map(a => ({ exp: (a.ts || Date.now()) + 60 * 864e5, sale: 'on', ...a }));
+  const change = (id, x) => { ls.set('bwc_local', localAds().map(a => (id ? a.id === id : a.exp - Date.now() <= 7 * 864e5 && a.sale !== 'sold') ? { ...a, ...x } : a)); push() };
   const push = () => adsCb && adsCb(localAds());
 
   return {
@@ -24,7 +25,8 @@ export function createLocalBackend() {
     async signOut() {},
     watchAds(cb) { adsCb = cb; push() },
     async saveAd(a, photos, id) {
-      const rec = { ...a, img: photos[0], more: photos.length > 1 ? photos.slice(1, 10) : undefined, by: uid };
+      const old = id && localAds().find(z => z.id === id);
+      const rec = { ...(old ? { exp: old.exp, sale: old.sale, sold: old.sold } : {}), ...a, img: photos[0], more: photos.length > 1 ? photos.slice(1, 10) : undefined, by: uid };
       if (!photos.length) delete rec.img;
       rec.id = id || 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
       ls.set('bwc_local', [rec, ...localAds().filter(z => z.id !== rec.id)]);
@@ -33,6 +35,11 @@ export function createLocalBackend() {
     },
     async setMyAdsPhone(cc, phone) { ls.set('bwc_local', localAds().map(a => a.by === uid ? { ...a, ...(cc ? { cc } : {}), ph: phone } : a)); push() },
     async deleteAd(id) { ls.set('bwc_local', localAds().filter(a => a.id !== id)); push() },
+    // Reserved / sold and renewing (preview): in this browser only. No numbers, nobody else sees these ads.
+    hasSale: true,
+    async setSale(id, state) { change(id, { sale: state, sold: state === 'sold' ? Date.now() : 0 }) },
+    async renewAd(id) { change(id, { exp: Date.now() + 60 * 864e5 }); return 1 },
+    async adStats() { return new Map() },
     async report(rep) { const L = ls.get('bwc_reports', []); L.push(rep); ls.set('bwc_reports', L) },
     // Preview of paid promotion: two demo ads featured, one demo banner on the Cars page.
     async promo() {
