@@ -143,6 +143,24 @@ const TX = {
     toSite: 'Ir a SoukMR',
   },
 };
+// "Your ads expire soon" (migration 019). n = how many ads, d = the first date.
+const EXP = {
+  ar: { loc: 'ar-MR-u-nu-latn', h: n => (n === 1 ? 'إعلانك على SoukMR ينتهي قريبًا' : n === 2 ? 'إعلانان لك على SoukMR ينتهيان قريبًا' : n + (n % 100 >= 3 && n % 100 <= 10 ? ' إعلانات' : ' إعلانًا') + ' لك على SoukMR تنتهي قريبًا'),
+    p: (n, d) => (n === 1 ? 'سيتوقف إعلانك عن الظهور يوم ' + d + '. جدّده بضغطة واحدة ليبقى منشورًا.' : 'سيتوقف أولها عن الظهور يوم ' + d + '. جدّدها بضغطة واحدة لتبقى منشورة.'),
+    more: n => 'وغيرها (' + n + ')', b: 'افتح إعلاناتي', s: 'إذا بعت الغرض، ضع علامة «تم البيع» على الإعلان.' },
+  fr: { loc: 'fr-FR', h: n => (n === 1 ? 'Votre annonce sur SoukMR expire bientôt' : n + ' de vos annonces sur SoukMR expirent bientôt'),
+    p: (n, d) => (n === 1 ? 'Votre annonce ne sera plus visible après le ' + d + '. Renouvelez-la en un geste pour la garder en ligne.' : 'La première ne sera plus visible après le ' + d + '. Renouvelez-les en un geste pour les garder en ligne.'),
+    more: n => 'et ' + n + (n === 1 ? ' autre' : ' autres'), b: 'Ouvrir mes annonces', s: 'Déjà vendu ? Marquez l’annonce comme vendue.' },
+  en: { loc: 'en-GB', h: n => (n === 1 ? 'Your ad on SoukMR expires soon' : n + ' of your ads on SoukMR expire soon'),
+    p: (n, d) => (n === 1 ? 'Your ad will no longer be visible after ' + d + '. Renew it with one tap to keep it online.' : 'The first one will no longer be visible after ' + d + '. Renew them with one tap to keep them online.'),
+    more: n => 'and ' + n + ' more', b: 'Open my ads', s: 'Already sold? Mark the ad as sold.' },
+  de: { loc: 'de-DE', h: n => (n === 1 ? 'Deine Anzeige auf SoukMR läuft bald ab' : n + ' deiner Anzeigen auf SoukMR laufen bald ab'),
+    p: (n, d) => (n === 1 ? 'Deine Anzeige ist nach dem ' + d + ' nicht mehr sichtbar. Verlängere sie mit einem Tippen, damit sie online bleibt.' : 'Die erste ist nach dem ' + d + ' nicht mehr sichtbar. Verlängere sie mit einem Tippen, damit sie online bleiben.'),
+    more: n => 'und ' + n + ' weitere', b: 'Meine Anzeigen öffnen', s: 'Schon verkauft? Markiere die Anzeige als verkauft.' },
+  es: { loc: 'es-ES', h: n => (n === 1 ? 'Tu anuncio en SoukMR caduca pronto' : n + ' de tus anuncios en SoukMR caducan pronto'),
+    p: (n, d) => (n === 1 ? 'Tu anuncio dejará de verse después del ' + d + '. Renuévalo con un toque para que siga en línea.' : 'El primero dejará de verse después del ' + d + '. Renuévalos con un toque para que sigan en línea.'),
+    more: n => 'y ' + n + ' más', b: 'Abrir mis anuncios', s: '¿Ya lo has vendido? Marca el anuncio como vendido.' },
+};
 const txFor = l => TX[l] || TX[FALLBACK[l]] || TX.fr;
 const langOf = l => (LANGS.includes(l) ? l : 'ar');
 
@@ -192,6 +210,24 @@ export function messageEmail(r) {
   const foot = esc(T.why) + '<br><a href="' + esc(unsub) + '" style="color:#0f8a5f;">' + esc(T.stop) + '</a> ' + esc(T.orAcc);
   const text = subject + '\n\n' + (title ? T.about + T.colon + title + '\n' : '') + (preview ? '\n' + preview + '\n' : '') + '\n' + T.open + T.colon + link
     + '\n\n' + T.noReply + '\n\n—\n' + T.why + '\n' + T.stop + T.colon + unsub;
+  return { subject, html: layout(l, inner, foot), text, unsub };
+}
+
+// The e-mail "your ads expire soon". r = one row of ad_expiry_due().
+export function expiryEmail(r) {
+  const l = langOf(r.lang), T = txFor(l), E = EXP[l] || EXP[FALLBACK[l]] || EXP.fr;
+  const n = Math.max(1, Number(r.n) || 1), titles = (r.titles || []).slice(0, 5).map(x => clean(x, 80)).filter(Boolean);
+  const day = new Date(r.first_at).toLocaleDateString(E.loc, { day: 'numeric', month: 'long', timeZone: 'Africa/Nouakchott' });
+  const subject = E.h(n), p = E.p(n, day), more = n > titles.length ? E.more(n - titles.length) : '';
+  const link = SITE + '/#/mine', unsub = unsubUrl(r.unsub, l);
+  const inner = '<h1 style="margin:0 0 14px;font-size:20px;line-height:1.35;color:#141414;">' + esc(subject) + '</h1>'
+    + '<div style="background:#f4f2ee;border-radius:12px;padding:12px 14px;font-size:15px;color:#141414;">'
+    + titles.map(x => '<div dir="auto" style="padding:2px 0;font-weight:700;">' + esc(x) + '</div>').join('') + (more ? '<div>' + esc(more) + '</div>' : '') + '</div>'
+    + '<p style="margin:14px 0 0;">' + esc(p) + '</p>' + button(link, E.b)
+    + '<p style="margin:0;color:#706c65;font-size:13px;">' + esc(E.s) + '</p>';
+  const foot = esc(T.why) + '<br><a href="' + esc(unsub) + '" style="color:#0f8a5f;">' + esc(T.stop) + '</a> ' + esc(T.orAcc);
+  const text = subject + '\n\n' + titles.map(x => '• ' + x).join('\n') + (more ? '\n' + more : '') + '\n\n' + p + '\n\n' + E.b + T.colon + link + '\n\n' + E.s
+    + '\n\n—\n' + T.why + '\n' + T.stop + T.colon + unsub;
   return { subject, html: layout(l, inner, foot), text, unsub };
 }
 
@@ -325,6 +361,9 @@ export async function handleEmail(request, env, url) {
 // ───────────────────────── Every 2 minutes ─────────────────────────
 export async function sendDue(env) {
   if (!emailOn(env)) return { off: true };
+  // "Your ads expire soon", every half hour (fails quietly until migration 019 is run).
+  // It has its own error handling so that it can never hold up the chat e-mails.
+  if (new Date().getUTCMinutes() % 30 < 2) await sendExpiry(env).catch(() => {});
   const rows = await rpc(env, 'email_due', { k: env.EMAIL_KEY, max_rows: 40 });
   const retry = [];
   let sent = 0;
@@ -339,4 +378,16 @@ export async function sendDue(env) {
   // Once an hour, forget old log lines.
   if (new Date().getUTCMinutes() < 2) await rpc(env, 'email_tidy', { k: env.EMAIL_KEY }).catch(() => {});
   return { sent, retry: retry.length };
+}
+
+async function sendExpiry(env) {
+  const rows = await rpc(env, 'ad_expiry_due', { k: env.EMAIL_KEY, max_rows: 5 });
+  const retry = [];
+  for (const r of rows || []) {
+    const m = expiryEmail(r);
+    const res = await sendMail(env, { to: r.to_email, subject: m.subject, html: m.html, text: m.text, unsub: m.unsub, idem: 'soukmr-exp-' + r.log_id });
+    if (res === 'retry') retry.push(r.log_id);
+    await new Promise(ok => setTimeout(ok, 600));
+  }
+  if (retry.length) await rpc(env, 'ad_expiry_unlog', { k: env.EMAIL_KEY, ids: retry }).catch(() => {});
 }

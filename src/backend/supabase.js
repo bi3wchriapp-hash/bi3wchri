@@ -19,7 +19,8 @@ export function createSupabaseBackend(url, key) {
       x: r.extra || {}, n: r.seller_name, cc: r.cc, ph: r.phone || '', hp: r.has_phone ?? !!r.phone, by: r.user_id,
       ts: Date.parse(r.created_at), ed: r.updated_at ? Date.parse(r.updated_at) : undefined,
       img: I[0], more: I.length > 1 ? I.slice(1) : undefined, hiddenByMod: r.status !== 'active', lk: r.like_count || 0,
-      pu: r.promo_until ? Date.parse(r.promo_until) : 0,
+      pu: r.promo_until ? Date.parse(r.promo_until) : 0, exp: r.expires_at ? Date.parse(r.expires_at) : 0,
+      sale: r.sale || 'on', sold: r.sold_at ? Date.parse(r.sold_at) : 0,
     };
   };
 
@@ -27,15 +28,21 @@ export function createSupabaseBackend(url, key) {
   // member gets one seller's number through adPhone(). Until 014 is run, has_phone doesn't exist yet,
   // so fall back to the old "everything" read (which then still includes the phone).
   const AD_COLS = 'id,user_id,title,cat,city,sec,price,neg,descr,extra,photos,seller_name,cc,status,report_count,created_at,updated_at,expires_at,like_count,promo_until,has_phone';
-  let adCols = AD_COLS;
+  // Until 019 is run, sale (reserved/sold) doesn't exist yet: read without it and hide those features.
+  const COLS = [AD_COLS + ',sale,sold_at', AD_COLS, '*'];
+  let colsAt = 0;
   const readAds = async build => {
-    let r = await build(sb.from('ads').select(adCols));
-    if (r.error && adCols !== '*' && (r.error.code === '42703' || /has_phone/.test(r.error.message || ''))) {
-      adCols = '*';
-      r = await build(sb.from('ads').select(adCols));
+    for (;;) {
+      const at = colsAt;
+      const r = await build(sb.from('ads').select(COLS[at]), at === 0);
+      if (r.error && at < COLS.length - 1 && (r.error.code === '42703' || /has_phone|sold_at|sale/.test(r.error.message || ''))) { colsAt = Math.max(colsAt, at + 1); continue }
+      if (!r.error) api.hasSale = at === 0;
+      return r;
     }
-    return r;
   };
+  // Lists leave out ads sold more than a week ago (the app hides sold ads itself; the fresh ones are still
+  // sent so that a list already open learns that they are sold). My own ads always come.
+  const noOld = q => q.or('sale.neq.sold,sold_at.gt.' + new Date(Date.now() - 7 * 864e5).toISOString() + (uid ? ',user_id.eq.' + uid : ''));
 
   const SHOP_COLS = 'id,name,about,hours,city,sec,address,logo,cover,open,verified,created_at';
   const toShop = r => ({
@@ -191,7 +198,7 @@ export function createSupabaseBackend(url, key) {
 
     watchAds(cb, onError) {
       const load = async () => {
-        const { data, error } = await readAds(q => q.order('created_at', { ascending: false }).limit(500));
+        const { data, error } = await readAds((q, s) => (s ? noOld(q) : q).order('created_at', { ascending: false }).limit(500));
         if (error) { onError && onError(error); return }
         cb(data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid));
       };
@@ -205,7 +212,7 @@ export function createSupabaseBackend(url, key) {
 
     // The newest ads of one category (a category page shows more than the home feed's 500).
     async fetchCat(cat) {
-      const { data, error } = await readAds(q => q.eq('cat', cat).order('created_at', { ascending: false }).limit(500));
+      const { data, error } = await readAds((q, s) => (s ? noOld(q) : q).eq('cat', cat).order('created_at', { ascending: false }).limit(500));
       if (error) throw error;
       return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
     },
@@ -433,6 +440,29 @@ export function createSupabaseBackend(url, key) {
       const { data, error } = await readAds(q => q.eq('user_id', id).order('created_at', { ascending: false }).limit(500));
       if (error) throw error;
       return data.map(toAd).filter(a => !a.hiddenByMod || a.by === uid);
+    },
+
+    // ── Reserved / sold, renewing, and the seller's numbers (migration 019) ──
+    hasSale: false,
+    // state: 'on' | 'reserved' | 'sold'
+    async setSale(id, state) {
+      const { error } = await sb.rpc('ad_set_sale', { ad: id, state });
+      if (error) throw error;
+      api.reloadAds && api.reloadAds();
+    },
+    // Renew one ad, or all of mine that are due (id = null). Returns how many were renewed.
+    async renewAd(id) {
+      const { data, error } = await sb.rpc('ad_renew', id ? { ad: id } : {});
+      if (error) throw error;
+      return data || 0;
+    },
+    // Counts one view per person, ad and day. who = a random number kept in this browser.
+    adView(id, who) { sb.rpc('ad_view', { ad: id, who }).then(() => {}, () => {}) },
+    // Map: ad id -> {v: views, w: views in the last 7 days, c: chats, o: price offers}
+    async adStats() {
+      const { data, error } = await sb.rpc('my_ad_stats');
+      if (error) throw error;
+      return new Map(data.map(r => [r.ad_id, { v: +r.views, w: +r.week, c: +r.chats, o: +r.offers }]));
     },
 
     // ── Likes (a like is a favourite that the seller and others can count) ──
