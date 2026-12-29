@@ -8,6 +8,7 @@ import { T_EMAIL } from './i18n-email.js';
 import { T_STEPS } from './i18n-steps.js';
 import { T_PAY } from './i18n-pay.js';
 import { T_TR } from './i18n-tr.js';
+import { T_BLOCK } from './i18n-block.js';
 export const ic={
 cars:'<path d="M5 15l2-5.5A2 2 0 0 1 8.9 8h6.2a2 2 0 0 1 1.9 1.5L19 15M3 15h18v4H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="7.5" cy="19" r="2" fill="currentColor"/><circle cx="16.5" cy="19" r="2" fill="currentColor"/>',
 home:'<path d="M3 11l9-7 9 7v9H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="2"/>',
@@ -107,6 +108,7 @@ for (const l in T_OFFERS) T[l] = Object.assign(T[l] || {}, T_OFFERS[l]);
 for (const l in T_EMAIL) T[l] = Object.assign(T[l] || {}, T_EMAIL[l]);
 for (const l in T_PAY) T[l] = Object.assign(T[l] || {}, T_PAY[l]);
 for (const l in T_TR) T[l] = Object.assign(T[l] || {}, T_TR[l]);
+for (const l in T_BLOCK) T[l] = Object.assign(T[l] || {}, T_BLOCK[l]);
 for (const l in T_CITY) T[l] = Object.assign(T[l] || {}, T_CITY[l]);
 
 // Screen-reader name of the sort menu, and correct Arabic number forms for ad counts
