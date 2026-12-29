@@ -54,6 +54,9 @@ export function createLocalBackend() {
     async saveShop(s, open = true) { const r = { ...s, id: uid, open, ver: false, ts: ls.get('bwc_shop', {}).ts || Date.now() }; ls.set('bwc_shop', r); return r },
     async setShopOpen(open) { const s = ls.get('bwc_shop', null); if (s) ls.set('bwc_shop', { ...s, open }) },
     async fetchSeller(id) { return localAds().filter(a => a.by === id) },
+    hasBlocks: true,
+    async myBlocks() { return ls.get('bwc_blocks', []) },
+    async setBlock(who, name, on) { const L = ls.get('bwc_blocks', []).filter(b => b.id !== who); if (on) L.unshift({ id: who, n: String(name || '').slice(0, 60) }); ls.set('bwc_blocks', L) },
     watchInbox() {},
     async sendMessage() { throw new Error('chat not available in preview') },
   };
